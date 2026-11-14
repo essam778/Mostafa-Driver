@@ -1,0 +1,36 @@
+import { lazy, Suspense } from 'react'
+import { Route, Routes, Navigate } from 'react-router-dom'
+import Navbar from './components/Navbar'
+import { CurrencyProvider } from './context/CurrencyContext'
+
+const Home = lazy(() => import('./pages/Home'))
+const TripStatus = lazy(() => import('./pages/TripStatus'))
+const Login = lazy(() => import('./pages/driver/Login'))
+const Dashboard = lazy(() => import('./pages/driver/Dashboard'))
+const TouristAuth = lazy(() => import('./pages/auth/TouristAuth'))
+const UserDashboard = lazy(() => import('./pages/UserDashboard'))
+
+export default function App() {
+  return (
+    <CurrencyProvider>
+      <Navbar />
+      <Suspense fallback={<main className="min-h-screen bg-paper" aria-busy="true" />}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/trip/:token" element={<TripStatus />} />
+          <Route path="/auth" element={<TouristAuth />} />
+          <Route path="/login" element={<TouristAuth />} />
+          <Route path="/my-trips" element={<UserDashboard />} />
+
+          {/* Protected Admin Console */}
+          <Route path="/admin" element={<Dashboard />} />
+          <Route path="/admin/login" element={<Login />} />
+
+          {/* Driver alias */}
+          <Route path="/driver" element={<Navigate to="/admin" replace />} />
+          <Route path="/driver/login" element={<Navigate to="/admin/login" replace />} />
+        </Routes>
+      </Suspense>
+    </CurrencyProvider>
+  )
+}

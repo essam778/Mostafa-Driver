@@ -1,0 +1,83 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-paper text-ink font-sans text-[18px] leading-relaxed antialiased selection:bg-nile selection:text-white;
+}
+
+/* Sleepy & Smooth easing */
+:root {
+  --ease-sleepy: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.label {
+  @apply text-[13px] font-bold uppercase tracking-[0.14em];
+}
+
+/* Silky, Smooth & Sleepy Buttons */
+.pill {
+  @apply inline-flex items-center justify-center rounded-full px-7 py-3.5 text-base font-bold transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] shadow-sm hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-nile/20;
+}
+
+.pill-nile {
+  @apply pill bg-nile text-white hover:bg-ink hover:shadow-nile/20;
+}
+
+.pill-white {
+  @apply pill bg-white text-ink hover:bg-sand hover:shadow-ink/10;
+}
+
+.pill-enterprise {
+  @apply pill bg-gradient-to-r from-ink via-[#0d343f] to-ink text-white border border-white/20 hover:border-white/40 shadow-md hover:shadow-xl hover:shadow-ink/30;
+}
+
+.field {
+  @apply box-border w-full min-w-0 max-w-full rounded-2xl border border-ink/15 bg-white px-4 py-3.5 text-base transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus:border-nile focus:outline-none focus:ring-4 focus:ring-nile/15 placeholder:text-muted/60;
+}
+
+/* Native date/time field: same 52px height as other fields on iOS/Android */
+.field-datetime {
+  @apply appearance-none;
+  height: 52px;
+}
+
+.field-datetime::-webkit-calendar-picker-indicator {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.field-datetime::-webkit-datetime-edit {
+  display: flex;
+  align-items: center;
+  padding: 0;
+}
+
+.field-datetime::-webkit-datetime-edit-fields-wrapper {
+  padding: 0;
+}
+
+/* Smooth Card Hover */
+.card-smooth {
+  @apply transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-xl;
+}
+
+/* Button smooth helper */
+button, a {
+  @apply transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)];
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

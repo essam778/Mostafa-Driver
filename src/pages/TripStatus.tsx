@@ -1,0 +1,302 @@
+import { useEffect, useState } from 'react'
+import { useParams, Link } from 'react-router-dom'
+import { supabase, resolveDriverPhone } from '../lib/supabase'
+import { useCurrency } from '../context/CurrencyContext'
+import CurrencySwitcher from '../components/CurrencySwitcher'
+import { formatPrice } from '../lib/currency'
+import {
+  Clock,
+  CheckCircle2,
+  XCircle,
+  AlertTriangle,
+  MessageCircle,
+  Copy,
+  Check,
+  Calendar,
+  MapPin,
+  Car,
+  CreditCard,
+  ShieldCheck,
+} from 'lucide-react'
+
+const STATUS_CONFIG = {
+  pending: {
+    title: 'Waiting for Captain Mostafa',
+    desc: 'Mostafa has received your request and will review it shortly. Keep this link open or bookmark it.',
+    badgeClass: 'bg-amber-100 text-amber-800 border-amber-300',
+    icon: Clock,
+  },
+  approved: {
+    title: 'Trip Approved by Captain Mostafa',
+    desc: 'Your private ride is confirmed! Mostafa will meet you at the requested pickup time and location.',
+    badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+    icon: CheckCircle2,
+  },
+  rejected: {
+    title: 'Captain Mostafa Is Unavailable',
+    desc: 'Unfortunately, Mostafa is already booked or unable to take this specific route at this time.',
+    badgeClass: 'bg-red-100 text-red-800 border-red-300',
+    icon: XCircle,
+  },
+  cancelled: {
+    title: 'Trip Was Cancelled',
+    desc: 'This booking has been cancelled.',
+    badgeClass: 'bg-gray-100 text-gray-700 border-gray-300',
+    icon: AlertTriangle,
+  },
+} as const
+
+export default function TripStatus() {
+  const { token } = useParams()
+  const { format, currency, rates } = useCurrency()
+  const [t, setT] = useState<any>(null)
+  const [loaded, setLoaded] = useState(false)
+  const [driverPhone, setDriverPhone] = useState(() => resolveDriverPhone())
+  const [copied, setCopied] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
+
+  const load = () =>
+    supabase
+      .rpc('get_booking_by_token', { p_token: token })
+      .then((r) => {
+        setT(r.data?.[0] ?? null)
+        setLoaded(true)
+      })
+
+  useEffect(() => {
+    if (!token) return
+    load()
+
+    // Subscribe to realtime changes on the bookings table so we get
+    // instant updates when Mostafa approves/rejects — no polling needed.
+    const ch = supabase
+      .channel(`trip-status-${token}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'bookings' }, load)
+      .subscribe()
+
+    return () => { supabase.removeChannel(ch) }
+  }, [token])
+
+  useEffect(() => {
+    let active = true
+    supabase
+      .from('driver_profile')
+      .select('phone')
+      .limit(1)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (active) setDriverPhone(resolveDriverPhone(data?.phone))
+      })
+    return () => { active = false }
+  }, [])
+
+  const copyTripLink = () => {
+    navigator.clipboard.writeText(window.location.href)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2500)
+  }
+
+  const cancelTrip = async () => {
+    if (!window.confirm('Are you sure you want to cancel this booking?')) return
+    setCancelling(true)
+    await supabase.rpc('cancel_booking', { p_token: token })
+    setCancelling(false)
+    load()
+  }
+
+  if (!loaded) {
+    return (
+      <main className="min-h-screen px-6 pt-36 pb-24 text-center">
+        <div className="mx-auto max-w-md animate-pulse">
+          <div className="h-6 w-32 bg-sand rounded mx-auto mb-4" />
+          <div className="h-10 w-64 bg-sand rounded mx-auto mb-6" />
+          <div className="h-40 bg-sand rounded-3xl" />
+        </div>
+      </main>
+    )
+  }
+
+  if (!t) {
+    return (
+      <main className="min-h-screen px-6 pt-36 pb-24 text-center">
+        <div className="mx-auto max-w-lg rounded-3xl bg-white p-10 shadow-lg border border-ink/10">
+          <AlertTriangle className="mx-auto h-12 w-12 text-amber-500 mb-4" />
+          <h1 className="text-2xl font-black text-ink">Trip Not Found</h1>
+          <p className="mt-2 text-sm text-muted">
+            We could not find a booking matching this link. Please double-check the URL from your confirmation.
+          </p>
+          <Link to="/" className="pill-nile mt-6 inline-block text-xs">
+            Back to Home
+          </Link>
+        </div>
+      </main>
+    )
+  }
+
+  const statusKey = (t.status in STATUS_CONFIG ? t.status : 'pending') as keyof typeof STATUS_CONFIG
+  const currentConfig = STATUS_CONFIG[statusKey]
+  const StatusIcon = currentConfig.icon
+
+  const rawCashPrice = t.final_price_egp ?? t.est_price_egp
+  const whatsappUrl = driverPhone
+    ? `https://wa.me/${driverPhone}?text=${encodeURIComponent(
+        `Hello Captain Mostafa! Inquiring about my booking (${t.pickup_location} to ${t.dropoff_location}) under the name ${t.guest_name}.`
+      )}`
+    : null
+
+  return (
+    <main className="min-h-screen bg-sand/30 px-4 pt-32 pb-24 sm:px-6">
+      <div className="mx-auto max-w-2xl">
+        {/* Status Card */}
+        <div className="overflow-hidden rounded-3xl bg-white p-5 sm:p-10 shadow-xl border border-ink/10">
+          {/* Top Bar with Badge & Currency */}
+          <div className="flex items-center justify-between pb-6 border-b border-ink/10">
+            <div className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold uppercase tracking-wider border ${currentConfig.badgeClass}`}>
+              <StatusIcon className="h-3.5 w-3.5" />
+              <span>{t.status}</span>
+            </div>
+
+            <CurrencySwitcher />
+          </div>
+
+          {/* Heading */}
+          <div className="mt-6">
+            <h1 className="text-3xl sm:text-4xl font-black text-ink leading-tight">
+              {currentConfig.title}
+            </h1>
+            <p className="mt-2 text-sm text-muted leading-relaxed">
+              {currentConfig.desc}
+            </p>
+          </div>
+
+          {/* Note from Mostafa if present */}
+          {t.driver_note && (
+            <div className="mt-6 rounded-2xl bg-sand/80 p-5 border border-ink/10">
+              <span className="text-xs font-bold uppercase tracking-wider text-nile block mb-1">
+                Message from Captain Mostafa:
+              </span>
+              <p className="text-sm font-medium text-ink italic">"{t.driver_note}"</p>
+            </div>
+          )}
+
+          {/* Trip Details List */}
+          <div className="mt-8 rounded-2xl bg-sand/30 p-4 sm:p-5 border border-ink/10 divide-y divide-ink/10">
+            <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+              <span className="flex items-center gap-1.5 text-sm text-muted">
+                <MapPin className="h-4 w-4 shrink-0 text-nile" /> Pickup
+              </span>
+              <span className="min-w-0 break-words text-sm font-bold text-ink sm:text-right">
+                {t.pickup_location}
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+              <span className="flex items-center gap-1.5 text-sm text-muted">
+                <MapPin className="h-4 w-4 shrink-0 text-nile" /> Dropoff
+              </span>
+              <span className="min-w-0 break-words text-sm font-bold text-ink sm:text-right">
+                {t.dropoff_location}
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+              <span className="flex items-center gap-1.5 text-sm text-muted">
+                <Calendar className="h-4 w-4 shrink-0 text-nile" /> Pickup Time
+              </span>
+              <span className="flex flex-col items-start gap-0.5 text-sm font-bold text-ink sm:flex-row sm:items-center sm:gap-2 sm:text-right">
+                <span className="whitespace-nowrap">
+                  {new Date(t.pickup_at).toLocaleDateString([], {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                  })}
+                </span>
+                <span className="whitespace-nowrap text-muted">
+                  {new Date(t.pickup_at).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </span>
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+              <span className="text-sm text-muted">Travelers</span>
+              <span className="whitespace-nowrap text-sm font-bold text-ink sm:text-right">
+                {t.passengers} Passengers
+              </span>
+            </div>
+
+            {/* Price Row */}
+            <div className="mt-2 -mx-4 rounded-xl border border-ink/10 bg-sand/50 px-4 py-4 sm:-mx-5 sm:px-5">
+              <span className="block whitespace-nowrap text-sm font-bold uppercase tracking-wide text-muted">
+                {t.final_price_egp ? 'Confirmed Cash Price' : 'Estimated Cash Price'}
+              </span>
+
+              {rawCashPrice ? (
+                <>
+                  <div className="mt-1 whitespace-nowrap text-[2rem] font-black leading-tight text-ink sm:text-4xl">
+                    {format(rawCashPrice)}
+                  </div>
+                  {currency !== 'EGP' && rates && (
+                    <div className="mt-0.5 whitespace-nowrap text-base font-semibold text-muted">
+                      {formatPrice(rawCashPrice, 'EGP')}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="mt-1 text-2xl font-black text-ink">To be confirmed</div>
+              )}
+
+              <p className="mt-3 text-sm text-muted">
+                Rates update daily. You pay Mostafa in cash in EGP at drop-off.
+              </p>
+
+              <span className="mt-3 inline-flex max-w-full items-center whitespace-nowrap rounded-full bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-800">
+                💵 Pay Cash at Dropoff
+              </span>
+            </div>
+          </div>
+
+          {/* Contact Mostafa Directly */}
+          <div className="mt-6 flex flex-col sm:flex-row items-center gap-3">
+            {whatsappUrl && (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-3 text-xs font-bold text-white shadow-md hover:bg-emerald-600 transition-all"
+              >
+                <MessageCircle className="h-4 w-4 fill-white" />
+                <span>Chat with Mostafa on WhatsApp</span>
+              </a>
+            )}
+
+            <button
+              type="button"
+              onClick={copyTripLink}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-ink/20 bg-white px-5 py-3 text-xs font-bold text-ink hover:bg-sand transition-colors"
+            >
+              {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+              <span>{copied ? 'Link Copied!' : 'Save Trip Link'}</span>
+            </button>
+          </div>
+
+          {/* Cancellation button */}
+          {['pending', 'approved'].includes(t.status) && (
+            <div className="mt-8 text-center border-t border-ink/10 pt-6">
+              <button
+                type="button"
+                disabled={cancelling}
+                onClick={cancelTrip}
+                className="text-xs font-bold text-red-600 hover:text-red-800 underline decoration-red-300 underline-offset-4 transition-colors"
+              >
+                {cancelling ? 'Cancelling trip…' : 'Cancel this reservation'}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </main>
+  )
+}
