@@ -25,7 +25,65 @@ import {
   User,
   CheckCircle,
   Save,
+  Bell,
+  BellRing,
+  Volume2,
 } from 'lucide-react'
+
+// Web Audio API chime generator for real-time order alerts
+function playBookingChime() {
+  try {
+    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext
+    if (!AudioContextClass) return
+    const ctx = new AudioContextClass()
+    const now = ctx.currentTime
+
+    const osc1 = ctx.createOscillator()
+    const osc2 = ctx.createOscillator()
+    const gain = ctx.createGain()
+
+    osc1.type = 'sine'
+    osc1.frequency.setValueAtTime(784, now) // G5
+    osc1.frequency.exponentialRampToValueAtTime(1046.5, now + 0.12) // C6
+    osc1.frequency.exponentialRampToValueAtTime(1318.5, now + 0.28) // E6
+
+    osc2.type = 'triangle'
+    osc2.frequency.setValueAtTime(392, now) // G4
+    osc2.frequency.exponentialRampToValueAtTime(523.25, now + 0.12) // C5
+    osc2.frequency.exponentialRampToValueAtTime(659.25, now + 0.28) // E5
+
+    gain.gain.setValueAtTime(0.35, now)
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9)
+
+    osc1.connect(gain)
+    osc2.connect(gain)
+    gain.connect(ctx.destination)
+
+    osc1.start(now)
+    osc2.start(now)
+    osc1.stop(now + 0.9)
+    osc2.stop(now + 0.9)
+  } catch {
+    // Audio autoplay restrictions before interaction
+  }
+}
+
+function sendBrowserNotification(title: string, body: string) {
+  try {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification(title, {
+        body,
+        icon: '/logo.svg',
+        tag: 'ride-luxor-order',
+      } as any)
+    }
+    if ('vibrate' in navigator) {
+      navigator.vibrate([250, 100, 250])
+    }
+  } catch {
+    // Notification error
+  }
+}
 
 type DecisionType = 'approved' | 'rejected'
 type MainView = 'bookings' | 'trips' | 'profile'
@@ -40,6 +98,11 @@ export default function Dashboard() {
   const [err, setErr] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
   const [loading, setLoading] = useState(true)
+  const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null)
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>(() => {
+    return typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'default'
+  })
+  const [newBookingAlert, setNewBookingAlert] = useState<any>(null)
 
   // Booking filtering (Added 'rejected' tab!)
   const [activeTab, setActiveTab] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending')
@@ -66,9 +129,23 @@ export default function Dashboard() {
   const [profileExp, setProfileExp] = useState(12)
 
   const loadData = useCallback(async () => {
+    // 1. Strict Auth Verification
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session) {
+      setIsAuthorized(false)
+      nav('/admin/login', { replace: true })
+      return
+    }
+
+    const { data: ok, error: rpcErr } = await supabase.rpc('is_driver')
+    if (rpcErr || !ok) {
+      setIsAuthorized(false)
+      nav('/admin/login', { replace: true })
+      return
+    }
+
+    setIsAuthorized(true)
     setLoading(true)
-    const { data: ok } = await supabase.rpc('is_driver')
-    if (!ok) return nav('/admin/login')
 
     // All three queries fire in parallel — no sequential waterfall
     const [bookingsRes, destsRes, profileRes] = await Promise.all([
@@ -106,11 +183,33 @@ export default function Dashboard() {
     setLoading(false)
   }, [nav])
 
+  async function enableNotifications() {
+    if ('Notification' in window) {
+      const res = await Notification.requestPermission()
+      setNotificationPermission(res)
+      if (res === 'granted') {
+        playBookingChime()
+        sendBrowserNotification('🔔 Notifications Active!', 'Captain Mostafa will receive instant alerts for every ride.')
+      }
+    }
+  }
+
   useEffect(() => {
     loadData()
     const ch = supabase
       .channel('driver-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, loadData)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, (payload) => {
+        if (payload.eventType === 'INSERT') {
+          // New trip ordered in real-time!
+          playBookingChime()
+          const newRow = payload.new as any
+          const guest = newRow?.guest_name || 'A traveler'
+          const route = `${newRow?.pickup_location || 'Luxor'} → ${newRow?.dropoff_location || 'Destination'}`
+          sendBrowserNotification('🚕 New Ride Request!', `${guest}: ${route}`)
+          setNewBookingAlert({ guest, route, id: newRow?.id, time: new Date().toLocaleTimeString() })
+        }
+        loadData()
+      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'destinations' }, loadData)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'driver_profile' }, loadData)
       .subscribe()
@@ -324,6 +423,23 @@ export default function Dashboard() {
       )
     })
 
+  if (isAuthorized === null) {
+    return (
+      <main className="min-h-screen bg-sand/30 flex items-center justify-center p-6">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <div className="h-9 w-9 animate-spin rounded-full border-4 border-nile border-t-transparent" />
+          <p className="text-xs font-black uppercase tracking-widest text-muted">Verifying Captain Credentials…</p>
+        </div>
+      </main>
+    )
+  }
+
+  const handleLogOut = async () => {
+    await supabase.auth.signOut()
+    setIsAuthorized(false)
+    nav('/admin/login', { replace: true })
+  }
+
   return (
     <main className="min-h-screen bg-sand/30 px-6 pb-24 pt-28">
       <div className="mx-auto max-w-[1280px]">
@@ -337,14 +453,73 @@ export default function Dashboard() {
             <h1 className="mt-1 text-3xl sm:text-4xl font-black text-ink">Dispatch & Fleet Management</h1>
           </div>
 
-          <button
-            onClick={() => supabase.auth.signOut().then(() => nav('/admin/login'))}
-            className="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-white px-5 py-2.5 text-xs font-bold text-ink hover:bg-sand transition-colors self-start shadow-sm"
-          >
-            <LogOut className="h-4 w-4" />
-            <span>Secure Log Out</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {notificationPermission !== 'granted' ? (
+              <button
+                type="button"
+                onClick={enableNotifications}
+                className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 px-3.5 py-2 text-xs font-bold text-amber-900 hover:bg-amber-500 hover:text-white transition-all shadow-sm"
+                title="Enable sound chime and push alerts for new bookings"
+              >
+                <Bell className="h-3.5 w-3.5 text-amber-600 animate-bounce" />
+                <span>Enable Sound & Push Alerts</span>
+              </button>
+            ) : (
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-800">
+                <BellRing className="h-3.5 w-3.5 text-emerald-600" />
+                <span>Live Audio & Push Active</span>
+              </div>
+            )}
+
+            <button
+              onClick={handleLogOut}
+              className="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-white px-5 py-2.5 text-xs font-bold text-ink hover:bg-sand transition-colors self-start shadow-sm"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>Secure Log Out</span>
+            </button>
+          </div>
         </div>
+
+        {/* Real-time Order Alert Banner */}
+        {newBookingAlert && (
+          <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 p-4 text-white shadow-xl animate-in bounce-in duration-300">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
+                <BellRing className="h-5 w-5 text-white animate-pulse" />
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-widest font-black text-amber-100">
+                  🔔 NEW RIDE REQUEST RECEIVED! ({newBookingAlert.time})
+                </p>
+                <p className="text-sm font-bold text-white mt-0.5">
+                  {newBookingAlert.guest} requested: <span className="underline decoration-white/60">{newBookingAlert.route}</span>
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 self-end sm:self-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('pending')
+                  setMainView('bookings')
+                  setNewBookingAlert(null)
+                }}
+                className="rounded-full bg-white px-4 py-2 text-xs font-black text-ink shadow hover:bg-sand transition-all"
+              >
+                Review Order Now
+              </button>
+              <button
+                type="button"
+                onClick={() => setNewBookingAlert(null)}
+                className="p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+                title="Dismiss"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Global Notifications */}
         {err && (

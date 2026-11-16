@@ -2,6 +2,7 @@ import { useState, useEffect, FormEvent } from 'react'
 import { Star, CheckCircle, Plus, X, MessageSquareQuote, ShieldCheck, Heart } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import CountrySelect, { COUNTRIES } from './CountrySelect'
+import { useI18n } from '../context/I18nContext'
 
 export interface RealReview {
   id: string
@@ -16,11 +17,13 @@ export interface RealReview {
 }
 
 export default function ReviewsSection() {
+  const { lang, t } = useI18n()
   const [reviews, setReviews] = useState<RealReview[]>([])
   const [loading, setLoading] = useState(true)
   const [modalOpen, setModalOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [submittedMsg, setSubmittedMsg] = useState('')
+  const [submitError, setSubmitError] = useState('')
 
   // Form State
   const [rating, setRating] = useState(5)
@@ -70,30 +73,31 @@ export default function ReviewsSection() {
       trip_route: trip.trim() || 'Luxor Tour',
       rating,
       review_text: text.trim(),
-      is_verified: true,
-      is_approved: true,
     }
 
     const { error } = await supabase.from('reviews').insert([payload])
     setSubmitting(false)
 
     if (error) {
-      // If table is not created yet, add locally to state so user sees it work
-      const fallbackRev: RealReview = {
-        id: String(Date.now()),
-        ...payload,
-        created_at: new Date().toISOString(),
-      }
-      setReviews([fallbackRev, ...reviews])
-    } else {
-      loadReviews()
+      setSubmitError(
+        lang === 'ar'
+          ? 'تعذر إرسال التقييم. يرجى المحاولة مرة أخرى.'
+          : 'Your review could not be submitted. Please try again.',
+      )
+      return
     }
 
+    void loadReviews()
     setModalOpen(false)
     setName('')
     setText('')
     setRating(5)
-    setSubmittedMsg('Thank you! Your review has been submitted.')
+    setSubmitError('')
+    setSubmittedMsg(
+      lang === 'ar'
+        ? 'شكراً لك! أُرسل تقييمك للمراجعة قبل نشره.'
+        : 'Thank you! Your review was submitted for approval before publication.',
+    )
     setTimeout(() => setSubmittedMsg(''), 5000)
   }
 
@@ -110,22 +114,25 @@ export default function ReviewsSection() {
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 pb-6 sm:pb-10 border-b border-ink/10">
           <div>
-            <p className="label text-nile">Traveler Feedback</p>
+            <p className="label text-nile">{t('reviews.label')}</p>
             <h2 className="mt-1 text-2xl sm:text-4xl lg:text-5xl font-black leading-tight text-ink">
-              Loved by travelers from around the world.
+              {t('reviews.heading')}
             </h2>
             <p className="mt-2 text-muted max-w-xl text-xs sm:text-base">
-              Authentic reviews submitted by travelers who booked their private journey in Luxor with Captain Mostafa.
+              {t('reviews.sub')}
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-4">
               <button
                 type="button"
-                onClick={() => setModalOpen(true)}
+                onClick={() => {
+                  setSubmitError('')
+                  setModalOpen(true)
+                }}
                 className="pill-nile text-xs font-bold inline-flex items-center gap-2 shadow-md hover:shadow-lg transition-all"
               >
                 <Plus className="h-4 w-4" />
-                <span>Write a Review</span>
+                <span>{t('reviews.writeBtn')}</span>
               </button>
 
               {submittedMsg && (
@@ -139,8 +146,8 @@ export default function ReviewsSection() {
           {/* Real Dynamic Rating Box (Calculated from actual reviews) */}
           <div className="rounded-3xl bg-sand/70 px-7 py-5 border border-ink/10">
             {avgRating ? (
-              <div className="text-left md:text-right">
-                <div className="flex items-center md:justify-end gap-1 text-amber-500">
+              <div className="text-left md:text-right rtl:text-right">
+                <div className="flex items-center md:justify-end rtl:justify-start gap-1 text-amber-500">
                   {[...Array(5)].map((_, i) => (
                     <Star
                       key={i}
@@ -156,13 +163,15 @@ export default function ReviewsSection() {
                   {avgRating} <span className="text-base text-muted font-bold">/ 5.0</span>
                 </p>
                 <p className="text-xs font-semibold text-muted">
-                  Based on {totalCount} verified {totalCount === 1 ? 'review' : 'reviews'}
+                  {lang === 'ar'
+                    ? `بناءً على ${totalCount} تقييم منشور`
+                    : `Based on ${totalCount} published ${totalCount === 1 ? 'review' : 'reviews'}`}
                 </p>
               </div>
             ) : (
-              <div className="text-left md:text-right">
-                <p className="text-sm font-bold text-ink">Be the first to review!</p>
-                <p className="text-xs text-muted mt-0.5">Share your experience with Mostafa</p>
+              <div className="text-left md:text-right rtl:text-right">
+                <p className="text-sm font-bold text-ink">{lang === 'ar' ? 'كن أول من يشارك تقييمه!' : 'Be the first to review!'}</p>
+                <p className="text-xs text-muted mt-0.5">{lang === 'ar' ? 'شارك تجربتك مع الكابتن مصطفى' : 'Share your experience with Mostafa'}</p>
               </div>
             )}
           </div>
@@ -171,13 +180,15 @@ export default function ReviewsSection() {
         {/* Real Reviews Grid */}
         <div className="mt-12">
           {loading ? (
-            <div className="py-12 text-center text-sm text-muted">Loading traveler reviews…</div>
+            <div className="py-12 text-center text-sm text-muted">
+              {lang === 'ar' ? 'جاري تحميل تقييمات المسافرين…' : 'Loading traveler reviews…'}
+            </div>
           ) : reviews.length === 0 ? (
             <div className="rounded-3xl bg-sand/30 p-12 text-center border border-ink/10">
               <MessageSquareQuote className="mx-auto h-12 w-12 text-muted/40 mb-3" />
-              <h3 className="text-lg font-bold text-ink">No reviews yet</h3>
+              <h3 className="text-lg font-bold text-ink">{t('reviews.empty')}</h3>
               <p className="text-xs text-muted max-w-md mx-auto mt-1">
-                Have you recently traveled with Captain Mostafa in Luxor? Click the button above to leave the first review!
+                {t('reviews.emptySub')}
               </p>
             </div>
           ) : (
@@ -248,8 +259,8 @@ export default function ReviewsSection() {
                   <MessageSquareQuote className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-xl font-black text-ink">Share Your Experience</h3>
-                  <p className="text-xs text-muted">Review your journey with Captain Mostafa</p>
+                  <h3 className="text-xl font-black text-ink">{t('reviews.modalTitle')}</h3>
+                  <p className="text-xs text-muted">{t('reviews.modalSub')}</p>
                 </div>
               </div>
               <button
@@ -262,10 +273,15 @@ export default function ReviewsSection() {
             </div>
 
             <form onSubmit={handleSubmitReview} className="mt-6 space-y-4">
+                {submitError && (
+                  <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">
+                    {submitError}
+                  </p>
+                )}
               {/* Star Rating Picker */}
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
-                  Rating (1 to 5 Stars)
+                  {t('reviews.rating')}
                 </label>
                 <div className="flex items-center gap-2">
                   {[1, 2, 3, 4, 5].map((star) => (
@@ -284,15 +300,15 @@ export default function ReviewsSection() {
                       />
                     </button>
                   ))}
-                  <span className="text-xs font-bold text-ink ml-2">
-                    {rating} out of 5 stars
+                  <span className="text-xs font-bold text-ink ml-2 rtl:mr-2 rtl:ml-0">
+                    {rating} / 5
                   </span>
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
-                  Your Name
+                  {t('reviews.yourName')}
                 </label>
                 <input
                   required
@@ -306,14 +322,14 @@ export default function ReviewsSection() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
-                    Your Country
+                    {t('reviews.yourCountry')}
                   </label>
                   <CountrySelect value={country} onChange={setCountry} />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
-                    Route Taken
+                    {lang === 'ar' ? 'الرحلة أو المزار' : 'Route Taken'}
                   </label>
                   <input
                     value={trip}
@@ -326,14 +342,14 @@ export default function ReviewsSection() {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
-                  Your Feedback
+                  {t('reviews.reviewText')}
                 </label>
                 <textarea
                   required
                   rows={4}
                   value={text}
                   onChange={(e) => setText(e.target.value)}
-                  placeholder="Tell other travelers about your ride, the AC, safety, and Mostafa's hospitality..."
+                  placeholder={t('reviews.reviewPlaceholder')}
                   className="field text-sm"
                 />
               </div>
@@ -344,14 +360,14 @@ export default function ReviewsSection() {
                   onClick={() => setModalOpen(false)}
                   className="pill-white text-xs"
                 >
-                  Cancel
+                  {lang === 'ar' ? 'إلغاء' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
                   className="pill-nile text-xs font-bold shadow-md hover:shadow-lg"
                 >
-                  {submitting ? 'Submitting…' : 'Publish Review'}
+                  {submitting ? t('reviews.submitting') : t('reviews.submit')}
                 </button>
               </div>
             </form>

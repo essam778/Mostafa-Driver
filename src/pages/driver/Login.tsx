@@ -26,12 +26,23 @@ export default function Login() {
       email: String(f.get('email')),
       password: String(f.get('password')),
     })
-    setBusy(false)
     if (error) {
+      setBusy(false)
       setErr(error.message)
-    } else {
-      nav('/admin')
+      return
     }
+
+    // Verify that the signed-in user actually has driver admin privileges
+    const { data: isDrv } = await supabase.rpc('is_driver')
+    if (!isDrv) {
+      await supabase.auth.signOut()
+      setBusy(false)
+      setErr('Access restricted. This account does not have Captain Admin privileges.')
+      return
+    }
+
+    setBusy(false)
+    nav('/admin')
   }
 
   return (

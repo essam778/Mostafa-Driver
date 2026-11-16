@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#08252d" />
+      <stop offset="50%" stop-color="#006270" />
+      <stop offset="100%" stop-color="#041418" />
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fdf3cd" />
+      <stop offset="35%" stop-color="#dfb15b" />
+      <stop offset="100%" stop-color="#b0852e" />
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000" flood-opacity="0.45" />
+    </filter>
+  </defs>
+
+  <!-- Rounded App Icon Background -->
+  <rect width="512" height="512" rx="128" fill="url(#bgGrad)" />
+
+  <!-- Subtle Inner Border -->
+  <rect x="12" y="12" width="488" height="488" rx="116" fill="none" stroke="url(#goldGrad)" stroke-width="4" stroke-opacity="0.4" />
+
+  <!-- Lotus / Crown Rays behind car -->
+  <g filter="url(#shadow)" opacity="0.9">
+    <path d="M 256 100 L 270 148 L 256 160 L 242 148 Z" fill="url(#goldGrad)" />
+    <path d="M 205 116 L 228 158 L 216 168 L 196 150 Z" fill="url(#goldGrad)" opacity="0.8" />
+    <path d="M 307 116 L 316 150 L 296 168 L 284 158 Z" fill="url(#goldGrad)" opacity="0.8" />
+    <path d="M 160 148 L 190 180 L 176 188 L 150 172 Z" fill="url(#goldGrad)" opacity="0.6" />
+    <path d="M 352 148 L 362 172 L 336 188 L 322 180 Z" fill="url(#goldGrad)" opacity="0.6" />
+  </g>
+
+  <!-- Luxury Chauffeur Car Silhouette -->
+  <g filter="url(#shadow)">
+    <!-- Car Body Roof & Windows -->
+    <path d="M 152 268 
+             C 172 232, 210 200, 270 196 
+             L 340 196 
+             C 376 196, 404 228, 420 268 
+             Z" 
+          fill="none" 
+          stroke="url(#goldGrad)" 
+          stroke-width="14" 
+          stroke-linecap="round" 
+          stroke-linejoin="round" />
+
+    <!-- Window Divider -->
+    <path d="M 276 198 L 270 268" stroke="url(#goldGrad)" stroke-width="10" stroke-linecap="round" />
+
+    <!-- Main Chassis Line -->
+    <path d="M 96 296 
+             L 126 296 
+             C 134 268, 160 250, 190 250 
+             C 220 250, 246 268, 254 296 
+             L 342 296 
+             C 350 268, 376 250, 406 250 
+             C 436 250, 462 268, 470 296 
+             L 484 300 
+             C 496 304, 500 318, 492 330 
+             L 468 350 
+             C 460 356, 448 360, 436 360 
+             L 116 360 
+             C 98 360, 84 348, 80 330 
+             L 76 312 
+             C 74 300, 84 296, 96 296 Z" 
+          fill="url(#goldGrad)" />
+
+    <!-- Wheels -->
+    <!-- Front Wheel -->
+    <circle cx="190" cy="298" r="38" fill="#05161b" stroke="url(#goldGrad)" stroke-width="12" />
+    <circle cx="190" cy="298" r="14" fill="url(#goldGrad)" />
+    <!-- Rear Wheel -->
+    <circle cx="406" cy="298" r="38" fill="#05161b" stroke="url(#goldGrad)" stroke-width="12" />
+    <circle cx="406" cy="298" r="14" fill="url(#goldGrad)" />
+
+    <!-- Nile Wave River Line Under Car -->
+    <path d="M 64 396 
+             C 140 384, 200 412, 280 398 
+             C 360 384, 420 412, 472 396" 
+          fill="none" 
+          stroke="url(#goldGrad)" 
+          stroke-width="10" 
+          stroke-linecap="round" 
+          opacity="0.8" />
+  </g>
+
+  <!-- Typography Brand Accent -->
+  <text x="256" y="450" 
+        text-anchor="middle" 
+        font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" 
+        font-size="34" 
+        font-weight="900" 
+        letter-spacing="8" 
+        fill="url(#goldGrad)">
+    RIDE LUXOR
+  </text>
+</svg>

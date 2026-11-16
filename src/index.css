@@ -10,6 +10,24 @@ body {
   @apply bg-paper text-ink font-sans text-[18px] leading-relaxed antialiased selection:bg-nile selection:text-white;
 }
 
+/* Arabic & RTL Typography Optimization */
+[dir="rtl"] {
+  font-family: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
+}
+
+/* In Arabic cursive script, letter-spacing breaks word ligatures into disjointed letters. Force normal spacing in RTL */
+[dir="rtl"],
+[dir="rtl"] *,
+[dir="rtl"] .label,
+[dir="rtl"] .tracking-tighter,
+[dir="rtl"] .tracking-tight,
+[dir="rtl"] .tracking-normal,
+[dir="rtl"] .tracking-wide,
+[dir="rtl"] .tracking-wider,
+[dir="rtl"] .tracking-widest {
+  letter-spacing: 0 !important;
+}
+
 /* Sleepy & Smooth easing */
 :root {
   --ease-sleepy: cubic-bezier(0.22, 1, 0.36, 1);

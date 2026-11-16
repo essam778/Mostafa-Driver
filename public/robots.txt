@@ -1,0 +1,8 @@
+# https://www.robotstxt.org/robotstxt.html
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /my-trips
+
+# Host
+Host: https://mostafa-driver.vercel.app

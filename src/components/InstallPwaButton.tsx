@@ -1,0 +1,60 @@
+import { useEffect, useState } from 'react'
+import { Download, Smartphone } from 'lucide-react'
+
+export default function InstallPwaButton({ className = '' }: { className?: string }) {
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
+  const [isInstallable, setIsInstallable] = useState(false)
+  const [isInstalled, setIsInstalled] = useState(false)
+
+  useEffect(() => {
+    // Check if running as standalone PWA
+    if (window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone) {
+      setIsInstalled(true)
+      return
+    }
+
+    const handler = (e: any) => {
+      e.preventDefault()
+      setDeferredPrompt(e)
+      setIsInstallable(true)
+    }
+
+    window.addEventListener('beforeinstallprompt', handler)
+    window.addEventListener('appinstalled', () => {
+      setIsInstalled(true)
+      setIsInstallable(false)
+      setDeferredPrompt(null)
+    })
+
+    return () => window.removeEventListener('beforeinstallprompt', handler)
+  }, [])
+
+  const handleInstallClick = async () => {
+    if (!deferredPrompt) {
+      // If iOS Safari or unsupported, show friendly tip
+      alert('To install on your phone:\n\n• On iPhone (Safari): Tap the Share button below, then tap "Add to Home Screen".\n• On Android (Chrome): Tap the 3 dots menu, then tap "Install App" or "Add to Home Screen".')
+      return
+    }
+
+    deferredPrompt.prompt()
+    const { outcome } = await deferredPrompt.userChoice
+    if (outcome === 'accepted') {
+      setIsInstallable(false)
+    }
+    setDeferredPrompt(null)
+  }
+
+  if (isInstalled) return null
+
+  return (
+    <button
+      type="button"
+      onClick={handleInstallClick}
+      className={`inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-black text-emerald-800 hover:bg-emerald-500 hover:text-white transition-all shadow-sm ${className}`}
+      title="Install Ride Luxor as an App on your phone"
+    >
+      <Smartphone className="h-3.5 w-3.5" />
+      <span>Install App</span>
+    </button>
+  )
+}

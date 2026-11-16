@@ -101,7 +101,7 @@ export function writeStoredCurrency(currency: CurrencyCode): void {
 
 /** Last known rates, regardless of age — lets the UI paint before refreshing. */
 export function readCachedRates(): Rates | null {
-  return readCache()?.rates ?? null
+  return readCache()?.rates ?? DEFAULT_FALLBACK_RATES
 }
 
 function readCache(): RateCache | null {
@@ -141,26 +141,70 @@ function parseFetchedAt(value: unknown): number | null {
   return null
 }
 
+export const DEFAULT_FALLBACK_RATES: Rates = {
+  USD: 0.0205, // ~49 EGP per USD
+  EUR: 0.0190, // ~52.5 EGP per EUR
+  GBP: 0.0162, // ~61.5 EGP per GBP
+}
+
+/**
+ * Synchronously formats an EGP amount into the target currency using the given rates.
+ */
+export function formatPriceSync(amountEgp: number, currency: CurrencyCode, rates: Rates | null = DEFAULT_FALLBACK_RATES): string {
+  const converted = convert(amountEgp, currency, rates)
+  return formatPrice(converted, currency)
+}
+
 async function fetchRates(): Promise<RatesResponse | null> {
+  // 1. Try public free live exchange rates API (client browser has internet access)
   try {
-    const { data, error } = await supabase.functions.invoke('rates')
-    if (error || !data || typeof data !== 'object') return null
-
-    const payload = data as { rates?: unknown; fetchedAt?: unknown; stale?: unknown }
-    if (!isRates(payload.rates)) return null
-
-    const stale = payload.stale === true
-    return {
-      rates: {
-        USD: payload.rates.USD,
-        EUR: payload.rates.EUR,
-        GBP: payload.rates.GBP,
-      },
-      fetchedAt: parseFetchedAt(payload.fetchedAt) ?? (stale ? 0 : Date.now()),
-      stale,
+    const res = await fetch('https://open.er-api.com/v6/latest/EGP', {
+      headers: { Accept: 'application/json' },
+    })
+    if (res.ok) {
+      const data = await res.json()
+      if (data && data.rates && typeof data.rates.USD === 'number') {
+        return {
+          rates: {
+            USD: Number(data.rates.USD),
+            EUR: Number(data.rates.EUR),
+            GBP: Number(data.rates.GBP),
+          },
+          fetchedAt: Date.now(),
+          stale: false,
+        }
+      }
     }
   } catch {
-    return null
+    // Public API failed or offline, try Supabase Edge function next
+  }
+
+  // 2. Try Supabase Edge Function fallback
+  try {
+    const { data, error } = await supabase.functions.invoke('rates')
+    if (!error && data && typeof data === 'object') {
+      const payload = data as { rates?: any; fetchedAt?: any; stale?: any }
+      if (isRates(payload.rates)) {
+        return {
+          rates: {
+            USD: payload.rates.USD,
+            EUR: payload.rates.EUR,
+            GBP: payload.rates.GBP,
+          },
+          fetchedAt: parseFetchedAt(payload.fetchedAt) ?? Date.now(),
+          stale: payload.stale === true,
+        }
+      }
+    }
+  } catch {
+    // Edge function not deployed
+  }
+
+  // 3. Fallback to reliable default rates so currency switching never breaks
+  return {
+    rates: DEFAULT_FALLBACK_RATES,
+    fetchedAt: Date.now(),
+    stale: true,
   }
 }
 

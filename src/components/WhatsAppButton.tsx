@@ -1,26 +1,32 @@
 import { useState } from 'react'
 import { MessageCircle, X } from 'lucide-react'
+import { useI18n } from '../context/I18nContext'
 
-// Default WhatsApp number for Captain Mostafa (replace with his real Egyptian number e.g. 201xxxxxxxxx)
-const DEFAULT_WHATSAPP_NUMBER = '201000000000'
+// Default WhatsApp number for Captain Mostafa
+const DEFAULT_WHATSAPP_NUMBER = '201098459135'
 
 export default function WhatsAppButton({ phone = DEFAULT_WHATSAPP_NUMBER }: { phone?: string }) {
+  const { t, isRtl } = useI18n()
   const [showTooltip, setShowTooltip] = useState(true)
   const cleanPhone = phone.replace(/\D/g, '')
 
-  const defaultMsg = encodeURIComponent("Hello Captain Mostafa! I'm planning a trip in Luxor and have a question.")
+  const defaultMsg = encodeURIComponent(
+    isRtl
+      ? 'مرحباً كابتن مصطفى! أود الاستفسار عن رحلة في الأقصر.'
+      : "Hello Captain Mostafa! I'm planning a trip in Luxor and have a question."
+  )
   const whatsappUrl = `https://wa.me/${cleanPhone}?text=${defaultMsg}`
 
   return (
-    <div className="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2">
+    <div className="fixed bottom-6 right-6 rtl:right-auto rtl:left-6 z-40 flex flex-col items-end rtl:items-start gap-2">
       {showTooltip && (
         <div className="relative flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 shadow-xl border border-ink/10 text-xs font-medium text-ink transition-all animate-bounce">
           <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span>Have a question? <strong>Chat with Mostafa</strong></span>
+          <span>{t('whatsapp.chatWith')}</span>
           <button
             type="button"
             onClick={() => setShowTooltip(false)}
-            className="ml-1 text-muted hover:text-ink"
+            className="ml-1 rtl:ml-0 rtl:mr-1 text-muted hover:text-ink"
             aria-label="Close message"
           >
             <X className="h-3.5 w-3.5" />

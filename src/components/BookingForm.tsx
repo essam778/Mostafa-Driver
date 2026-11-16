@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase, Destination } from '../lib/supabase'
 import { TripCard } from '../data/trips'
 import { useCurrency } from '../context/CurrencyContext'
+import { useI18n } from '../context/I18nContext'
 import { formatPrice } from '../lib/currency'
 import DestinationSelect from './DestinationSelect'
 import {
@@ -14,6 +15,9 @@ import {
   Luggage,
   ArrowLeft,
   ArrowRight,
+  Minus,
+  Plus,
+  UserCheck,
 } from 'lucide-react'
 
 interface BookingFormProps {
@@ -34,6 +38,7 @@ export default function BookingForm({
 }: BookingFormProps) {
   const nav = useNavigate()
   const { format, currency, rates } = useCurrency()
+  const { t, isRtl } = useI18n()
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [user, setUser] = useState<any>(null)
@@ -57,6 +62,9 @@ export default function BookingForm({
         setGuestEmail((prev) => prev || u.email || '')
         if (u.user_metadata?.full_name) {
           setGuestName((prev) => prev || u.user_metadata.full_name)
+        }
+        if (u.user_metadata?.phone) {
+          setPhone((prev) => prev || u.user_metadata.phone)
         }
       }
     })
@@ -157,6 +165,20 @@ export default function BookingForm({
 
   return (
     <div className="box-border w-full max-w-full overflow-x-hidden rounded-3xl bg-white p-4 sm:p-8 shadow-xl border border-ink/10">
+      {/* Signed-in traveler friendly banner (Image 1 fix) */}
+      {user && (
+        <div className="mb-5 flex items-center gap-2.5 rounded-2xl bg-emerald-50 px-4 py-3 text-xs sm:text-sm font-medium text-emerald-900 border border-emerald-200">
+          <UserCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+          <span>
+            {t('booking.signedInAs')}{' '}
+            <strong className="font-bold text-emerald-950">
+              {user.user_metadata?.full_name || user.email?.split('@')[0] || 'Traveler'}
+            </strong>
+            . {t('booking.tripAutoLink')}
+          </span>
+        </div>
+      )}
+
       {/* Selected Route Banner */}
       {selectedTrip && (
         <div className="mb-6 flex min-w-0 items-center justify-between gap-3 rounded-2xl bg-sand/70 p-4 border border-ink/10">
@@ -165,7 +187,7 @@ export default function BookingForm({
               <Sparkles className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs uppercase font-bold text-nile">Selected Route</p>
+              <p className="text-xs uppercase font-bold text-nile">{t('booking.selectedRoute')}</p>
               <h4 className="truncate font-bold text-ink">{selectedTrip.title}</h4>
             </div>
           </div>
@@ -186,8 +208,8 @@ export default function BookingForm({
         {/* Step progress */}
         <div className="mb-6">
           <div className="flex items-center justify-between text-xs font-bold">
-            <span className={step === 1 ? 'text-nile' : 'text-muted'}>1. Trip details</span>
-            <span className={step === 2 ? 'text-nile' : 'text-muted'}>2. Your contact</span>
+            <span className={step === 1 ? 'text-nile' : 'text-muted'}>{t('booking.step1')}</span>
+            <span className={step === 2 ? 'text-nile' : 'text-muted'}>{t('booking.step2')}</span>
           </div>
           <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-sand">
             <div
@@ -214,7 +236,7 @@ export default function BookingForm({
             {/* Destination selector */}
             <div className="min-w-0 sm:col-span-2">
               <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted">
-                Destination / Tour Package
+                {t('booking.destination')}
               </label>
               <DestinationSelect
                 destinations={destinations}
@@ -226,14 +248,14 @@ export default function BookingForm({
             {/* Pickup Location */}
             <div className="min-w-0">
               <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted">
-                Pickup Location
+                {t('booking.pickup')}
               </label>
               <input
                 name="pickup"
                 required
                 value={pickup}
                 onChange={(e) => setPickup(e.target.value)}
-                placeholder="e.g. Steigenberger Hotel, Luxor Airport"
+                placeholder={t('booking.pickupPlaceholder')}
                 className="field"
               />
             </div>
@@ -241,14 +263,14 @@ export default function BookingForm({
             {/* Dropoff Location */}
             <div className="min-w-0">
               <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted">
-                Dropoff Destination
+                {t('booking.dropoff')}
               </label>
               <input
                 name="dropoff"
                 required
                 value={dropoff}
                 onChange={(e) => setDropoff(e.target.value)}
-                placeholder="e.g. Valley of the Kings, Aswan Hotel"
+                placeholder={t('booking.dropoffPlaceholder')}
                 className="field"
               />
             </div>
@@ -256,7 +278,7 @@ export default function BookingForm({
             {/* Pickup Time */}
             <div className="min-w-0 sm:col-span-2">
               <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted">
-                Pickup Date &amp; Time
+                {t('booking.when')}
               </label>
               <input
                 name="when"
@@ -269,45 +291,94 @@ export default function BookingForm({
               />
             </div>
 
-            {/* Passengers */}
-            <div className="min-w-0">
-              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted">
-                <Users className="h-4 w-4 text-nile" />
-                <span>Travelers (Passengers)</span>
+            {/* Travelers & Luggage Counter Controls (Image 2 Fix: Eliminates icon & number overlap) */}
+            <div className="min-w-0 sm:col-span-2">
+              <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted">
+                {t('booking.travelersGroup')}
               </label>
-              <input
-                name="passengers"
-                type="number"
-                min={1}
-                max={6}
-                required
-                value={passengers}
-                onChange={(e) => setPassengers(Number(e.target.value))}
-                className="field font-bold text-center text-lg"
-              />
-            </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {/* Passengers Counter */}
+                <div className="box-border flex items-center justify-between rounded-2xl border border-ink/15 bg-white p-3.5 shadow-xs transition-colors hover:border-nile/40">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sand text-nile">
+                      <Users className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <span className="block text-[11px] font-bold uppercase tracking-wider text-muted">
+                        {t('booking.passengers')}
+                      </span>
+                      <span className="text-sm font-extrabold text-ink">
+                        {passengers} {t('booking.guests')}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPassengers((p) => Math.max(1, p - 1))}
+                      disabled={passengers <= 1}
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/15 bg-sand font-bold text-ink transition-all hover:bg-ink hover:text-white disabled:opacity-30 disabled:pointer-events-none active:scale-95"
+                      aria-label="Decrease passengers"
+                    >
+                      <Minus className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="w-6 text-center text-base font-black text-ink">{passengers}</span>
+                    <button
+                      type="button"
+                      onClick={() => setPassengers((p) => Math.min(6, p + 1))}
+                      disabled={passengers >= 6}
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/15 bg-sand font-bold text-ink transition-all hover:bg-ink hover:text-white disabled:opacity-30 disabled:pointer-events-none active:scale-95"
+                      aria-label="Increase passengers"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
 
-            {/* Luggage */}
-            <div className="min-w-0">
-              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted">
-                <Luggage className="h-4 w-4 text-nile" />
-                <span>Luggage Bags</span>
-              </label>
-              <input
-                name="bags"
-                type="number"
-                min={0}
-                max={10}
-                value={bags}
-                onChange={(e) => setBags(Number(e.target.value))}
-                className="field font-bold text-center text-lg"
-              />
+                {/* Luggage Counter */}
+                <div className="box-border flex items-center justify-between rounded-2xl border border-ink/15 bg-white p-3.5 shadow-xs transition-colors hover:border-nile/40">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sand text-nile">
+                      <Luggage className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <span className="block text-[11px] font-bold uppercase tracking-wider text-muted">
+                        {t('booking.bags')}
+                      </span>
+                      <span className="text-sm font-extrabold text-ink">
+                        {bags} {t('booking.bagsLabel')}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setBags((b) => Math.max(0, b - 1))}
+                      disabled={bags <= 0}
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/15 bg-sand font-bold text-ink transition-all hover:bg-ink hover:text-white disabled:opacity-30 disabled:pointer-events-none active:scale-95"
+                      aria-label="Decrease luggage"
+                    >
+                      <Minus className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="w-6 text-center text-base font-black text-ink">{bags}</span>
+                    <button
+                      type="button"
+                      onClick={() => setBags((b) => Math.min(10, b + 1))}
+                      disabled={bags >= 10}
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/15 bg-sand font-bold text-ink transition-all hover:bg-ink hover:text-white disabled:opacity-30 disabled:pointer-events-none active:scale-95"
+                      aria-label="Increase luggage"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Price highlight */}
             <div className="box-border flex min-w-0 w-full max-w-full flex-col justify-between gap-3 rounded-2xl border border-ink/10 bg-sand/50 p-4 sm:col-span-2 sm:flex-row sm:items-center">
               <div className="min-w-0">
-                <span className="text-xs font-bold uppercase text-muted block">Estimated Cash Price</span>
+                <span className="text-xs font-bold uppercase text-muted block">{t('booking.estPrice')}</span>
                 {estEgp ? (
                   <>
                     <span className="mt-0.5 block whitespace-nowrap text-[2rem] font-black leading-tight text-ink sm:text-4xl">
@@ -319,23 +390,23 @@ export default function BookingForm({
                       </span>
                     )}
                     <p className="mt-2 text-sm text-muted">
-                      Rates update daily. You pay Mostafa in cash in EGP at drop-off.
+                      {t('booking.ratesNotice')}
                     </p>
                   </>
                 ) : (
                   <>
                     <span className="mt-0.5 block text-base font-bold text-ink">
-                      Custom route — Mostafa will quote directly
+                      {t('booking.customRoute')}
                     </span>
                     <p className="mt-2 text-sm text-muted">
-                      You pay Mostafa in cash in EGP at drop-off.
+                      {t('booking.ratesNotice')}
                     </p>
                   </>
                 )}
               </div>
               <div className="box-border flex min-w-0 max-w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-emerald-100/80 px-3 py-1.5 text-xs font-bold text-emerald-800">
                 <Check className="h-4 w-4 shrink-0 text-emerald-700" />
-                <span className="min-w-0">No Card Needed · Zero Deposit</span>
+                <span className="min-w-0">{t('booking.noCard')}</span>
               </div>
             </div>
 
@@ -344,8 +415,8 @@ export default function BookingForm({
               onClick={goNext}
               className="pill-nile box-border inline-flex w-full min-w-0 max-w-full items-center justify-center gap-2 text-base font-bold shadow-lg transition-all hover:shadow-xl sm:col-span-2"
             >
-              <span>Continue</span>
-              <ArrowRight className="h-4 w-4" />
+              <span>{t('booking.continue')}</span>
+              <ArrowRight className="h-4 w-4 rtl:rotate-180" />
             </button>
           </div>
         ) : (
@@ -353,34 +424,34 @@ export default function BookingForm({
             {/* Trip summary */}
             <div className="min-w-0 rounded-2xl bg-sand/50 p-4 border border-ink/10 text-sm space-y-2">
               <div className="flex min-w-0 items-start justify-between gap-3">
-                <span className="shrink-0 text-muted">Route</span>
+                <span className="shrink-0 text-muted">{t('booking.route')}</span>
                 <span className="min-w-0 break-words text-right font-bold text-ink">
                   {pickup} → {dropoff}
                 </span>
               </div>
               <div className="flex min-w-0 items-start justify-between gap-3">
-                <span className="shrink-0 text-muted">Pickup</span>
+                <span className="shrink-0 text-muted">{t('booking.when')}</span>
                 <span className="min-w-0 break-words text-right font-bold text-ink">
                   {when
-                    ? new Date(when).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+                    ? new Date(when).toLocaleString(isRtl ? 'ar-EG' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' })
                     : '—'}
                 </span>
               </div>
               <div className="flex min-w-0 items-center justify-between gap-3">
-                <span className="shrink-0 text-muted">Travelers</span>
+                <span className="shrink-0 text-muted">{t('booking.passengers')}</span>
                 <span className="min-w-0 break-words text-right font-bold text-ink">
-                  {passengers} guests · {bags} bags
+                  {passengers} {t('booking.guests')} · {bags} {t('booking.bagsLabel')}
                 </span>
               </div>
               <div className="flex min-w-0 items-center justify-between gap-3 border-t border-ink/10 pt-2">
-                <span className="shrink-0 text-muted">Estimated cash price</span>
+                <span className="shrink-0 text-muted">{t('booking.estPrice')}</span>
                 <span className="min-w-0 whitespace-nowrap text-right font-black text-ink">
-                  {estEgp ? format(estEgp) : 'Quote on request'}
+                  {estEgp ? format(estEgp) : t('booking.quoteOnRequest')}
                 </span>
               </div>
               {estEgp && (
                 <p className="text-xs text-muted">
-                  Rates update daily. You pay Mostafa in cash in EGP at drop-off.
+                  {t('booking.ratesNotice')}
                 </p>
               )}
             </div>
@@ -388,35 +459,35 @@ export default function BookingForm({
             {/* Contact info */}
             <div className="min-w-0">
               <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted">
-                Full Name (or lead traveler)
+                {t('booking.name')}
               </label>
               <input
                 name="name"
                 required
                 value={guestName}
                 onChange={(e) => setGuestName(e.target.value)}
-                placeholder="e.g. Sarah Jenkins"
+                placeholder={t('booking.namePlaceholder')}
                 className="field"
               />
             </div>
 
             <div className="min-w-0">
               <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted">
-                WhatsApp or Phone Number
+                {t('booking.phone')}
               </label>
               <input
                 name="phone"
                 required
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="e.g. +44 7123 456789 (include country code)"
+                placeholder={t('booking.phonePlaceholder')}
                 className="field"
               />
             </div>
 
             <div className="min-w-0">
               <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted">
-                Email (Optional, for backup confirmation)
+                {t('booking.email')}
               </label>
               <input
                 name="email"
@@ -430,7 +501,7 @@ export default function BookingForm({
 
             <div className="min-w-0">
               <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted">
-                Special Requests / Flight Number / Notes
+                {t('booking.notes')}
               </label>
               <textarea
                 name="notes"
@@ -438,7 +509,7 @@ export default function BookingForm({
                 maxLength={1000}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Flight number for airport pickup, child seat needed, specific temple stops, etc."
+                placeholder={t('booking.notesPlaceholder')}
                 className="field"
               />
             </div>
@@ -455,19 +526,19 @@ export default function BookingForm({
                 }}
                 className="pill-white box-border inline-flex w-full min-w-0 max-w-full items-center justify-center gap-2 border border-ink/15 text-sm font-bold sm:w-auto"
               >
-                <ArrowLeft className="h-4 w-4" />
-                <span>Back</span>
+                <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
+                <span>{t('booking.back')}</span>
               </button>
               <button
                 disabled={busy}
                 className="pill-nile box-border inline-flex w-full min-w-0 max-w-full flex-1 items-center justify-center gap-2 text-base font-bold shadow-lg transition-all hover:shadow-xl"
               >
                 {busy ? (
-                  'Submitting request to Mostafa…'
+                  t('booking.submitting')
                 ) : (
                   <>
-                    <span>Send Booking Request</span>
-                    <ArrowRight className="h-4 w-4" />
+                    <span>{t('booking.sendRequest')}</span>
+                    <ArrowRight className="h-4 w-4 rtl:rotate-180" />
                   </>
                 )}
               </button>
@@ -476,7 +547,7 @@ export default function BookingForm({
         )}
 
         <p className="mt-4 text-center text-xs text-muted">
-          Your request is recorded. Captain Mostafa will confirm your trip shortly.
+          {t('booking.recordedNotice')}
         </p>
       </form>
     </div>

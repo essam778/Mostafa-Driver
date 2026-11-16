@@ -26,7 +26,7 @@ export const POPULAR_TRIPS: TripCard[] = [
     badge: 'Must-See',
     description: 'Explore the tombs of the Pharaohs, Queen Hatshepsut Temple, and the Colossi of Memnon at your own relaxed pace.',
     highlights: ['Valley of the Kings', 'Hatshepsut Temple', 'Colossi of Memnon', 'Wait-and-return included'],
-    imageUrl: 'https://images.unsplash.com/photo-1568322445389-f64ac2515020?auto=format&fit=crop&w=640&q=65'
+    imageUrl: 'https://images.unsplash.com/photo-1568322445389-f64ac2515020?auto=format&fit=crop&w=480&q=50'
   },
   {
     id: 'aswan-edfu-kom-ombo',
@@ -40,7 +40,7 @@ export const POPULAR_TRIPS: TripCard[] = [
     badge: 'Top Rated',
     description: 'The premier overland journey between Upper Egypt gems, with plenty of time to explore the Horus and Crocodile temples.',
     highlights: ['Temple of Horus (Edfu)', 'Temple of Kom Ombo', 'Luggage securely kept in car', 'Door-to-door drop in Aswan'],
-    imageUrl: 'https://images.unsplash.com/photo-1539650116574-8efeb43e2750?auto=format&fit=crop&w=640&q=65'
+    imageUrl: 'https://images.unsplash.com/photo-1539650116574-8efeb43e2750?auto=format&fit=crop&w=480&q=50'
   },
   {
     id: 'hurghada',
@@ -54,7 +54,7 @@ export const POPULAR_TRIPS: TripCard[] = [
     badge: 'Intercity',
     description: 'Smooth, safe desert crossing from the ancient temples straight to your beach resort in Hurghada or El Gouna.',
     highlights: ['Direct resort drop-off', 'Safe desert highway route', 'Rest stops for coffee & snacks', 'Spacious AC comfort'],
-    imageUrl: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=640&q=65'
+    imageUrl: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=480&q=50'
   },
   {
     id: 'karnak-luxor-temple',
@@ -68,7 +68,7 @@ export const POPULAR_TRIPS: TripCard[] = [
     badge: 'Classic',
     description: 'Marvel at the Avenue of Sphinxes and the towering Hypostyle Hall of Karnak, followed by sunset at Luxor Temple.',
     highlights: ['Karnak Hypostyle Hall', 'Luxor Temple by night', 'Nile Corniche cruise wait', 'Flexible pickup timings'],
-    imageUrl: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=640&q=65'
+    imageUrl: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=480&q=50'
   },
   {
     id: 'cairo-long-distance',
@@ -82,7 +82,7 @@ export const POPULAR_TRIPS: TripCard[] = [
     badge: 'VIP Long Distance',
     description: 'Private long-distance door-to-door vehicle transfer from Luxor all the way to Cairo or the Great Pyramids.',
     highlights: ['Direct hotel-to-hotel', 'Skip crowded trains/buses', 'Experienced long-distance driver', 'Flexible rest breaks'],
-    imageUrl: 'https://images.unsplash.com/photo-1503177119275-0aa32b3a9368?auto=format&fit=crop&w=640&q=65'
+    imageUrl: 'https://images.unsplash.com/photo-1503177119275-0aa32b3a9368?auto=format&fit=crop&w=480&q=50'
   },
   {
     id: 'dendera-abydos',
@@ -96,7 +96,7 @@ export const POPULAR_TRIPS: TripCard[] = [
     badge: 'Off the Beaten Path',
     description: 'Visit Egypt’s most breathtaking vibrant temple ceilings at Hathor Temple in Dendera and the mystical temple of Osiris in Abydos.',
     highlights: ['Vivid blue astrological ceiling', 'Crypts of Hathor', 'Cenotaph of Seti I at Abydos', 'Quiet, uncrowded atmosphere'],
-    imageUrl: 'https://images.unsplash.com/photo-1566192091743-5966a6079984?auto=format&fit=crop&w=640&q=65'
+    imageUrl: 'https://images.unsplash.com/photo-1566192091743-5966a6079984?auto=format&fit=crop&w=480&q=50'
   },
   {
     id: 'marsa-alam',

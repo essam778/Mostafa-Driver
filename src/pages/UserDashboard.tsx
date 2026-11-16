@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, FormEvent } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { supabase, Booking, resolveDriverPhone } from '../lib/supabase'
 import { useCurrency } from '../context/CurrencyContext'
+import ImageUpload from '../components/ImageUpload'
 import {
   Car,
   Calendar,
@@ -15,6 +16,12 @@ import {
   ShieldCheck,
   CheckCircle2,
   XCircle,
+  User,
+  Edit3,
+  X,
+  Check,
+  Camera,
+  Phone,
 } from 'lucide-react'
 
 export default function UserDashboard() {
@@ -25,12 +32,24 @@ export default function UserDashboard() {
   const [driverPhone, setDriverPhone] = useState(() => resolveDriverPhone())
   const [loading, setLoading] = useState(true)
 
+  // Profile modal state
+  const [profileModalOpen, setProfileModalOpen] = useState(false)
+  const [fullName, setFullName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [avatarUrl, setAvatarUrl] = useState('')
+  const [savingProfile, setSavingProfile] = useState(false)
+  const [profileSuccessMsg, setProfileSuccessMsg] = useState('')
+  const [profileError, setProfileError] = useState('')
+
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user: u } }) => {
       if (!u) {
         nav('/auth')
       } else {
         setUser(u)
+        setFullName(u.user_metadata?.full_name || u.email?.split('@')[0] || '')
+        setPhone(u.user_metadata?.phone || '')
+        setAvatarUrl(u.user_metadata?.avatar_url || '')
         loadTrips()
       }
     })
@@ -51,9 +70,6 @@ export default function UserDashboard() {
 
   async function loadTrips() {
     setLoading(true)
-    // Use the get_my_trips() RPC — it's security-definer and already scoped to
-    // auth.uid(). Fetching from the table with .select('*') would return ALL
-    // bookings if the RLS policy isn't applied correctly; the RPC is safer.
     const { data } = await supabase.rpc('get_my_trips')
     setTrips((data as Booking[]) ?? [])
     setLoading(false)
@@ -63,6 +79,36 @@ export default function UserDashboard() {
     await supabase.auth.signOut()
     nav('/')
   }
+
+  async function handleSaveProfile(e: FormEvent) {
+    e.preventDefault()
+    setSavingProfile(true)
+    setProfileError('')
+    setProfileSuccessMsg('')
+
+    const { data, error } = await supabase.auth.updateUser({
+      data: {
+        full_name: fullName.trim(),
+        phone: phone.trim(),
+        avatar_url: avatarUrl,
+      },
+    })
+
+    setSavingProfile(false)
+    if (error) {
+      setProfileError(error.message)
+    } else if (data.user) {
+      setUser(data.user)
+      setProfileSuccessMsg('Profile updated successfully!')
+      setTimeout(() => {
+        setProfileSuccessMsg('')
+        setProfileModalOpen(false)
+      }, 1200)
+    }
+  }
+
+  const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Traveler'
+  const userPhoto = user?.user_metadata?.avatar_url || ''
 
   if (loading && !user) {
     return (
@@ -75,37 +121,76 @@ export default function UserDashboard() {
   return (
     <main className="min-h-screen bg-sand/30 px-6 pt-28 pb-24">
       <div className="mx-auto max-w-[1000px]">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-8 border-b border-ink/10">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
-              <p className="text-xs font-bold uppercase tracking-wider text-nile">Traveler Hub</p>
+        {/* Header with Traveler Profile Card */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pb-8 border-b border-ink/10">
+          <div className="flex items-center gap-4">
+            {/* Avatar / Photo */}
+            <div className="relative group">
+              <div className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl bg-nile/15 text-nile overflow-hidden border-2 border-nile/30 shadow-md">
+                {userPhoto ? (
+                  <img
+                    src={userPhoto}
+                    alt={displayName}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <User className="h-8 w-8 text-nile" />
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(true)}
+                className="absolute -bottom-1.5 -right-1.5 rounded-full bg-nile p-1.5 text-white shadow hover:scale-110 transition-transform"
+                title="Edit Photo & Profile"
+              >
+                <Camera className="h-3 w-3" />
+              </button>
             </div>
-            <h1 className="mt-1 text-3xl sm:text-4xl font-black text-ink">My Luxor Journeys</h1>
-            <p className="text-sm text-muted mt-0.5">
-              Signed in as <strong>{user?.email}</strong>
-            </p>
-            <p className="mt-1 text-xs text-muted">
-              Converted prices are daily estimates. Cash is paid to Mostafa in EGP at drop-off.
-            </p>
+
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                <p className="text-xs font-black uppercase tracking-wider text-nile">Traveler Hub</p>
+              </div>
+              <h1 className="mt-0.5 text-2xl sm:text-3xl font-black text-ink flex items-center gap-2">
+                <span>{displayName}</span>
+              </h1>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted mt-1">
+                <span>{user?.email}</span>
+                {user?.user_metadata?.phone && (
+                  <span className="flex items-center gap-1 font-semibold text-ink">
+                    <Phone className="h-3 w-3 text-nile" />
+                    <span>{user.user_metadata.phone}</span>
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 self-start sm:self-center">
+            <button
+              type="button"
+              onClick={() => setProfileModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 py-2.5 text-xs font-bold text-ink hover:bg-sand transition-colors shadow-sm"
+            >
+              <Edit3 className="h-3.5 w-3.5 text-nile" />
+              <span>Edit Profile</span>
+            </button>
+
             <a
               href="/#book"
               className="pill-nile text-xs font-bold shadow-md hover:shadow-lg inline-flex items-center gap-1.5"
             >
               <Plus className="h-4 w-4" />
-              <span>Book New Trip</span>
+              <span>Book Trip</span>
             </a>
 
             <button
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 py-2.5 text-xs font-bold text-ink hover:bg-sand transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white p-2.5 text-xs font-bold text-ink hover:bg-sand transition-colors"
+              title="Log Out"
             >
               <LogOut className="h-3.5 w-3.5" />
-              <span>Log Out</span>
             </button>
           </div>
         </div>
@@ -248,6 +333,102 @@ export default function UserDashboard() {
           )}
         </div>
       </div>
+
+      {/* Edit Profile Modal */}
+      {profileModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="relative w-full max-w-md rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-ink/10 animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-4 border-b border-ink/10">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-nile/10 text-nile">
+                  <User className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-black text-ink">Edit Traveler Profile</h3>
+                  <p className="text-xs text-muted">Update your photo and contact info</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(false)}
+                className="rounded-full p-1.5 text-muted hover:bg-sand hover:text-ink transition-colors"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {profileError && (
+              <div className="mt-4 rounded-xl bg-red-50 p-3 text-xs font-bold text-red-700 border border-red-200">
+                {profileError}
+              </div>
+            )}
+
+            {profileSuccessMsg && (
+              <div className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-xs font-bold text-emerald-800 border border-emerald-200">
+                <Check className="h-4 w-4 text-emerald-600" />
+                <span>{profileSuccessMsg}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveProfile} className="mt-6 space-y-5">
+              {/* Profile Photo Upload */}
+              <ImageUpload
+                label="Profile Picture / Avatar"
+                currentUrl={avatarUrl}
+                folder="travelers"
+                onImageUploaded={(url) => setAvatarUrl(url)}
+              />
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
+                  Full Name / Username
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="e.g. Sarah Jenkins"
+                  className="w-full rounded-2xl border border-ink/15 bg-white px-4 py-3 text-sm focus:border-nile focus:outline-none focus:ring-2 focus:ring-nile/20"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
+                  WhatsApp / Phone Number
+                </label>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="e.g. +44 7123 456789"
+                  className="w-full rounded-2xl border border-ink/15 bg-white px-4 py-3 text-sm focus:border-nile focus:outline-none focus:ring-2 focus:ring-nile/20"
+                />
+                <p className="mt-1 text-[11px] text-muted">
+                  Used by Captain Mostafa to message you trip status updates.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-ink/10">
+                <button
+                  type="button"
+                  onClick={() => setProfileModalOpen(false)}
+                  className="rounded-full px-5 py-2.5 text-xs font-bold text-muted hover:bg-sand"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingProfile}
+                  className="pill-nile text-xs font-bold shadow-md hover:shadow-lg disabled:opacity-50"
+                >
+                  {savingProfile ? 'Saving Changes…' : 'Save Profile'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </main>
   )
 }

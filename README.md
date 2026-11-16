@@ -27,7 +27,7 @@ React + Vite + TS + Tailwind + Supabase. Tourists request a trip, Mostafa approv
    `WHATSAPP_DRIVER_NUMBER` is optional; it defaults to `driver_profile.phone`. For reliable business-initiated messages, create an approved WhatsApp template and set `WHATSAPP_TEMPLATE_NAME` (and optionally `WHATSAPP_TEMPLATE_LANGUAGE`). Its body variables must be, in order: guest name, phone, email, pickup, dropoff, pickup time, travelers, bags, notes, status URL. Without a template the function sends a plain text message. Never put WhatsApp tokens in `.env` or any `VITE_` variable.
 
 ## Production checklist
-- Run migrations in order: `001_init.sql`, `002_user_and_fleet_management.sql`, `003_storage_reviews_and_features.sql`, `004_performance_indexes.sql`, `005_booking_notifications.sql`, then `006_security_hardening.sql`.
+- Run migrations in order: `001_init.sql`, `002_user_and_fleet_management.sql`, `003_storage_reviews_and_features.sql`, `004_performance_indexes.sql`, `005_booking_notifications.sql`, `006_security_hardening.sql`, then `007_review_moderation.sql`.
 - Set the required secrets in Supabase Edge Functions: `SITE_ORIGIN` (exact production origin, not `*`), `SITE_URL` (public site URL for status links), `EXCHANGE_RATE_API_KEY`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, and optionally `WHATSAPP_DRIVER_NUMBER`, `WHATSAPP_TEMPLATE_NAME`, and `WHATSAPP_TEMPLATE_LANGUAGE`.
 - Disable public sign-ups in Supabase Auth so only the driver/admin account can create privileged sessions.
 - Confirm the driver account is added to `driver_admins` and that `is_driver()` works before enabling the admin console.

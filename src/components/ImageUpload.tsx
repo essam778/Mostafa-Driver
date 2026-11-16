@@ -9,6 +9,66 @@ interface ImageUploadProps {
   label?: string
 }
 
+async function compressImage(file: File, maxDimension = 1200, quality = 0.82): Promise<{ blob: Blob; ext: string }> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    const reader = new FileReader()
+
+    reader.onload = (e) => {
+      img.src = e.target?.result as string
+    }
+    reader.onerror = reject
+
+    img.onload = () => {
+      let { width, height } = img
+      if (width > maxDimension || height > maxDimension) {
+        if (width > height) {
+          height = Math.round((height * maxDimension) / width)
+          width = maxDimension
+        } else {
+          width = Math.round((width * maxDimension) / height)
+          height = maxDimension
+        }
+      }
+
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = height
+      const ctx = canvas.getContext('2d')
+      if (!ctx) {
+        resolve({ blob: file, ext: file.name.split('.').pop() || 'jpg' })
+        return
+      }
+
+      ctx.imageSmoothingEnabled = true
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(img, 0, 0, width, height)
+
+      // Prefer WebP if supported, fallback to JPEG
+      canvas.toBlob(
+        (blob) => {
+          if (blob) {
+            resolve({ blob, ext: 'webp' })
+          } else {
+            canvas.toBlob(
+              (jpgBlob) => {
+                resolve({ blob: jpgBlob || file, ext: 'jpg' })
+              },
+              'image/jpeg',
+              quality
+            )
+          }
+        },
+        'image/webp',
+        quality
+      )
+    }
+
+    img.onerror = reject
+    reader.readAsDataURL(file)
+  })
+}
+
 export default function ImageUpload({
   currentUrl,
   onImageUploaded,
@@ -34,15 +94,18 @@ export default function ImageUpload({
     setError('')
 
     try {
-      const fileExt = file.name.split('.').pop() || 'jpg'
-      const cleanName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`
+      // Compress and convert to high-efficiency WebP/JPEG before upload
+      const { blob: compressedBlob, ext: outputExt } = await compressImage(file, 1200, 0.82)
+
+      const cleanName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${outputExt}`
       const filePath = `${folder}/${cleanName}`
 
-      // Upload to 'luxor-media' bucket
+      // Upload to 'luxor-media' bucket with 1-year cache lifetime
       const { error: uploadError } = await supabase.storage
         .from('luxor-media')
-        .upload(filePath, file, {
-          cacheControl: '3600',
+        .upload(filePath, compressedBlob, {
+          contentType: outputExt === 'webp' ? 'image/webp' : 'image/jpeg',
+          cacheControl: '31536000',
           upsert: true,
         })
 

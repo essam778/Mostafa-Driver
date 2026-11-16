@@ -9,8 +9,44 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Car, Check, ChevronDown, X } from 'lucide-react'
 import { Destination } from '../lib/supabase'
 import { useCurrency } from '../context/CurrencyContext'
+import { useI18n } from '../context/I18nContext'
 
 const EASE = [0.22, 1, 0.36, 1] as [number, number, number, number]
+
+const DEST_NAMES_AR: Record<string, { name: string; desc: string }> = {
+  custom: {
+    name: 'مشوار مخصص، أي مكان في مصر',
+    desc: 'سيحدد الكابتن مصطفى السعر مباشرة',
+  },
+  'valley-of-the-kings': {
+    name: 'البر الغربي: وادي الملوك وحتشبسوت',
+    desc: 'يوم كامل براحتك في مقابر الفراعنة',
+  },
+  'aswan-edfu-kom-ombo': {
+    name: 'من الأقصر إلى أسوان (إدفو وكوم أمبو)',
+    desc: 'طريق سياحي ساحر مع زيارة المعابد',
+  },
+  hurghada: {
+    name: 'من الأقصر إلى الغردقة والجونة',
+    desc: 'طريق صحراوي سريع ومريح للبحر الأحمر',
+  },
+  'karnak-luxor-temple': {
+    name: 'البر الشرقي: معبدي الكرنك والأقصر',
+    desc: 'جولة بهو الأعمدة وكورنيش النيل بالغروب',
+  },
+  'cairo-long-distance': {
+    name: 'من الأقصر إلى القاهرة وأهرامات الجيزة',
+    desc: 'سفر مباشر وسريع بسيارة مكيفة',
+  },
+  'dendera-abydos': {
+    name: 'رحلة معبدي دندرة (حتحور) وأبيدوس',
+    desc: 'سقف دندرة الفلكي ومعبد سيتي الأول',
+  },
+  'airport-transfer': {
+    name: 'توصيل واستقبال مطار الأقصر الدولي',
+    desc: 'استقبال بلافتة باسمك ومتابعة الطيران',
+  },
+}
 
 const CUSTOM_OPTION: Destination = {
   id: '',
@@ -29,6 +65,7 @@ interface DestinationSelectProps {
 
 export default function DestinationSelect({ destinations, value, onChange }: DestinationSelectProps) {
   const { format, currency, rates } = useCurrency()
+  const { isRtl } = useI18n()
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
   const [isDesktop, setIsDesktop] = useState(
@@ -43,6 +80,12 @@ export default function DestinationSelect({ destinations, value, onChange }: Des
 
   const options: Destination[] = [CUSTOM_OPTION, ...destinations]
   const selected = options.find((o) => o.id === value) ?? CUSTOM_OPTION
+
+  const getDisplayName = (d: Destination) =>
+    isRtl ? (DEST_NAMES_AR[d.slug]?.name || (d.id === '' ? DEST_NAMES_AR.custom.name : d.name)) : d.name
+
+  const getDisplayDesc = (d: Destination) =>
+    isRtl ? (DEST_NAMES_AR[d.slug]?.desc || (d.id === '' ? DEST_NAMES_AR.custom.desc : d.description)) : d.description
 
   // Responsive mode: bottom sheet under 768px, popover above
   useEffect(() => {
@@ -212,18 +255,18 @@ export default function DestinationSelect({ destinations, value, onChange }: Des
 
             <div className="min-w-0 flex-1">
               <div className="break-words text-base font-bold leading-snug text-ink line-clamp-2">
-                {o.name}
+                {getDisplayName(o)}
               </div>
-              {o.description && (
+              {getDisplayDesc(o) && (
                 <div className="mt-0.5 break-words text-base leading-snug text-muted line-clamp-2">
-                  {o.description}
+                  {getDisplayDesc(o)}
                 </div>
               )}
             </div>
 
             {hasPrice && (
               <div className="shrink-0 whitespace-nowrap text-base font-bold tabular-nums text-ink">
-                from {format(o.est_price_egp)}
+                {isRtl ? `من ${format(o.est_price_egp)}` : `from ${format(o.est_price_egp)}`}
               </div>
             )}
           </div>
@@ -249,9 +292,9 @@ export default function DestinationSelect({ destinations, value, onChange }: Des
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={`${baseId}-list`}
-        className="field box-border flex w-full min-w-0 max-w-full items-center justify-between gap-3 overflow-hidden text-left"
+        className="field box-border flex w-full min-w-0 max-w-full items-center justify-between gap-3 overflow-hidden text-left rtl:text-right"
       >
-        <span className="min-w-0 flex-1 truncate text-base font-semibold text-ink">{selected.name}</span>
+        <span className="min-w-0 flex-1 truncate text-base font-semibold text-ink">{getDisplayName(selected)}</span>
         <ChevronDown
           className={`h-5 w-5 shrink-0 text-nile transition-transform duration-300 ${
             open ? 'rotate-180' : ''
