@@ -109,7 +109,7 @@ export default function Home() {
             sizes="100vw"
             alt="Luxor ancient temples and Nile River"
             className="h-full w-full object-cover"
-            fetchPriority="high"
+            {...{ fetchpriority: 'high' }}
             decoding="async"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/75 to-ink/40" />

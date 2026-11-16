@@ -205,29 +205,7 @@ export default function Navbar() {
         </div>
 
         {/* Mobile menu trigger */}
-        <div className="flex md:hidden items-center gap-2">
-          <LanguageSwitcher />
-
-          {isAdmin ? (
-            <Link
-              to="/admin"
-              className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 text-amber-900 border border-amber-500/40 px-2 py-0.5 text-[10px] font-black"
-              title="Admin Console"
-            >
-              <ShieldCheck className="h-3 w-3 text-amber-700" />
-              <span>Admin</span>
-            </Link>
-          ) : user ? (
-            <Link
-              to="/my-trips"
-              className="inline-flex items-center gap-1 rounded-full bg-nile/15 text-nile px-2 py-0.5 text-[10px] font-bold"
-              title="Dashboard"
-            >
-              <UserCheck className="h-3 w-3" />
-              <span>Dashboard</span>
-            </Link>
-          ) : null}
-
+        <div className="flex md:hidden items-center">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}

@@ -199,10 +199,10 @@ export default function TripsSection({ onSelectTrip, customDestinations }: Trips
           </ul>
 
           {/* Price & Action */}
-          <div className="mt-4 flex items-center justify-between pt-3 border-t border-ink/10">
-            <div>
-              <span className="text-[10px] font-semibold uppercase text-muted block">{t('trips.estimated')}</span>
-              <span className="whitespace-nowrap text-lg font-black text-ink">
+          <div className="mt-auto flex flex-nowrap items-end justify-between gap-3 pt-3 border-t border-ink/10">
+            <div className="min-w-0">
+              <span className="block text-[10px] font-semibold uppercase text-muted">{t('trips.estimated')}</span>
+              <span className="block whitespace-nowrap text-lg font-black text-ink">
                 {format(trip.est_price_egp)}
               </span>
             </div>
@@ -210,7 +210,7 @@ export default function TripsSection({ onSelectTrip, customDestinations }: Trips
             <button
               type="button"
               onClick={() => handleBookClick(trip)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-nile px-4 py-2 text-xs font-bold text-white transition-all duration-300 hover:bg-ink shadow-sm"
+              className="mb-0.5 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-nile px-4 py-2 text-xs font-bold text-white transition-all duration-300 hover:bg-ink shadow-sm"
             >
               <span>{t('trips.bookBtn')}</span>
               <ArrowRight className="h-3 w-3 rtl:rotate-180" />
