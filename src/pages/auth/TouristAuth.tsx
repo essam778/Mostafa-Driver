@@ -1,7 +1,16 @@
 import { FormEvent, useState } from 'react'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { Car, Mail, Lock, User, ArrowLeft, ShieldCheck, Sparkles, Check } from 'lucide-react'
+import { Car, Mail, Lock, User, ArrowLeft, ShieldCheck, Check } from 'lucide-react'
+
+function getSafeRedirect(target: string | null): string {
+  if (!target) return '/my-trips'
+  // Disallow external or protocol-relative redirects (e.g. //evil.com or /\evil.com)
+  if (target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/\\')) {
+    return target
+  }
+  return '/my-trips'
+}
 
 export default function TouristAuth() {
   const nav = useNavigate()
@@ -39,7 +48,7 @@ export default function TouristAuth() {
       if (error) {
         setErr(error.message)
       } else if (data.session) {
-        nav(redirectTarget || '/my-trips')
+        nav(getSafeRedirect(redirectTarget))
       } else {
         setMsg('Account created! Please check your email to confirm, or you can sign in right now.')
         setMode('login')
@@ -62,7 +71,7 @@ export default function TouristAuth() {
       if (isDrv) {
         nav('/admin')
       } else {
-        nav(redirectTarget || '/my-trips')
+        nav(getSafeRedirect(redirectTarget))
       }
     }
   }

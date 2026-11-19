@@ -1,15 +1,17 @@
 import { useState, useEffect } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import { Menu, X, Car, UserCheck, User, ArrowRight, ShieldCheck, LogOut, Compass } from 'lucide-react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Menu, X, Car, UserCheck, User, ArrowRight, ShieldCheck, LogOut, Globe } from 'lucide-react'
 import LanguageSwitcher from './LanguageSwitcher'
-import { useI18n } from '../context/I18nContext'
+import { useI18n, LANGUAGES, Language, getLocalizedPath } from '../context/I18nContext'
+import { FlagIcon } from './FlagIcon'
 import { supabase } from '../lib/supabase'
 import InstallPwaButton from './InstallPwaButton'
 
 export default function Navbar() {
-  const { t } = useI18n()
+  const { t, lang, setLang } = useI18n()
   const location = useLocation()
-  const onHome = location.pathname === '/'
+  const navigate = useNavigate()
+  const onHome = location.pathname === '/' || /^\/(en|fr|de|it|es|zh|ar)\/?$/.test(location.pathname)
   const [scrolled, setScrolled] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [user, setUser] = useState<any>(null)
@@ -81,6 +83,13 @@ export default function Navbar() {
 
   const closeMenu = () => setMobileMenuOpen(false)
 
+  const handleSelectMobileLang = (newCode: Language) => {
+    setLang(newCode)
+    closeMenu()
+    const targetUrl = getLocalizedPath(location.pathname, newCode, location.search, location.hash)
+    navigate(targetUrl, { replace: true })
+  }
+
   const handleBrandClick = (e: React.MouseEvent) => {
     if (onHome) {
       e.preventDefault()
@@ -104,7 +113,7 @@ export default function Navbar() {
         <div className="mx-auto flex max-w-[1280px] items-center justify-between px-4 sm:px-6">
           {/* Brand Logo & Name: Submarina Trips */}
           <Link
-            to="/"
+            to={`/${lang}`}
             onClick={handleBrandClick}
             className="flex shrink-0 items-center gap-2.5 group cursor-pointer"
             title="Submarina Trips - Home"
@@ -121,13 +130,13 @@ export default function Navbar() {
 
           {/* Desktop Navigation Links */}
           <nav className="hidden lg:flex items-center gap-7 text-xs sm:text-sm font-semibold">
-            <a href="/#trips" className="hover:text-nile hover:opacity-100 transition-colors">
+            <a href={`/${lang}#trips`} className="hover:text-nile hover:opacity-100 transition-colors">
               {t('nav.trips')}
             </a>
-            <a href="/#fleet" className="hover:text-nile hover:opacity-100 transition-colors">
+            <a href={`/${lang}#fleet`} className="hover:text-nile hover:opacity-100 transition-colors">
               {t('nav.fleet')}
             </a>
-            <a href="/#reviews" className="hover:text-nile hover:opacity-100 transition-colors">
+            <a href={`/${lang}#reviews`} className="hover:text-nile hover:opacity-100 transition-colors">
               {t('nav.reviews')}
             </a>
           </nav>
@@ -187,12 +196,12 @@ export default function Navbar() {
             )}
 
             {/* Book Trip CTA */}
-            <a
-              href="/#book"
+            <Link
+              to={`/${lang}/book`}
               className="rounded-full bg-nile px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-ink transition-all duration-200"
             >
               {t('nav.bookNow')}
-            </a>
+            </Link>
           </div>
 
           {/* Mobile menu trigger */}
@@ -215,7 +224,7 @@ export default function Navbar() {
           <div className="flex min-h-full flex-col">
             {/* Top bar */}
             <div className="flex items-center justify-between border-b border-ink/10 px-5 py-4">
-              <Link to="/" onClick={closeMenu} className="flex items-center gap-2.5">
+              <Link to={`/${lang}`} onClick={closeMenu} className="flex items-center gap-2.5">
                 <img
                   src="/logo.svg"
                   alt="Submarina Trips"
@@ -225,24 +234,21 @@ export default function Navbar() {
                   Submarina Trips
                 </span>
               </Link>
-              <div className="flex items-center gap-2">
-                <InstallPwaButton />
-                <button
-                  type="button"
-                  onClick={closeMenu}
-                  className="rounded-xl p-2 text-ink transition-colors hover:bg-sand"
-                  aria-label="Close menu"
-                >
-                  <X className="h-6 w-6" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={closeMenu}
+                className="rounded-xl p-2 text-ink transition-colors hover:bg-sand"
+                aria-label="Close menu"
+              >
+                <X className="h-6 w-6" />
+              </button>
             </div>
 
             {/* Links & In-Menu Language Selection */}
             <nav className="flex flex-1 flex-col px-5 py-5 space-y-4">
               <div className="space-y-1">
                 <a
-                  href="/#trips"
+                  href={`/${lang}#trips`}
                   onClick={closeMenu}
                   className="flex items-center justify-between rounded-2xl bg-sand/40 p-3.5 text-base font-bold text-ink hover:bg-sand transition-colors"
                 >
@@ -250,7 +256,7 @@ export default function Navbar() {
                   <ArrowRight className="h-4 w-4 text-nile rtl:rotate-180" />
                 </a>
                 <a
-                  href="/#fleet"
+                  href={`/${lang}#fleet`}
                   onClick={closeMenu}
                   className="flex items-center justify-between rounded-2xl bg-sand/40 p-3.5 text-base font-bold text-ink hover:bg-sand transition-colors"
                 >
@@ -258,24 +264,56 @@ export default function Navbar() {
                   <ArrowRight className="h-4 w-4 text-nile rtl:rotate-180" />
                 </a>
                 <a
-                  href="/#reviews"
+                  href={`/${lang}#reviews`}
                   onClick={closeMenu}
                   className="flex items-center justify-between rounded-2xl bg-sand/40 p-3.5 text-base font-bold text-ink hover:bg-sand transition-colors"
                 >
                   <span>{t('nav.reviews')}</span>
                   <ArrowRight className="h-4 w-4 text-nile rtl:rotate-180" />
                 </a>
+
+                {/* Primary Book Now Action on Mobile */}
+                <Link
+                  to={`/${lang}/book`}
+                  onClick={closeMenu}
+                  className="flex items-center justify-center gap-2 rounded-2xl bg-nile p-4 text-base font-black text-white shadow-lg hover:bg-ink transition-colors mt-2"
+                >
+                  <Car className="h-5 w-5" />
+                  <span>{t('nav.bookNow')}</span>
+                </Link>
               </div>
 
               {/* Language Selector Inside Mobile Menu */}
               <div className="rounded-2xl bg-sand/60 p-4 border border-ink/10">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted mb-3">
-                  <Compass className="h-3.5 w-3.5 text-nile" />
+                  <Globe className="h-3.5 w-3.5 text-nile" />
                   <span>Choose Language / لغة الموقع</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <LanguageSwitcher className="w-full col-span-2" />
+                  {LANGUAGES.map((item) => {
+                    const active = item.code === lang
+                    return (
+                      <button
+                        key={item.code}
+                        type="button"
+                        onClick={() => handleSelectMobileLang(item.code)}
+                        className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition-all ${
+                          active
+                            ? 'bg-nile text-white shadow-sm ring-2 ring-nile/20'
+                            : 'bg-white text-ink border border-ink/10 hover:bg-sand/60'
+                        }`}
+                      >
+                        <FlagIcon code={item.code} className="w-4 h-3 rounded-[2px] shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                      </button>
+                    )
+                  })}
                 </div>
+              </div>
+
+              {/* Install PWA App Button */}
+              <div className="pt-1">
+                <InstallPwaButton className="w-full justify-center py-3 text-xs" />
               </div>
 
               {/* Account Section */}
@@ -336,7 +374,7 @@ export default function Navbar() {
                 )}
 
                 <a
-                  href="/#book"
+                  href={`/${lang}#book`}
                   onClick={closeMenu}
                   className="block w-full rounded-full bg-nile px-4 py-3 text-center text-sm font-bold text-white shadow-md hover:bg-ink transition-colors"
                 >

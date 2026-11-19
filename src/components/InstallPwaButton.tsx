@@ -2,22 +2,31 @@ import { useEffect, useState } from 'react'
 import { Download, Smartphone } from 'lucide-react'
 import { useI18n } from '../context/I18nContext'
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
+}
+
+interface NavigatorStandalone extends Navigator {
+  standalone?: boolean
+}
+
 export default function InstallPwaButton({ className = '' }: { className?: string }) {
   const { t } = useI18n()
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [isInstallable, setIsInstallable] = useState(false)
   const [isInstalled, setIsInstalled] = useState(false)
 
   useEffect(() => {
     // Check if running as standalone PWA
-    if (window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone) {
+    if (window.matchMedia('(display-mode: standalone)').matches || (window.navigator as NavigatorStandalone).standalone) {
       setIsInstalled(true)
       return
     }
 
-    const handler = (e: any) => {
+    const handler = (e: Event) => {
       e.preventDefault()
-      setDeferredPrompt(e)
+      setDeferredPrompt(e as BeforeInstallPromptEvent)
       setIsInstallable(true)
     }
 

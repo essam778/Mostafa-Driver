@@ -1,13 +1,13 @@
 import { FormEvent, useEffect, useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase, Destination } from '../lib/supabase'
+import { supabase } from '../lib/supabase'
 import { STATIC_TRIPS, TripCard, VehicleType, TripType } from '../data/trips'
 import { getLocalizedTrip } from '../data/tripTranslations'
 import { useI18n } from '../context/I18nContext'
 import { sendDriverBookingEmail } from '../lib/email'
 import {
   ShieldAlert,
-  Sparkles,
+  Compass,
   Users,
   Luggage,
   ArrowLeft,
@@ -27,7 +27,6 @@ import {
 } from 'lucide-react'
 
 interface BookingFormProps {
-  destinations?: Destination[]
   selectedTrip?: TripCard | null
   initialVehicle?: VehicleType
   initialTripType?: TripType
@@ -194,7 +193,18 @@ export default function BookingForm({
       notes.trim() ? `• Guest notes: ${notes.trim()}` : ''
     }`.trim()
 
-    const params: any = {
+    const params: {
+      p_destination: string | null
+      p_pickup: string
+      p_dropoff: string
+      p_pickup_at: string
+      p_passengers: number
+      p_bags: number
+      p_name: string
+      p_phone: string
+      p_email: string | null
+      p_notes: string
+    } = {
       p_destination: null,
       p_pickup: pickup.trim(),
       p_dropoff: dropoff.trim(),
@@ -257,7 +267,7 @@ export default function BookingForm({
       <div className="mb-6 flex items-center justify-between gap-3 rounded-2xl bg-sand/70 p-4 border border-ink/10">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-nile text-white shadow">
-            <Sparkles className="h-5 w-5" />
+            <Car className="h-5 w-5" />
           </div>
           <div className="min-w-0">
             <p className="text-[10px] uppercase font-bold tracking-wider text-nile">
@@ -388,7 +398,7 @@ export default function BookingForm({
                     >
                       <div className="flex w-full items-center justify-between mb-1.5">
                         <span className="font-bold text-xs sm:text-sm text-ink flex items-center gap-1.5">
-                          <Sparkles className="h-4 w-4 text-amber-500" />
+                          <Car className="h-4 w-4 text-nile" />
                           {t('booking.vehLuxuryTitle')}
                         </span>
                         <span className="text-xs font-black text-nile">
@@ -417,7 +427,7 @@ export default function BookingForm({
                     >
                       <div className="flex w-full items-center justify-between mb-1.5">
                         <span className="font-bold text-xs sm:text-sm text-ink flex items-center gap-1.5">
-                          <Users className="h-4 w-4 text-nile" />
+                          <Car className="h-4 w-4 text-nile" />
                           {t('booking.vehHiAceTitle')}
                         </span>
                         <span className="text-xs font-black text-nile">
@@ -586,21 +596,24 @@ export default function BookingForm({
             </div>
 
             {/* Price Summary Box (with Airport Meet & Greet Badge if airport route) */}
-            <div className="rounded-3xl bg-sand/80 p-5 border border-ink/10">
+            <div className="rounded-2xl bg-sand/60 p-4 border border-ink/10">
               {activeTrip.category === 'airport' && (
                 <div className="flex items-center gap-2 text-xs font-bold text-amber-800 mb-2">
-                  <ShieldCheck className="h-4 w-4 text-amber-600 shrink-0" />
+                  <ShieldCheck className="h-3.5 w-3.5 text-amber-600 shrink-0" />
                   <span>{t('booking.meetAndGreetNotice')}</span>
                 </div>
               )}
-              <div className={`flex items-center justify-between ${activeTrip.category === 'airport' ? 'border-t border-ink/10 pt-3' : ''}`}>
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-muted block">
+              <div className={`flex items-center justify-between gap-4 ${activeTrip.category === 'airport' ? 'border-t border-ink/10 pt-2.5' : ''}`}>
+                <div className="min-w-0">
+                  <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-muted block">
                     {t('booking.estPrice')}
                   </span>
-                  <p className="text-[11px] text-muted">{t('booking.ratesNotice')}</p>
+                  <p className="text-[10px] sm:text-[11px] text-muted/90 leading-tight mt-0.5">{t('booking.ratesNotice')}</p>
                 </div>
-                <span className="text-3xl font-black text-ink">${calculatedPrice} USD</span>
+                <div className="text-right shrink-0">
+                  <span className="text-xl sm:text-2xl font-black text-ink">${calculatedPrice}</span>
+                  <span className="text-xs font-bold text-muted ml-1">USD</span>
+                </div>
               </div>
             </div>
 

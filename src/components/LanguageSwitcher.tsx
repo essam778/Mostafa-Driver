@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
-import { useI18n, LANGUAGES } from '../context/I18nContext'
+import { useNavigate, useLocation } from 'react-router-dom'
+import { useI18n, LANGUAGES, Language, getLocalizedPath } from '../context/I18nContext'
 import { ChevronDown, Globe } from 'lucide-react'
 import { FlagIcon } from './FlagIcon'
 
@@ -7,6 +8,8 @@ export default function LanguageSwitcher({ className = '' }: { className?: strin
   const { lang, setLang } = useI18n()
   const [open, setOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
+  const navigate = useNavigate()
+  const location = useLocation()
 
   const currentOption = LANGUAGES.find((l) => l.code === lang) || LANGUAGES[0]
 
@@ -21,6 +24,13 @@ export default function LanguageSwitcher({ className = '' }: { className?: strin
     }
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [open])
+
+  const handleSelectLanguage = (newCode: Language) => {
+    setLang(newCode)
+    setOpen(false)
+    const targetUrl = getLocalizedPath(location.pathname, newCode, location.search, location.hash)
+    navigate(targetUrl, { replace: true })
+  }
 
   return (
     <div className={`relative inline-block text-left ${className}`} ref={dropdownRef}>
@@ -50,10 +60,7 @@ export default function LanguageSwitcher({ className = '' }: { className?: strin
                 <button
                   key={item.code}
                   type="button"
-                  onClick={() => {
-                    setLang(item.code)
-                    setOpen(false)
-                  }}
+                  onClick={() => handleSelectLanguage(item.code)}
                   className={`flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
                     active
                       ? 'bg-nile/10 text-nile font-bold shadow-sm'

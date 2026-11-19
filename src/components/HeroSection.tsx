@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
-import { Sparkles, ShieldCheck, ChevronRight, MapPin, Compass } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ShieldCheck, ChevronRight, MapPin, Compass } from 'lucide-react'
 import { useI18n } from '../context/I18nContext'
 
 interface HeroSlide {
@@ -11,34 +12,34 @@ interface HeroSlide {
 
 const HERO_SLIDES: HeroSlide[] = [
   {
-    url: 'https://images.unsplash.com/photo-1506197603052-3cc9c3a201bd?auto=format&fit=crop&w=1920&q=80',
-    alt: 'Ancient Luxor Temple Columns bathed in warm golden twilight',
-    caption: 'Luxor Temple & Avenue of Sphinxes',
-    location: 'Luxor, Egypt',
+    url: '/images/hero-1.webp',
+    alt: 'Ancient Kom Ombo Temple on the Nile River illuminated at night',
+    caption: 'Kom Ombo Temple & River Nile Highway',
+    location: 'Aswan & Kom Ombo',
   },
   {
-    url: 'https://images.unsplash.com/photo-1568322445389-f64ac2515020?auto=format&fit=crop&w=1920&q=80',
-    alt: 'Sunrise hot air balloons drifting over Luxor West Bank and Valley of the Kings',
-    caption: 'Sunrise Balloon Flight over West Bank',
+    url: '/images/hero-2.jpg',
+    alt: 'Luxor Day Tour ancient Thebes monument columns and tombs',
+    caption: 'Luxor West Bank & Valley of the Kings',
     location: 'West Bank, Luxor',
   },
   {
-    url: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1920&q=80',
-    alt: 'Crystal clear turquoise Red Sea coast and luxury resorts in Hurghada',
+    url: '/images/hero-3.jpg',
+    alt: 'Luxor Temple illuminated at night with magnificent illuminated pillars',
+    caption: 'Luxor Temple by Night & Avenue of Sphinxes',
+    location: 'Luxor, Egypt',
+  },
+  {
+    url: '/images/hero-4.jpeg',
+    alt: 'Crystal clear turquoise Red Sea coast and luxury chauffeur routes',
     caption: 'Red Sea Coastal Transfer & Resorts',
     location: 'Hurghada & El Gouna',
   },
   {
-    url: 'https://images.unsplash.com/photo-1539650116574-8efeb43e2750?auto=format&fit=crop&w=1920&q=80',
-    alt: 'Traditional Nile River felucca sailing at sunset in Aswan',
-    caption: 'Nile Valley Overland & Temple Routes',
-    location: 'Aswan & Kom Ombo',
-  },
-  {
-    url: 'https://images.unsplash.com/photo-1503177119275-0aa32b3a9368?auto=format&fit=crop&w=1920&q=80',
-    alt: 'Scenic private transfer on Egypt desert highway towards ancient pyramids',
-    caption: 'VIP Long Distance Chauffeur Service',
-    location: 'Cairo & Giza Pyramids',
+    url: '/images/hero-5.jpg',
+    alt: 'Majestic ancient Egyptian temple architecture in Luxor',
+    caption: 'Karnak & Luxor Temple Private Circuits',
+    location: 'East Bank, Luxor',
   },
 ]
 
@@ -121,12 +122,12 @@ export default function HeroSection() {
             <span>{t('hero.viewTrips')}</span>
             <ChevronRight className="h-4 w-4 rtl:rotate-180" />
           </a>
-          <a
-            href="#book"
+          <Link
+            to={`/${lang}/book`}
             className="inline-flex items-center gap-2 rounded-full bg-white/95 text-ink px-7 py-3 text-xs sm:text-sm font-bold shadow-xl hover:bg-sand hover:scale-105 transition-all duration-200"
           >
             <span>{t('hero.bookCustom')}</span>
-          </a>
+          </Link>
         </div>
 
         {/* Carousel Navigation Dots */}

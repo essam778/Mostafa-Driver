@@ -12,21 +12,32 @@ export type Destination = {
   description: string | null
   image_url: string | null
   est_price_egp: number | null
+  price_usd?: number | null
+  luxury_price_usd?: number | null
+  hiace_price_usd?: number | null
+  roundtrip_price_usd?: number | null
+  allow_roundtrip?: boolean | null
   pickup_default?: string | null
   dropoff_default?: string | null
   duration?: string | null
   distance?: string | null
   highlights?: string[] | null
   badge?: string | null
+  category?: string | null
+  tag?: string | null
   is_active?: boolean
   sort_order?: number
+}
+
+export function cleanPhone(value?: string | null): string {
+  return (value ?? '').replace(/\D/g, '')
 }
 
 const ENV_DRIVER_PHONE = (import.meta.env.VITE_DRIVER_PHONE as string | undefined)?.trim() ?? ''
 
 export function resolveDriverPhone(profilePhone?: string | null): string {
-  const fromProfile = (profilePhone ?? '').replace(/\D/g, '')
-  return fromProfile || ENV_DRIVER_PHONE.replace(/\D/g, '')
+  const fromProfile = cleanPhone(profilePhone)
+  return fromProfile || cleanPhone(ENV_DRIVER_PHONE)
 }
 
 export type DriverProfile = {

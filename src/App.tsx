@@ -1,14 +1,48 @@
-import { lazy, Suspense } from 'react'
-import { Route, Routes, Navigate } from 'react-router-dom'
+import { lazy, Suspense, useEffect } from 'react'
+import { Route, Routes, Navigate, useParams, Outlet } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import { CurrencyProvider } from './context/CurrencyContext'
-import { I18nProvider } from './context/I18nContext'
+import { I18nProvider, useI18n, Language, LANGUAGES } from './context/I18nContext'
 
 const Home = lazy(() => import('./pages/Home'))
+const TripDetailPage = lazy(() => import('./pages/TripDetailPage'))
 const TripStatus = lazy(() => import('./pages/TripStatus'))
 const Dashboard = lazy(() => import('./pages/driver/Dashboard'))
 const TouristAuth = lazy(() => import('./pages/auth/TouristAuth'))
 const UserDashboard = lazy(() => import('./pages/UserDashboard'))
+const BookingPage = lazy(() => import('./pages/BookingPage'))
+
+// Language Route Wrapper: Validates :lang param, syncs with I18nContext
+function LanguageRouteWrapper() {
+  const { lang: paramLang } = useParams<{ lang: string }>()
+  const { lang, setLang } = useI18n()
+  const validCodes = LANGUAGES.map((l) => l.code)
+
+  useEffect(() => {
+    if (paramLang && validCodes.includes(paramLang as Language) && paramLang !== lang) {
+      setLang(paramLang as Language)
+    }
+  }, [paramLang, lang, setLang, validCodes])
+
+  if (!paramLang || !validCodes.includes(paramLang as Language)) {
+    return <Navigate to={`/${lang}`} replace />
+  }
+
+  return <Outlet />
+}
+
+// Root redirect component: detects browser language or saved language
+function RootRedirect() {
+  const { lang } = useI18n()
+  return <Navigate to={`/${lang}`} replace />
+}
+
+// Trip redirect component: handles unlocalized /trips/:slug -> /:lang/trips/:slug
+function TripRedirect() {
+  const { slug } = useParams<{ slug: string }>()
+  const { lang } = useI18n()
+  return <Navigate to={`/${lang}/trips/${slug}`} replace />
+}
 
 export default function App() {
   return (
@@ -17,8 +51,21 @@ export default function App() {
         <Navbar />
         <Suspense fallback={<main className="min-h-screen bg-paper" aria-busy="true" />}>
           <Routes>
-            <Route path="/" element={<Home />} />
+            {/* Root redirect to preferred or detected language */}
+            <Route path="/" element={<RootRedirect />} />
+
+            {/* Localized routes with :lang prefix: /en, /de, /fr, /zh, /ar, /it, /es */}
+            <Route path="/:lang" element={<LanguageRouteWrapper />}>
+              <Route index element={<Home />} />
+              <Route path="trips/:slug" element={<TripDetailPage />} />
+              <Route path="book" element={<BookingPage />} />
+              <Route path="my-trips" element={<UserDashboard />} />
+            </Route>
+
+            {/* Direct unlocalized routes with auto-redirects or auth */}
+            <Route path="/trips/:slug" element={<TripRedirect />} />
             <Route path="/trip/:token" element={<TripStatus />} />
+            <Route path="/book" element={<Navigate to="/en/book" replace />} />
             <Route path="/auth" element={<TouristAuth />} />
             <Route path="/login" element={<TouristAuth />} />
             <Route path="/my-trips" element={<UserDashboard />} />
@@ -30,7 +77,7 @@ export default function App() {
             {/* Aliases */}
             <Route path="/driver" element={<Navigate to="/admin" replace />} />
             <Route path="/driver/login" element={<Navigate to="/login" replace />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<Navigate to="/en" replace />} />
           </Routes>
         </Suspense>
       </CurrencyProvider>

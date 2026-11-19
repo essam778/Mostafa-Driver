@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState, FormEvent } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
+import type { User } from '@supabase/supabase-js'
 import { supabase, Booking, Destination } from '../../lib/supabase'
 import { STATIC_TRIPS } from '../../data/trips'
+import ImageUpload from '../../components/ImageUpload'
 import {
   Car,
   Check,
@@ -23,7 +25,6 @@ import {
   TrendingUp,
   LayoutDashboard,
   Compass,
-  Sparkles,
   Bell,
   BellRing,
   Volume2,
@@ -37,12 +38,22 @@ import {
   Eye,
   EyeOff,
   Image as ImageIcon,
+  Settings,
+  Mail,
+  Menu,
+  Camera,
+  Upload,
+  Loader2,
 } from 'lucide-react'
+
+interface CustomWindow extends Window {
+  webkitAudioContext?: typeof AudioContext
+}
 
 // Web Audio API chime generator for real-time order alerts
 function playBookingChime() {
   try {
-    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext
+    const AudioContextClass = window.AudioContext || (window as CustomWindow).webkitAudioContext
     if (!AudioContextClass) return
     const ctx = new AudioContextClass()
     const now = ctx.currentTime
@@ -84,7 +95,7 @@ function sendBrowserNotification(title: string, body: string) {
         body,
         icon: '/logo.svg',
         tag: 'submarina-booking',
-      } as any)
+      })
     }
     if ('vibrate' in navigator) {
       navigator.vibrate([250, 100, 250])
@@ -92,6 +103,62 @@ function sendBrowserNotification(title: string, body: string) {
   } catch {
     // Notification error
   }
+}
+
+// Clean visual badge rendering of structured booking metadata
+function renderFormattedNotes(rawNotes?: string | null) {
+  if (!rawNotes) return null
+
+  // Pattern: [Vehicle: HIACE | Trip: ROUND-TRIP | Total: $100 USD | Service: Meet & Greet Included] • Guest notes: ...
+  const match = rawNotes.match(/^\[(.*?)\](?:\s*•?\s*Guest notes:\s*(.*))?$/s)
+  if (!match) {
+    return (
+      <div className="mt-2 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-start gap-1.5">
+        <MessageCircle className="h-3.5 w-3.5 text-slate-400 shrink-0 mt-0.5" />
+        <span className="italic">"{rawNotes}"</span>
+      </div>
+    )
+  }
+
+  const parts = match[1].split('|').map((p) => p.trim())
+  const guestText = match[2]?.trim()
+
+  return (
+    <div className="mt-2.5 space-y-1.5 w-full">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {parts.map((p, idx) => {
+          let badgeColor = 'bg-slate-100 text-slate-700 border-slate-200'
+          const lower = p.toLowerCase()
+          if (lower.includes('hiace') || lower.includes('luxury') || lower.includes('sedan') || lower.includes('vehicle')) {
+            badgeColor = 'bg-blue-50 text-blue-800 border-blue-200 font-bold'
+          } else if (lower.includes('round-trip')) {
+            badgeColor = 'bg-purple-50 text-purple-800 border-purple-200 font-bold'
+          } else if (lower.includes('meet & greet')) {
+            badgeColor = 'bg-amber-50 text-amber-900 border-amber-300 font-semibold'
+          } else if (lower.includes('total') || lower.includes('usd')) {
+            badgeColor = 'bg-emerald-50 text-emerald-800 border-emerald-200 font-bold'
+          }
+          return (
+            <span
+              key={idx}
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] border ${badgeColor}`}
+            >
+              {p}
+            </span>
+          )
+        })}
+      </div>
+
+      {guestText && (
+        <div className="text-xs text-slate-700 bg-amber-50/70 border border-amber-200/80 rounded-xl p-2.5 flex items-start gap-1.5">
+          <MessageCircle className="h-3.5 w-3.5 text-amber-700 shrink-0 mt-0.5" />
+          <span>
+            <strong className="text-amber-950 font-bold">Guest Notes:</strong> {guestText}
+          </span>
+        </div>
+      )}
+    </div>
+  )
 }
 
 export interface ReviewItem {
@@ -107,15 +174,24 @@ export interface ReviewItem {
   created_at: string
 }
 
+interface NewBookingAlert {
+  guest: string
+  route: string
+  id?: string
+  time: string
+}
+
 type DecisionType = 'approved' | 'rejected'
-type ViewMode = 'dispatch' | 'routes' | 'reviews' | 'analytics'
+type ViewMode = 'dispatch' | 'routes' | 'gallery' | 'reviews' | 'analytics' | 'settings'
 
 export default function Dashboard() {
   const nav = useNavigate()
   const [currentView, setCurrentView] = useState<ViewMode>('dispatch')
-  const [adminUser, setAdminUser] = useState<any>(null)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [adminUser, setAdminUser] = useState<User | null>(null)
   const [rows, setRows] = useState<Booking[]>([])
   const [destinations, setDestinations] = useState<Destination[]>([])
+  const [galleryPhotos, setGalleryPhotos] = useState<Destination[]>([])
   const [reviews, setReviews] = useState<ReviewItem[]>([])
   const [err, setErr] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
@@ -125,7 +201,7 @@ export default function Dashboard() {
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>(() => {
     return typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'default'
   })
-  const [newBookingAlert, setNewBookingAlert] = useState<any>(null)
+  const [newBookingAlert, setNewBookingAlert] = useState<NewBookingAlert | null>(null)
 
   // Booking filtering
   const [activeTab, setActiveTab] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending')
@@ -154,6 +230,19 @@ export default function Dashboard() {
   // Route Editor Modal
   const [editingTrip, setEditingTrip] = useState<Partial<Destination> | null>(null)
   const [isNewTrip, setIsNewTrip] = useState(false)
+
+  // Tourist & Cars Gallery Photos Modal
+  const [newGalleryModal, setNewGalleryModal] = useState(false)
+  const [newGalleryData, setNewGalleryData] = useState({
+    title: '',
+    tag: 'VIP Chauffeur & Excursion',
+    image_url: '',
+  })
+
+  // Platform & Dispatch Settings
+  const [driverEmailSetting, setDriverEmailSetting] = useState('info@submarinatrips.com')
+  const [driverPhoneSetting, setDriverPhoneSetting] = useState('+201098459135')
+  const [savingSettings, setSavingSettings] = useState(false)
 
   const loadData = useCallback(async () => {
     // Strict Auth Verification
@@ -188,12 +277,24 @@ export default function Dashboard() {
       setRows(bData || [])
     }
 
-    // Load Custom Destinations/Routes from DB
+    // Load Driver Profile Settings (Email and Hotline)
+    const { data: pData } = await supabase.from('driver_profile').select('*').limit(1).maybeSingle()
+    if (pData) {
+      if (pData.email) setDriverEmailSetting(pData.email)
+      if (pData.phone) setDriverPhoneSetting(pData.phone)
+    }
+
+    // Load Custom Destinations/Routes and Gallery Photos from DB
     const { data: dData } = await supabase
       .from('destinations')
       .select('*')
       .order('name')
-    if (dData) setDestinations(dData)
+    if (dData) {
+      const gallery = dData.filter((d) => d.slug?.startsWith('tourist-photo-'))
+      const routes = dData.filter((d) => !d.slug?.startsWith('tourist-photo-'))
+      setGalleryPhotos(gallery)
+      setDestinations(routes)
+    }
 
     // Load All Reviews
     const { data: rData } = await supabase
@@ -214,7 +315,7 @@ export default function Dashboard() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, (payload) => {
         if (payload.eventType === 'INSERT') {
           if (soundEnabled) playBookingChime()
-          const newRow = payload.new as any
+          const newRow = payload.new as Partial<Booking>
           const guest = newRow?.guest_name || 'A traveler'
           const route = `${newRow?.pickup_location || 'Luxor'} → ${newRow?.dropoff_location || 'Destination'}`
           sendBrowserNotification('🚕 New Submarina Ride Request!', `${guest}: ${route}`)
@@ -259,8 +360,8 @@ export default function Dashboard() {
     setFinalPrice(
       b.final_price_egp != null
         ? String(b.final_price_egp)
-        : (b as any).est_price_usd != null
-        ? String((b as any).est_price_usd)
+        : b.est_price_usd != null
+        ? String(b.est_price_usd)
         : b.est_price_egp != null
         ? String(b.est_price_egp)
         : '53'
@@ -356,15 +457,49 @@ export default function Dashboard() {
     setIsNewTrip(false)
   }
 
+  function handleOpenEditStaticTrip(tr: typeof STATIC_TRIPS[0]) {
+    const override = destinations.find((d) => d.slug === tr.id)
+    if (override) {
+      setEditingTrip({ ...override })
+    } else {
+      setEditingTrip({
+        name: tr.title,
+        slug: tr.id,
+        pickup_default: tr.pickup,
+        dropoff_default: tr.dropoff,
+        description: tr.description,
+        est_price_egp: tr.sedanPrice.oneWay,
+        duration: tr.duration,
+        distance: tr.distance || '',
+        badge: tr.badge || (tr.category === 'excursion' ? 'VIP Excursion' : 'Popular Route'),
+        image_url: tr.imageUrl,
+        is_active: true,
+      })
+    }
+    setIsNewTrip(false)
+  }
+
+  async function handleResetStaticTrip(slug: string) {
+    if (!window.confirm('Reset this card to original static defaults? All custom photos and edits for this card will be removed.')) return
+    const { error } = await supabase.from('destinations').delete().eq('slug', slug)
+    if (error) {
+      setErr(error.message)
+    } else {
+      showNotification('Route reset to original defaults.')
+      loadData()
+    }
+  }
+
   async function handleSaveTrip(e: FormEvent) {
     e.preventDefault()
     if (!editingTrip) return
     setSaving(true)
     setErr('')
 
+    const targetSlug = editingTrip.slug || editingTrip.name?.toLowerCase().replace(/\s+/g, '-')
     const payload = {
       name: editingTrip.name,
-      slug: editingTrip.slug || editingTrip.name?.toLowerCase().replace(/\s+/g, '-'),
+      slug: targetSlug,
       pickup_default: editingTrip.pickup_default || 'Luxor',
       dropoff_default: editingTrip.dropoff_default,
       description: editingTrip.description,
@@ -379,16 +514,99 @@ export default function Dashboard() {
     if (isNewTrip) {
       const { error } = await supabase.from('destinations').insert([payload])
       if (error) setErr(error.message)
-      else showNotification('New custom route published successfully!')
-    } else if (editingTrip.id) {
-      const { error } = await supabase.from('destinations').update(payload).eq('id', editingTrip.id)
-      if (error) setErr(error.message)
-      else showNotification('Route updated successfully!')
+      else showNotification(`Custom route "${payload.name}" published!`)
+    } else {
+      // Find if an entry exists by id or slug
+      const existing = destinations.find((d) => (editingTrip.id && d.id === editingTrip.id) || d.slug === targetSlug)
+      if (existing?.id) {
+        const { error } = await supabase.from('destinations').update(payload).eq('id', existing.id)
+        if (error) setErr(error.message)
+        else showNotification(`Trip "${payload.name}" updated successfully!`)
+      } else {
+        const { error } = await supabase.from('destinations').insert([payload])
+        if (error) setErr(error.message)
+        else showNotification(`Trip "${payload.name}" saved with custom overrides!`)
+      }
     }
 
     setSaving(false)
     setEditingTrip(null)
     loadData()
+  }
+
+  // Gallery Photos Handlers
+  async function handleSaveGalleryPhoto(e: FormEvent) {
+    e.preventDefault()
+    if (!newGalleryData.image_url) {
+      setErr('Please upload or provide a photo for the gallery.')
+      return
+    }
+    setSaving(true)
+    setErr('')
+    const uniqueSlug = `tourist-photo-${Date.now()}`
+    const { error } = await supabase.from('destinations').insert([
+      {
+        name: newGalleryData.title.trim() || 'Submarina Trips Experience',
+        slug: uniqueSlug,
+        badge: newGalleryData.tag.trim() || 'VIP Chauffeur & Excursion',
+        image_url: newGalleryData.image_url,
+        description: newGalleryData.title.trim() || 'Happy travelers enjoying Luxor & Egypt private tours',
+        is_active: true,
+      },
+    ])
+    setSaving(false)
+    if (error) {
+      setErr(error.message)
+    } else {
+      showNotification('Tourist photo added to gallery successfully!')
+      setNewGalleryModal(false)
+      setNewGalleryData({ title: '', tag: 'VIP Chauffeur & Excursion', image_url: '' })
+      loadData()
+    }
+  }
+
+  async function handleDeleteGalleryPhoto(id: string) {
+    if (!window.confirm('Delete this tourist photo from gallery?')) return
+    const { error } = await supabase.from('destinations').delete().eq('id', id)
+    if (error) {
+      setErr(error.message)
+    } else {
+      showNotification('Photo removed from gallery.')
+      loadData()
+    }
+  }
+
+  // Platform Settings Handlers
+  async function handleSaveSettings(e: FormEvent) {
+    e.preventDefault()
+    setSavingSettings(true)
+    setErr('')
+
+    const { data: prof } = await supabase.from('driver_profile').select('id').limit(1).maybeSingle()
+    let error
+    if (prof?.id) {
+      const res = await supabase.from('driver_profile').update({
+        email: driverEmailSetting.trim(),
+        phone: driverPhoneSetting.trim(),
+      }).eq('id', prof.id)
+      error = res.error
+    } else {
+      const res = await supabase.from('driver_profile').insert([
+        {
+          email: driverEmailSetting.trim(),
+          phone: driverPhoneSetting.trim(),
+          name: 'Submarina Trips Dispatch',
+        },
+      ])
+      error = res.error
+    }
+
+    setSavingSettings(false)
+    if (error) {
+      setErr(error.message)
+    } else {
+      showNotification('Platform & Dispatch settings updated successfully!')
+    }
   }
 
   async function handleDeleteTrip(id: string) {
@@ -512,7 +730,7 @@ export default function Dashboard() {
   const rejectedCount = rows.filter((r) => r.status === 'rejected').length
   const totalUSDRevenue = rows
     .filter((r) => r.status === 'approved')
-    .reduce((sum, r) => sum + (Number(r.final_price_egp || (r as any).est_price_usd || r.est_price_egp) || 0), 0)
+    .reduce((sum, r) => sum + (Number(r.final_price_egp || r.est_price_usd || r.est_price_egp) || 0), 0)
 
   const approvedReviewsCount = reviews.filter((r) => r.is_approved).length
   const pendingReviewsCount = reviews.filter((r) => !r.is_approved).length
@@ -561,9 +779,9 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-slate-50 text-slate-800 antialiased font-sans" dir="ltr">
       {/* ========================================================================= */}
-      {/* 1. LEFT SIDEBAR (CLEAN WHITE LIGHT CONTROL CENTER) */}
+      {/* 1. LEFT SIDEBAR (STICKY ON DESKTOP, HIDDEN ON MOBILE) */}
       {/* ========================================================================= */}
-      <aside className="w-full lg:w-64 border-r border-slate-200 bg-white flex flex-col justify-between shrink-0 shadow-sm">
+      <aside className="hidden lg:flex w-64 border-r border-slate-200 bg-white flex-col justify-between shrink-0 shadow-sm sticky top-0 h-screen overflow-y-auto z-30">
         <div className="p-5 space-y-6">
           {/* Brand Logo & Name */}
           <div className="flex items-center gap-3 pb-4 border-b border-slate-200">
@@ -629,6 +847,26 @@ export default function Dashboard() {
 
             <button
               type="button"
+              onClick={() => setCurrentView('gallery')}
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                currentView === 'gallery'
+                  ? 'bg-nile text-white font-black shadow-md shadow-nile/20'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Camera className="h-4 w-4" />
+                <span>Tourists & Cars Photos</span>
+              </div>
+              {galleryPhotos.length > 0 && (
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700">
+                  {galleryPhotos.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setCurrentView('reviews')}
               className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                 currentView === 'reviews'
@@ -659,6 +897,25 @@ export default function Dashboard() {
               <div className="flex items-center gap-2.5">
                 <TrendingUp className="h-4 w-4" />
                 <span>Analytics & Revenue</span>
+              </div>
+            </button>
+
+            <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 px-3 pt-3 block">
+              Preferences
+            </span>
+
+            <button
+              type="button"
+              onClick={() => setCurrentView('settings')}
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                currentView === 'settings'
+                  ? 'bg-nile text-white font-black shadow-md shadow-nile/20'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Settings className="h-4 w-4" />
+                <span>Platform Settings</span>
               </div>
             </button>
           </nav>
@@ -695,6 +952,202 @@ export default function Dashboard() {
         </div>
       </aside>
 
+      {/* Mobile Top App Bar (Only visible < lg) */}
+      <div className="lg:hidden sticky top-0 z-40 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between shadow-xs">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            className="p-2 -ml-2 rounded-xl text-slate-700 hover:bg-slate-100 transition-colors"
+            aria-label="Open Navigation Menu"
+          >
+            <Menu className="h-6 w-6" />
+          </button>
+          <div className="flex items-center gap-2">
+            <img src="/logo.svg" alt="Submarina Trips" className="h-7 w-auto object-contain" />
+            <span className="text-xs font-black tracking-tight text-slate-900">DISPATCH</span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setSoundEnabled(!soundEnabled)
+              if (!soundEnabled) playBookingChime()
+            }}
+            className={`p-2 rounded-xl border text-xs ${soundEnabled ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-white border-slate-200 text-slate-400'}`}
+          >
+            {soundEnabled ? <Volume2 className="h-4 w-4 text-amber-600" /> : <VolumeX className="h-4 w-4" />}
+          </button>
+          <button
+            type="button"
+            onClick={loadData}
+            className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 shadow-xs"
+          >
+            <RefreshCw className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Drawer Overlay Modal */}
+      {mobileNavOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <div className="relative w-72 max-w-[80vw] bg-white h-full shadow-2xl flex flex-col justify-between p-5 z-10 animate-in slide-in-from-left duration-200">
+            <div className="space-y-6">
+              <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+                <div className="flex items-center gap-2.5">
+                  <img src="/logo.svg" alt="Submarina" className="h-8 w-auto" />
+                  <div>
+                    <h3 className="text-sm font-black text-slate-900">SUBMARINA</h3>
+                    <p className="text-[10px] text-slate-500 font-mono">Control Center v3.0</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <nav className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCurrentView('dispatch')
+                    setMobileNavOpen(false)
+                  }}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold ${
+                    currentView === 'dispatch' ? 'bg-nile text-white font-black' : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <LayoutDashboard className="h-4 w-4" />
+                    <span>Dispatch & Rides</span>
+                  </div>
+                  {pendingCount > 0 && (
+                    <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800">
+                      {pendingCount}
+                    </span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCurrentView('routes')
+                    setMobileNavOpen(false)
+                  }}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold ${
+                    currentView === 'routes' ? 'bg-nile text-white font-black' : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Compass className="h-4 w-4" />
+                    <span>Routes & Fleet</span>
+                  </div>
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700">13</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCurrentView('gallery')
+                    setMobileNavOpen(false)
+                  }}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold ${
+                    currentView === 'gallery' ? 'bg-nile text-white font-black' : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Camera className="h-4 w-4" />
+                    <span>Tourists & Cars Photos</span>
+                  </div>
+                  {galleryPhotos.length > 0 && (
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700">
+                      {galleryPhotos.length}
+                    </span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCurrentView('reviews')
+                    setMobileNavOpen(false)
+                  }}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold ${
+                    currentView === 'reviews' ? 'bg-nile text-white font-black' : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <MessageSquareQuote className="h-4 w-4" />
+                    <span>Reviews & Moderation</span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCurrentView('analytics')
+                    setMobileNavOpen(false)
+                  }}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold ${
+                    currentView === 'analytics' ? 'bg-nile text-white font-black' : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <TrendingUp className="h-4 w-4" />
+                    <span>Analytics & Revenue</span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCurrentView('settings')
+                    setMobileNavOpen(false)
+                  }}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold ${
+                    currentView === 'settings' ? 'bg-nile text-white font-black' : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Settings className="h-4 w-4" />
+                    <span>Platform Settings</span>
+                  </div>
+                </button>
+              </nav>
+            </div>
+
+            <div className="pt-4 border-t border-slate-200 space-y-2">
+              <Link
+                to="/"
+                target="_blank"
+                className="flex items-center justify-center gap-1.5 w-full py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-700"
+              >
+                <span>Open Public Site</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Link>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="w-full flex items-center justify-center gap-2 py-2 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ========================================================================= */}
       {/* 2. MAIN WORKSPACE AREA */}
       {/* ========================================================================= */}
@@ -705,8 +1158,10 @@ export default function Dashboard() {
             <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
               {currentView === 'dispatch' && 'Live Dispatch & Reservations'}
               {currentView === 'routes' && 'Routes, Vehicles & Excursions'}
+              {currentView === 'gallery' && 'Tourists & Cars Photo Gallery'}
               {currentView === 'reviews' && 'Reviews Moderation & Management'}
               {currentView === 'analytics' && 'Operational Revenue & Analytics'}
+              {currentView === 'settings' && 'Platform & Dispatch Settings'}
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
               Submarina Trips Dispatch Console · All rates fixed in USD ($)
@@ -779,6 +1234,20 @@ export default function Dashboard() {
           <div className="mx-6 mt-4 p-3 rounded-2xl bg-rose-50 border border-red-200 text-rose-900 text-xs font-bold flex items-center justify-between shadow-sm animate-in fade-in">
             <span>⚠ {err}</span>
             <button onClick={() => setErr('')} className="p-1 hover:text-rose-700">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
+        {newBookingAlert && (
+          <div className="mx-6 mt-4 p-3.5 rounded-2xl bg-amber-500/10 border-2 border-amber-400 text-amber-950 text-xs font-bold flex items-center justify-between shadow-md animate-in slide-in-from-top">
+            <div className="flex items-center gap-2">
+              <span className="flex h-2.5 w-2.5 rounded-full bg-amber-500 animate-ping" />
+              <span>
+                <strong>New Reservation Alert ({newBookingAlert.time}):</strong> {newBookingAlert.guest} ({newBookingAlert.route})
+              </span>
+            </div>
+            <button onClick={() => setNewBookingAlert(null)} className="p-1 hover:text-amber-800">
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -920,8 +1389,8 @@ export default function Dashboard() {
                     const priceDisplay =
                       b.final_price_egp != null
                         ? `$${b.final_price_egp} USD`
-                        : (b as any).est_price_usd != null
-                        ? `$${(b as any).est_price_usd} USD`
+                        : b.est_price_usd != null
+                        ? `$${b.est_price_usd} USD`
                         : b.est_price_egp != null
                         ? `$${b.est_price_egp} USD`
                         : 'Quote on request'
@@ -1005,11 +1474,7 @@ export default function Dashboard() {
                                 <span>{b.luggage_count ?? b.bags} Bags</span>
                               </span>
 
-                              {b.notes && (
-                                <p className="text-xs text-slate-600 italic bg-slate-50 px-3 py-1 rounded-lg border border-slate-200">
-                                  "{b.notes}"
-                                </p>
-                              )}
+                              {renderFormattedNotes(b.notes)}
                             </div>
                           </div>
 
@@ -1113,56 +1578,95 @@ export default function Dashboard() {
 
               {/* 13 Configured Routes with Photo Thumbnails & Details */}
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {STATIC_TRIPS.map((tr) => (
-                  <div
-                    key={tr.id}
-                    className="overflow-hidden rounded-2xl bg-white border border-slate-200 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow"
-                  >
-                    {/* Trip Photo Preview */}
-                    <div className="relative h-40 w-full overflow-hidden bg-slate-100">
-                      <img
-                        src={tr.imageUrl}
-                        alt={tr.title}
-                        className="h-full w-full object-cover"
-                        loading="lazy"
-                      />
-                      <span className="absolute top-2.5 left-2.5 rounded-full bg-nile px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow">
-                        {tr.category}
-                      </span>
-                      {tr.category === 'airport' && (
-                        <span className="absolute top-2.5 right-2.5 rounded-full bg-black/60 backdrop-blur-sm px-2 py-0.5 text-[10px] font-semibold text-amber-300 border border-white/20">
-                          Meet & Greet
+                {STATIC_TRIPS.map((tr) => {
+                  const override = destinations.find((d) => d.slug === tr.id)
+                  const displayTitle = override?.name || tr.title
+                  const displayDesc = override?.description || tr.description
+                  const displayImage = override?.image_url || tr.imageUrl
+                  const displayPrice = override?.est_price_egp ?? tr.sedanPrice.oneWay
+
+                  return (
+                    <div
+                      key={tr.id}
+                      className={`overflow-hidden rounded-2xl bg-white border shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow ${
+                        override ? 'border-emerald-300 ring-2 ring-emerald-100' : 'border-slate-200'
+                      }`}
+                    >
+                      {/* Trip Photo Preview */}
+                      <div className="relative h-44 w-full overflow-hidden bg-slate-100">
+                        <img
+                          src={displayImage}
+                          alt={displayTitle}
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                        <span className="absolute top-2.5 left-2.5 rounded-full bg-nile px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow">
+                          {tr.category}
                         </span>
-                      )}
-                    </div>
-
-                    <div className="p-4 flex-1 flex flex-col justify-between">
-                      <div>
-                        <h4 className="text-base font-black text-slate-900">{tr.title}</h4>
-                        <p className="text-xs text-slate-500 mt-1 line-clamp-2">{tr.description}</p>
+                        {override && (
+                          <span className="absolute top-2.5 right-2.5 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white shadow flex items-center gap-1">
+                            <Check className="h-3 w-3" />
+                            <span>Custom Edit</span>
+                          </span>
+                        )}
+                        {!override && tr.category === 'airport' && (
+                          <span className="absolute top-2.5 right-2.5 rounded-full bg-black/60 backdrop-blur-sm px-2 py-0.5 text-[10px] font-semibold text-amber-300 border border-white/20">
+                            Meet & Greet
+                          </span>
+                        )}
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-slate-100 space-y-1.5 text-xs">
-                        <div className="flex items-center justify-between">
-                          <span className="text-slate-500 font-medium">Sedan Rate:</span>
-                          <span className="font-black text-slate-900">${tr.sedanPrice.oneWay} USD</span>
+                      <div className="p-4 flex-1 flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-start justify-between gap-2">
+                            <h4 className="text-base font-black text-slate-900 leading-snug">{displayTitle}</h4>
+                          </div>
+                          <p className="text-xs text-slate-500 mt-1 line-clamp-2">{displayDesc}</p>
                         </div>
-                        {tr.luxuryPrice && (
+
+                        <div className="mt-4 pt-3 border-t border-slate-100 space-y-2 text-xs">
                           <div className="flex items-center justify-between">
-                            <span className="text-slate-500 font-medium">Luxury Car:</span>
-                            <span className="font-bold text-slate-700">${tr.luxuryPrice.oneWay} USD</span>
+                            <span className="text-slate-500 font-medium">Sedan Rate:</span>
+                            <span className="font-black text-slate-900">${displayPrice} USD</span>
                           </div>
-                        )}
-                        {tr.hiacePrice && (
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-500 font-medium">HiAce Van:</span>
-                            <span className="font-bold text-slate-700">${tr.hiacePrice.oneWay} USD</span>
+                          {tr.luxuryPrice && (
+                            <div className="flex items-center justify-between">
+                              <span className="text-slate-500 font-medium">Luxury Car:</span>
+                              <span className="font-bold text-slate-700">${tr.luxuryPrice.oneWay} USD</span>
+                            </div>
+                          )}
+                          {tr.hiacePrice && (
+                            <div className="flex items-center justify-between">
+                              <span className="text-slate-500 font-medium">HiAce Van:</span>
+                              <span className="font-bold text-slate-700">${tr.hiacePrice.oneWay} USD</span>
+                            </div>
+                          )}
+
+                          <div className="pt-2 flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditStaticTrip(tr)}
+                              className="flex-1 py-1.5 px-3 rounded-xl bg-slate-100 hover:bg-nile hover:text-white text-slate-700 text-xs font-bold transition-all flex items-center justify-center gap-1.5"
+                            >
+                              <Edit2 className="h-3.5 w-3.5" />
+                              <span>{override ? 'Edit Custom Details' : 'Edit Route & Photo'}</span>
+                            </button>
+                            {override && (
+                              <button
+                                type="button"
+                                onClick={() => handleResetStaticTrip(tr.id)}
+                                className="p-1.5 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                title="Reset to Defaults"
+                              >
+                                <RefreshCw className="h-3.5 w-3.5" />
+                              </button>
+                            )}
                           </div>
-                        )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
 
                 {/* Custom DB Destinations */}
                 {destinations.map((d) => (
@@ -1459,6 +1963,145 @@ export default function Dashboard() {
               </div>
             </div>
           )}
+
+          {/* ========================================================================= */}
+          {/* VIEW 5: TOURISTS & CARS PHOTO GALLERY */}
+          {/* ========================================================================= */}
+          {currentView === 'gallery' && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white border border-slate-200 p-5 rounded-2xl shadow-sm">
+                <div>
+                  <h3 className="text-base font-black text-slate-900">Tourists & Fleet Real Photo Showcase</h3>
+                  <p className="text-xs text-slate-500">
+                    Upload authentic photos of happy tourists and clean fleet vehicles directly to Supabase storage to display in the website experience section.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setNewGalleryModal(true)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-nile hover:bg-ink text-white text-xs font-bold transition-all shadow-md"
+                >
+                  <Upload className="h-4 w-4" />
+                  <span>Upload Tourist Photo</span>
+                </button>
+              </div>
+
+              {galleryPhotos.length === 0 ? (
+                <div className="rounded-3xl bg-white border border-slate-200 p-12 text-center shadow-sm">
+                  <Camera className="mx-auto h-12 w-12 text-slate-300 mb-3" />
+                  <h3 className="text-base font-bold text-slate-800">No photos in gallery yet</h3>
+                  <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+                    Click "Upload Tourist Photo" above to upload high-resolution images of your cars, tourists at Karnak or Valley of the Kings, or terminal arrivals.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {galleryPhotos.map((p) => (
+                    <div
+                      key={p.id}
+                      className="overflow-hidden rounded-2xl bg-white border border-slate-200 shadow-sm flex flex-col justify-between"
+                    >
+                      <div className="relative h-48 w-full overflow-hidden bg-slate-100">
+                        {p.image_url ? (
+                          <img src={p.image_url} alt={p.name} className="h-full w-full object-cover" />
+                        ) : (
+                          <div className="h-full w-full flex items-center justify-center text-slate-400">
+                            <ImageIcon className="h-8 w-8" />
+                          </div>
+                        )}
+                        <span className="absolute top-2.5 left-2.5 rounded-full bg-nile px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow">
+                          {p.badge || 'VIP Experience'}
+                        </span>
+                      </div>
+
+                      <div className="p-4 flex-1 flex flex-col justify-between">
+                        <div>
+                          <h4 className="text-sm font-black text-slate-900">{p.name}</h4>
+                          <p className="text-xs text-slate-500 mt-1 line-clamp-2">{p.description}</p>
+                        </div>
+
+                        <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                          <span className="text-[11px] font-semibold text-emerald-600 flex items-center gap-1">
+                            <Check className="h-3 w-3" /> Live on Website
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteGalleryPhoto(p.id)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                            title="Delete Photo"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ========================================================================= */}
+          {/* VIEW 6: PLATFORM & DISPATCH SETTINGS */}
+          {/* ========================================================================= */}
+          {currentView === 'settings' && (
+            <div className="max-w-2xl bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+              <div>
+                <h3 className="text-lg font-black text-slate-900">Platform & Dispatch Settings</h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  Configure notification dispatch routing and driver hotline details.
+                </p>
+              </div>
+
+              <form onSubmit={handleSaveSettings} className="space-y-5">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5 flex items-center gap-1.5">
+                    <Mail className="h-3.5 w-3.5 text-nile" />
+                    <span>Dispatch Notification Email</span>
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={driverEmailSetting}
+                    onChange={(e) => setDriverEmailSetting(e.target.value)}
+                    placeholder="e.g. info@submarinatrips.com"
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-3 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                  />
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    All instant booking notification alerts and traveler inquiries are routed to this email address.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5 flex items-center gap-1.5">
+                    <Phone className="h-3.5 w-3.5 text-emerald-600" />
+                    <span>Driver Hotline & WhatsApp Number</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={driverPhoneSetting}
+                    onChange={(e) => setDriverPhoneSetting(e.target.value)}
+                    placeholder="e.g. +201098459135"
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-3 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-nile focus:bg-white font-mono"
+                  />
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Displayed in the public site header, WhatsApp links, and confirmation messages.
+                  </p>
+                </div>
+
+                <div className="pt-4 border-t border-slate-100 flex items-center justify-end">
+                  <button
+                    type="submit"
+                    disabled={savingSettings}
+                    className="px-6 py-2.5 rounded-xl bg-nile hover:bg-ink text-white text-xs font-black shadow-md transition-all"
+                  >
+                    {savingSettings ? 'Saving Settings…' : 'Save Platform Settings'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
         </div>
       </main>
 
@@ -1606,29 +2249,24 @@ export default function Dashboard() {
                 />
               </div>
 
-              {/* Trip Photo URL Field with Live Preview */}
-              <div>
-                <label className="block text-slate-700 font-bold mb-1 flex items-center gap-1.5">
-                  <ImageIcon className="h-3.5 w-3.5 text-nile" />
-                  <span>Trip Photo URL</span>
+              {/* Trip Photo Upload & URL Field with Live Preview */}
+              <div className="space-y-1.5">
+                <label className="block text-slate-700 font-bold flex items-center gap-1.5">
+                  <Camera className="h-3.5 w-3.5 text-nile" />
+                  <span>Trip Photo (Upload to Supabase or URL)</span>
                 </label>
+                <ImageUpload
+                  folder="trips"
+                  currentUrl={editingTrip.image_url}
+                  onImageUploaded={(url) => setEditingTrip({ ...editingTrip, image_url: url })}
+                />
                 <input
                   type="url"
                   value={editingTrip.image_url || ''}
                   onChange={(e) => setEditingTrip({ ...editingTrip, image_url: e.target.value })}
-                  placeholder="https://images.unsplash.com/photo-..."
-                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                  placeholder="Or paste direct image URL (https://...)"
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2 text-[11px] text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
                 />
-                {editingTrip.image_url && (
-                  <div className="mt-2 h-24 w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
-                    <img
-                      src={editingTrip.image_url}
-                      alt="Trip Preview"
-                      className="h-full w-full object-cover"
-                      onError={(e) => ((e.target as any).style.display = 'none')}
-                    />
-                  </div>
-                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -1934,6 +2572,92 @@ export default function Dashboard() {
                 className="px-5 py-2 rounded-xl bg-nile hover:bg-ink text-white text-xs font-black shadow-md"
               >
                 {saving ? 'Saving…' : 'Save Changes'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 7. UPLOAD TOURIST / FLEET PHOTO MODAL */}
+      {/* ========================================================================= */}
+      {newGalleryModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in">
+          <form
+            onSubmit={handleSaveGalleryPhoto}
+            className="w-full max-w-lg rounded-3xl bg-white border border-slate-200 p-6 shadow-2xl text-slate-900"
+          >
+            <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-xl bg-nile/10 text-nile">
+                  <Camera className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-slate-900">Upload Tourist Photo</h3>
+                  <p className="text-xs text-slate-500">Showcase happy travelers and vehicles on website</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNewGalleryModal(false)}
+                className="p-1 rounded-xl text-slate-400 hover:text-slate-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4 py-4 text-xs">
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">Photo Caption / Description</label>
+                <input
+                  type="text"
+                  required
+                  value={newGalleryData.title}
+                  onChange={(e) => setNewGalleryData({ ...newGalleryData, title: e.target.value })}
+                  placeholder="e.g. Happy British family arriving at Luxor Airport with Toyota HiAce"
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">Tag / Category Badge</label>
+                <select
+                  value={newGalleryData.tag}
+                  onChange={(e) => setNewGalleryData({ ...newGalleryData, tag: e.target.value })}
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                >
+                  <option value="VIP Chauffeur & Excursion">VIP Chauffeur & Excursion</option>
+                  <option value="Meet & Greet VIP">Meet & Greet VIP</option>
+                  <option value="Airport Terminal Arrival">Airport Terminal Arrival</option>
+                  <option value="Modern Toyota HiAce Van">Modern Toyota HiAce Van</option>
+                  <option value="Private Temple Excursion">Private Temple Excursion</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">Upload Photo to Supabase Bucket</label>
+                <ImageUpload
+                  folder="gallery"
+                  currentUrl={newGalleryData.image_url}
+                  onImageUploaded={(url) => setNewGalleryData({ ...newGalleryData, image_url: url })}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-200">
+              <button
+                type="button"
+                onClick={() => setNewGalleryModal(false)}
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving || !newGalleryData.image_url}
+                className="px-5 py-2 rounded-xl bg-nile hover:bg-ink text-white text-xs font-black shadow-md disabled:opacity-50"
+              >
+                {saving ? 'Publishing…' : 'Publish to Website'}
               </button>
             </div>
           </form>

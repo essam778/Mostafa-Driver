@@ -121,8 +121,9 @@ export default function ImageUpload({
       const publicUrl = urlData.publicUrl
       setPreview(publicUrl)
       onImageUploaded(publicUrl)
-    } catch (err: any) {
-      setError(err.message || 'Failed to upload photo. Ensure bucket luxor-media exists.')
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to upload photo. Ensure bucket luxor-media exists.'
+      setError(message)
     } finally {
       setUploading(false)
     }

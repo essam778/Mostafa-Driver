@@ -16,6 +16,14 @@ export interface BookingEmailPayload {
   notes: string | null
 }
 
+declare global {
+  interface Window {
+    emailjs?: {
+      send: (serviceId: string, templateId: string, templateParams: Record<string, unknown>) => Promise<unknown>
+    }
+  }
+}
+
 /**
  * Dispatches an email notification to the Submarina Trips driver/dispatch team
  * when a tourist books any trip.
@@ -66,17 +74,11 @@ Status Link: https://submarinatrips.com/trip/${payload.token}
 =============================================
   `.trim()
 
-  console.log('[Submarina Trips Dispatch] Driver Email Prepared:\n', emailSubject, '\n', emailBodyText)
-
   // 1. Invoke Supabase Edge Function `booking-notify`
   try {
     const { error } = await supabase.functions.invoke('booking-notify', {
       body: {
         token: payload.token,
-        driver_email: driverEmail,
-        subject: emailSubject,
-        body: emailBodyText,
-        booking: payload,
       },
     })
     if (!error) {
@@ -88,8 +90,8 @@ Status Link: https://submarinatrips.com/trip/${payload.token}
 
   // 2. Direct Webhook / Mailer Fallback (simulated resilient transport)
   try {
-    if (typeof window !== 'undefined' && (window as any).emailjs) {
-      await (window as any).emailjs.send('default_service', 'booking_template', {
+    if (typeof window !== 'undefined' && window.emailjs) {
+      await window.emailjs.send('default_service', 'booking_template', {
         to_email: driverEmail,
         subject: emailSubject,
         message: emailBodyText,
@@ -98,5 +100,5 @@ Status Link: https://submarinatrips.com/trip/${payload.token}
     }
   } catch {}
 
-  return true
+  return false
 }

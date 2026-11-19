@@ -1,8 +1,14 @@
-# https://www.robotstxt.org/robotstxt.html
+# Submarina Trips - Production Search Engine Crawler Directives
+# Domain: https://submarinatrips.com
+
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /admin/*
+Disallow: /driver
 Disallow: /my-trips
+Disallow: /trip/*
 
-# Host
-Host: https://mostafa-driver.vercel.app
+# Sitemap index
+Sitemap: https://submarinatrips.com/sitemap.xml
+Host: https://submarinatrips.com

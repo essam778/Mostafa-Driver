@@ -1,15 +1,14 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { HelpCircle, ChevronDown } from 'lucide-react'
-import { supabase, Destination, DriverProfile } from '../lib/supabase'
+import { supabase, DriverProfile } from '../lib/supabase'
 import WhatsAppButton from '../components/WhatsAppButton'
 import Footer from '../components/Footer'
 import HeroSection from '../components/HeroSection'
-import { TripCard, STATIC_TRIPS } from '../data/trips'
 import { useI18n } from '../context/I18nContext'
+import SeoHead from '../components/SeoHead'
 
 // Lazy-loaded sections
-const BookingForm = lazy(() => import('../components/BookingForm'))
 const FleetAndExperience = lazy(() => import('../components/FleetAndExperience'))
 const ReviewsSection = lazy(() => import('../components/ReviewsSection'))
 const TripsSection = lazy(() => import('../components/TripsSection'))
@@ -72,9 +71,25 @@ function DeferredSection({
 }
 
 export default function Home() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [driverProfile, setDriverProfile] = useState<DriverProfile | null>(null)
-  const [selectedTrip, setSelectedTrip] = useState<TripCard | null>(null)
+
+  const homeJsonLd = useMemo(() => ({
+    '@context': 'https://schema.org',
+    '@type': 'TravelAgency',
+    name: 'Submarina Trips',
+    url: 'https://submarinatrips.com',
+    logo: 'https://submarinatrips.com/logo.svg',
+    image: 'https://images.unsplash.com/photo-1539650116574-8efeb43e2750?auto=format&fit=crop&w=1200&q=80',
+    description: t('hero.sub'),
+    telephone: '+201098459135',
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Luxor',
+      addressCountry: 'EG',
+    },
+    priceRange: '$$',
+  }), [t])
 
   useEffect(() => {
     supabase
@@ -89,6 +104,15 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-paper text-ink overflow-x-hidden">
+      {/* Dynamic SEO Head with canonical, hreflang tags for all 7 languages & JSON-LD */}
+      <SeoHead
+        title="Submarina Trips · Private Egypt Chauffeur Transfers & Excursions"
+        description={t('hero.sub')}
+        lang={lang}
+        path=""
+        jsonLd={homeJsonLd}
+      />
+
       {/* Hero Section with 5-Photo Animated Slideshow and Lighter Glass Effect */}
       <HeroSection />
 
@@ -98,13 +122,11 @@ export default function Home() {
         fallback={<div aria-hidden="true" className="min-h-[420px] bg-paper sm:min-h-[560px]" />}
       >
         <Suspense fallback={<SectionSkeleton />}>
-          <TripsSection
-            onSelectTrip={(trip) => setSelectedTrip(trip)}
-          />
+          <TripsSection />
         </Suspense>
       </DeferredSection>
 
-      {/* Replaced Section: Fleet & Tourist Experience (Tourists with cars, VIP services) */}
+      {/* Fleet & Tourist Experience (Tourists with cars, VIP services) */}
       <DeferredSection id="fleet" rootMargin="100px 0px" fallback={<SectionSkeleton />}>
         <Suspense fallback={<SectionSkeleton />}>
           <FleetAndExperience phone={driverProfile?.phone} />
@@ -116,34 +138,6 @@ export default function Home() {
         <Suspense fallback={<SectionSkeleton />}>
           <ReviewsSection />
         </Suspense>
-      </DeferredSection>
-
-      {/* Booking Form Section */}
-      <DeferredSection
-        id="book"
-        rootMargin="500px 0px"
-        fallback={<div aria-hidden="true" className="min-h-[620px] bg-sand/70 sm:min-h-[680px]" />}
-      >
-        <section className="bg-sand/70 py-10 sm:py-20 px-4 sm:px-6 border-t border-ink/10">
-          <div className="mx-auto max-w-4xl">
-            <div className="text-center mb-6 sm:mb-10">
-              <p className="label text-nile">{t('booking.label')}</p>
-              <h2 className="mt-1 text-2xl sm:text-4xl font-black leading-tight text-ink">
-                {t('booking.heading')}
-              </h2>
-              <p className="mt-1.5 text-muted max-w-xl mx-auto text-xs sm:text-sm">
-                {t('booking.sub')}
-              </p>
-            </div>
-
-            <Suspense fallback={<div className="min-h-[400px]" aria-busy="true" />}>
-              <BookingForm
-                selectedTrip={selectedTrip}
-                onClearSelectedTrip={() => setSelectedTrip(null)}
-              />
-            </Suspense>
-          </div>
-        </section>
       </DeferredSection>
 
       {/* FAQ Section */}

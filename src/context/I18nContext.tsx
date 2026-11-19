@@ -63,7 +63,8 @@ const translations: Record<Language, Record<string, string>> = {
     'trips.tabIntercity': 'Intercity Routes',
     'trips.tabAirports': 'Airport Transfers',
     'trips.tabExcursions': 'Day Excursions',
-    'trips.bookBtn': 'Book This Route',
+    'trips.bookBtn': 'Book Now',
+    'trips.details': 'Details',
     'trips.bookExcursion': 'Book Excursion',
     'trips.meetAndGreet': 'Meet & Greet',
     'trips.meetAndGreetBadge': 'Meet & Greet Included',
@@ -84,9 +85,9 @@ const translations: Record<Language, Record<string, string>> = {
     'trips.estimated': 'Fixed Price',
 
     // Fleet & Experience
-    'fleet.badge': 'The Submarina Trips Standard',
-    'fleet.heading': 'Travel Egypt in Supreme Comfort & Absolute Safety',
-    'fleet.sub': 'Welcome to Submarina Trips (submarinatrips.com). We are a dedicated Egyptian transport & tour company providing executive chauffeur services, pristine modern vehicles, and unforgettable private excursions.',
+    'fleet.badge': 'Executive Fleet & Happy Travelers',
+    'fleet.heading': 'Modern Vehicles & Real Tourist Memories in Egypt',
+    'fleet.sub': 'Discover Egypt in true comfort with our pristine modern fleet of sedans and HiAce vans, professional tourism drivers, and personalized private journeys.',
     'fleet.photo1.tag': 'Meet & Greet VIP',
     'fleet.photo1.caption': 'Happy Travelers with Executive Chauffeur',
     'fleet.photo2.tag': 'Airport Transfer',
@@ -237,7 +238,8 @@ const translations: Record<Language, Record<string, string>> = {
     'trips.tabIntercity': 'Liaisons Intervilles',
     'trips.tabAirports': 'Transferts Aéroport',
     'trips.tabExcursions': 'Excursions Journée',
-    'trips.bookBtn': 'Réserver ce Trajet',
+    'trips.bookBtn': 'Réserver',
+    'trips.details': 'Détails',
     'trips.bookExcursion': 'Réserver l’Excursion',
     'trips.meetAndGreet': 'Accueil VIP',
     'trips.meetAndGreetBadge': 'Accueil Personnalisé Inclus',
@@ -257,9 +259,9 @@ const translations: Record<Language, Record<string, string>> = {
     'trips.includedLandmarks': 'Monuments & Étapes Inclus',
     'trips.estimated': 'Prix Fixe',
 
-    'fleet.badge': 'L’Engagement Submarina Trips',
-    'fleet.heading': 'Voyagez en Égypte dans un Confort Absolu et en Toute Sécurité',
-    'fleet.sub': 'Bienvenue chez Submarina Trips (submarinatrips.com). Nous assurons un transport d’excellence, ponctuel et sur mesure pour sublimer votre séjour en Égypte.',
+    'fleet.badge': 'Flotte d’Élite & Voyageurs Heureux',
+    'fleet.heading': 'Véhicules Modernes et Souvenirs Authentiques en Égypte',
+    'fleet.sub': 'Découvrez l’Égypte avec notre flotte moderne de berlines et vans HiAce climatisés, conduits par des chauffeurs touristiques certifiés.',
     'fleet.photo1.tag': 'Accueil VIP',
     'fleet.photo1.caption': 'Voyageurs ravis avec chauffeur privé',
     'fleet.photo2.tag': 'Transfert Aéroport',
@@ -405,7 +407,8 @@ const translations: Record<Language, Record<string, string>> = {
     'trips.tabIntercity': 'Fernrouten',
     'trips.tabAirports': 'Flughafentransfers',
     'trips.tabExcursions': 'Tagesausflüge',
-    'trips.bookBtn': 'Diese Route Buchen',
+    'trips.bookBtn': 'Jetzt buchen',
+    'trips.details': 'Details',
     'trips.bookExcursion': 'Ausflug Buchen',
     'trips.meetAndGreet': 'VIP-Empfang',
     'trips.meetAndGreetBadge': 'Meet & Greet Inklusive',
@@ -425,9 +428,9 @@ const translations: Record<Language, Record<string, string>> = {
     'trips.includedLandmarks': 'Inbegriffene Sehenswürdigkeiten',
     'trips.estimated': 'Festpreis',
 
-    'fleet.badge': 'Der Submarina Trips Standard',
-    'fleet.heading': 'Reisen Sie mit Höchstem Komfort & Maximaler Sicherheit',
-    'fleet.sub': 'Willkommen bei Submarina Trips (submarinatrips.com). Wir bieten professionelle private Chauffeurdienste und erstklassige Ausflüge in ganz Ägypten.',
+    'fleet.badge': 'Exklusive Flotte & Zufriedene Gäste',
+    'fleet.heading': 'Moderne Fahrzeuge & Echte Reiseerlebnisse in Ägypten',
+    'fleet.sub': 'Erleben Sie Ägypten in höchstem Komfort mit unserer modernen Flotte aus Limousinen und Toyota HiAce Vans mit lizenzierten Chauffeuren.',
     'fleet.photo1.tag': 'VIP-Empfang',
     'fleet.photo1.caption': 'Zufriedene Reisende mit Privat-Chauffeur',
     'fleet.photo2.tag': 'Flughafentransfer',
@@ -573,7 +576,8 @@ const translations: Record<Language, Record<string, string>> = {
     'trips.tabIntercity': 'Collegamenti Interurbani',
     'trips.tabAirports': 'Transfer Aeroporto',
     'trips.tabExcursions': 'Escursioni Giornaliere',
-    'trips.bookBtn': 'Prenota Questa Rotta',
+    'trips.bookBtn': 'Prenota ora',
+    'trips.details': 'Dettagli',
     'trips.bookExcursion': 'Prenota Escursione',
     'trips.meetAndGreet': 'Accoglienza VIP',
     'trips.meetAndGreetBadge': 'Meet & Greet Incluso',
@@ -593,9 +597,9 @@ const translations: Record<Language, Record<string, string>> = {
     'trips.includedLandmarks': 'Monumenti e Tappe Incluse',
     'trips.estimated': 'Prezzo Fisso',
 
-    'fleet.badge': 'Lo Standard Submarina Trips',
-    'fleet.heading': 'Viaggia in Egitto nel Massimo Comfort e Totale Sicurezza',
-    'fleet.sub': 'Benvenuti su Submarina Trips (submarinatrips.com). Offriamo servizi di trasporto privato d’eccellenza, puntualità assoluta ed escursioni indimenticabili in Egitto.',
+    'fleet.badge': 'Flotta d’Élite & Ospiti Soddisfatti',
+    'fleet.heading': 'Veicoli Moderni e Ricordi Autentici in Egitto',
+    'fleet.sub': 'Esplora l’Egitto con la nostra moderna flotta di berline e van HiAce con aria condizionata e autisti turistici professionali.',
     'fleet.photo1.tag': 'Accoglienza VIP',
     'fleet.photo1.caption': 'Viaggiatori soddisfatti con autista privato',
     'fleet.photo2.tag': 'Transfer Aeroporto',
@@ -741,7 +745,8 @@ const translations: Record<Language, Record<string, string>> = {
     'trips.tabIntercity': 'Rutas Interurbanas',
     'trips.tabAirports': 'Traslados Aeropuerto',
     'trips.tabExcursions': 'Excursiones de un Día',
-    'trips.bookBtn': 'Reservar Esta Ruta',
+    'trips.bookBtn': 'Reservar',
+    'trips.details': 'Detalles',
     'trips.bookExcursion': 'Reservar Excursión',
     'trips.meetAndGreet': 'Bienvenida VIP',
     'trips.meetAndGreetBadge': 'Meet & Greet Incluido',
@@ -761,9 +766,9 @@ const translations: Record<Language, Record<string, string>> = {
     'trips.includedLandmarks': 'Monumentos y Puntos Clave Incluidos',
     'trips.estimated': 'Precio Fijo',
 
-    'fleet.badge': 'El Estándar Submarina Trips',
-    'fleet.heading': 'Viaje por Egipto con Máximo Confort y Total Seguridad',
-    'fleet.sub': 'Bienvenido a Submarina Trips (submarinatrips.com). Ofrecemos servicios de transporte privado de primera clase, puntualidad y excursiones inolvidables.',
+    'fleet.badge': 'Flota Ejecutiva y Viajeros Felices',
+    'fleet.heading': 'Vehículos Modernos y Recuerdos Reales en Egipto',
+    'fleet.sub': 'Recorra Egipto con el máximo confort en nuestra flota moderna de sedanes y camionetas Toyota HiAce, con choferes turísticos profesionales.',
     'fleet.photo1.tag': 'Bienvenida VIP',
     'fleet.photo1.caption': 'Viajeros felices con chófer ejecutivo',
     'fleet.photo2.tag': 'Traslado Aeropuerto',
@@ -909,7 +914,8 @@ const translations: Record<Language, Record<string, string>> = {
     'trips.tabIntercity': '城际长途路线',
     'trips.tabAirports': '机场接送机',
     'trips.tabExcursions': '全日精品游',
-    'trips.bookBtn': '预订此路线',
+    'trips.bookBtn': '立即预订',
+    'trips.details': '详情',
     'trips.bookExcursion': '预订一日游',
     'trips.meetAndGreet': '举牌接机',
     'trips.meetAndGreetBadge': '含免费举牌接机',
@@ -929,9 +935,9 @@ const translations: Record<Language, Record<string, string>> = {
     'trips.includedLandmarks': '行程包含的主要景点',
     'trips.estimated': '固定价格',
 
-    'fleet.badge': 'Submarina Trips 服务承诺',
-    'fleet.heading': '尊享极速舒适与绝对安全畅游埃及',
-    'fleet.sub': '欢迎选择 Submarina Trips (submarinatrips.com)。我们是一家专注于提供高端司导包车、正规资质车队与难忘私人定制游的埃及旅游服务公司。',
+    'fleet.badge': '高端专属车队与真实游客体验',
+    'fleet.heading': '现代车队与游客在埃及的精彩瞬间',
+    'fleet.sub': '配备现代丰田海狮商务车与豪华轿车，专业持证旅游司机，为您提供安全舒适的埃及私人包车之旅。',
     'fleet.photo1.tag': 'VIP 尊享接机',
     'fleet.photo1.caption': '专属司导贴心服务',
     'fleet.photo2.tag': '机场接送机',
@@ -1077,7 +1083,8 @@ const translations: Record<Language, Record<string, string>> = {
     'trips.tabIntercity': 'بين المدن',
     'trips.tabAirports': 'توصيل المطارات',
     'trips.tabExcursions': 'جولات اليوم الكامل',
-    'trips.bookBtn': 'احجز هذا الخط',
+    'trips.bookBtn': 'احجز الآن',
+    'trips.details': 'التفاصيل',
     'trips.bookExcursion': 'احجز الجولة',
     'trips.meetAndGreet': 'استقبال VIP',
     'trips.meetAndGreetBadge': 'خدمة الاستقبال مشمولة',
@@ -1097,9 +1104,9 @@ const translations: Record<Language, Record<string, string>> = {
     'trips.includedLandmarks': 'المعالم والمزارات المشمولة',
     'trips.estimated': 'سعر محدد وثابت',
 
-    'fleet.badge': 'معايير Submarina Trips الفاخرة',
-    'fleet.heading': 'سافر في مصر بأقصى درجات الراحة والأمان المطلق',
-    'fleet.sub': 'أهلاً بكم في Submarina Trips (submarinatrips.com). شركة سياحة ونقل مصري رسمي تقدم أرقى خدمات التوصيل وسيارات حديثة وجولات سياحية لا تُنسى.',
+    'fleet.badge': 'أسطولنا وصور عملائنا وسائحينا',
+    'fleet.heading': 'سياراتنا الحديثة ولحظات لا تُنسى لضيوفنا في مصر',
+    'fleet.sub': 'استمتع برحلتك في مصر مع سياراتنا السيدان الفاخرة وميكروباصات تويوتا هايس الحديثة المكيفة بالكامل، بقيادة أمهر السائقين السياحيين المرخصين رسمياً وبأعلى معايير الراحة والأمان.',
     'fleet.photo1.tag': 'استقبال VIP خاص',
     'fleet.photo1.caption': 'مسافرون سعداء مع سائق محترف',
     'fleet.photo2.tag': 'توصيل المطارات',
@@ -1257,6 +1264,27 @@ export function useI18n() {
   const ctx = useContext(I18nContext)
   if (!ctx) throw new Error('useI18n must be used within I18nProvider')
   return ctx
+}
+
+export function getLocalizedPath(
+  pathname: string,
+  newLang: Language,
+  search: string = '',
+  hash: string = ''
+): string {
+  const segments = pathname.split('/').filter(Boolean)
+  const supportedLangs = ['en', 'fr', 'de', 'it', 'es', 'zh', 'ar']
+  if (segments.length > 0 && supportedLangs.includes(segments[0])) {
+    segments[0] = newLang
+    return `/${segments.join('/')}${search}${hash}`
+  }
+  if (pathname === '/' || pathname === '') {
+    return `/${newLang}${hash}`
+  }
+  if (!pathname.startsWith('/admin') && !pathname.startsWith('/login') && !pathname.startsWith('/auth')) {
+    return `/${newLang}${pathname}${search}${hash}`
+  }
+  return `${pathname}${search}${hash}`
 }
 
 const I18nContext = createContext<I18nContextType | null>(null)
