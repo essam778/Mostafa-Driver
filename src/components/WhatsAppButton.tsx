@@ -26,7 +26,7 @@ export default function WhatsAppButton({ phone = DEFAULT_WHATSAPP_NUMBER }: { ph
           <button
             type="button"
             onClick={() => setShowTooltip(false)}
-            className="ml-1 rtl:ml-0 rtl:mr-1 text-muted hover:text-ink"
+            className="ml-1 rtl:ml-0 rtl:mr-1 p-2 min-w-[36px] min-h-[36px] flex items-center justify-center text-muted hover:text-ink transition-colors"
             aria-label="Close message"
           >
             <X className="h-3.5 w-3.5" />

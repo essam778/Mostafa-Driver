@@ -9,7 +9,6 @@ import {
   ArrowRight,
   ShieldCheck,
   MapPin,
-  Crown,
 } from 'lucide-react'
 
 interface TripsSectionProps {
@@ -93,7 +92,7 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
     return (
       <article
         key={trip.id}
-        className={`group flex flex-col overflow-hidden rounded-3xl transition-all duration-300 hover:-translate-y-1 w-[82vw] sm:w-auto max-w-[340px] sm:max-w-none shrink-0 sm:shrink snap-start ${
+        className={`group flex flex-col overflow-hidden rounded-3xl transition-all duration-300 hover:-translate-y-1 w-[85vw] sm:w-auto max-w-[340px] sm:max-w-none shrink-0 sm:shrink snap-start ${
           isVipOverDay
             ? 'border-2 border-amber-400/90 bg-gradient-to-b from-amber-500/[0.04] via-white to-white shadow-[0_10px_30px_rgba(245,158,11,0.18)] hover:shadow-[0_16px_45px_rgba(245,158,11,0.3)] hover:border-amber-400'
             : 'border border-ink/10 bg-white shadow-sm hover:shadow-xl hover:border-nile/40'
@@ -103,7 +102,7 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
         <Link
           to={`/${lang}/trips/${trip.slug}`}
           className="block relative h-48 sm:h-52 w-full overflow-hidden bg-ink/20"
-          title={`View details for ${trip.title}`}
+          aria-label={`View full details for ${trip.title}`}
         >
           <img
             src={trip.imageUrl}
@@ -111,17 +110,16 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
             className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
             loading="lazy"
             decoding="async"
-            width="800"
-            height="400"
+            width="600"
+            height="340"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
 
           {/* Badges */}
           <div className="absolute top-3 inset-x-3 flex items-center justify-between gap-2 pointer-events-none">
             {isVipOverDay ? (
-              <span className="rounded-full bg-gradient-to-r from-amber-600 via-amber-500 to-amber-600 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white shadow-lg flex items-center gap-1 border border-amber-300/40">
-                <Crown className="h-3 w-3 text-amber-200" />
-                <span>VIP EXCURSION</span>
+              <span className="rounded-full bg-gradient-to-r from-amber-600 to-amber-500 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white shadow-md">
+                {lang === 'ar' ? 'جولة VIP فاخرة' : 'VIP EXCURSION'}
               </span>
             ) : trip.badge ? (
               <span className="rounded-full bg-nile px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-md">
@@ -153,6 +151,7 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
             <Link
               to={`/${lang}/trips/${trip.slug}`}
               className={`${isVipOverDay ? 'hover:text-amber-700' : 'hover:text-nile'} transition-colors`}
+              aria-label={`View full details for ${trip.title}`}
             >
               {trip.title}
             </Link>
@@ -186,18 +185,27 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
 
           {/* Vehicle Options in USD OR Per-Person Experience Inclusions */}
           {trip.isPerPerson ? (
-            <div className={`mt-3 rounded-2xl p-3 border text-xs space-y-1 ${isVipOverDay ? 'bg-amber-500/[0.08] border-amber-400/30 text-amber-950' : 'bg-sand/30 border-ink/5 text-ink'}`}>
+            <div className={`mt-3 rounded-2xl p-3 border text-xs space-y-1.5 ${isVipOverDay ? 'bg-amber-500/[0.08] border-amber-400/40 text-amber-950' : 'bg-sand/30 border-ink/5 text-ink'}`}>
               <div className="flex items-center justify-between font-bold">
                 <span className="text-[11px] uppercase tracking-wider text-amber-900 font-extrabold">
-                  {lang === 'ar' ? 'تذكرة البالون والانتقالات' : 'Flight Ticket & Transfers'}
+                  {lang === 'ar' ? 'تذكرة الطيران والانتقالات' : 'Flight Ticket & Transfers'}
                 </span>
                 <span className="font-black text-amber-900">${trip.perPersonRate || trip.sedanPrice.oneWay} USD</span>
               </div>
-              <p className="text-[11px] text-muted leading-tight">
-                {lang === 'ar'
-                  ? 'شامل الانتقالات الخاصة ذهاب وعودة من وإلى الفندق أو الكروز'
-                  : 'Includes private round-trip hotel or Nile Cruise transfers'}
-              </p>
+              <div className="space-y-1 text-[11px] text-ink/75 pt-1.5 border-t border-amber-300/40">
+                <div className="flex items-center justify-between">
+                  <span>{lang === 'ar' ? 'انتقال الفندق / الكروز' : 'Hotel / Cruise Transfers'}</span>
+                  <span className="font-bold text-emerald-700">{lang === 'ar' ? 'مشمول مجاناً' : 'Included'}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>{lang === 'ar' ? 'شاي وقهوة وضيافة الفجر' : 'Dawn Tea & Refreshments'}</span>
+                  <span className="font-bold text-emerald-700">{lang === 'ar' ? 'مشمول مجاناً' : 'Included'}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>{lang === 'ar' ? 'شهادة طيران معتمدة' : 'Flight Certificate'}</span>
+                  <span className="font-bold text-emerald-700">{lang === 'ar' ? 'مشمولة مجاناً' : 'Included'}</span>
+                </div>
+              </div>
             </div>
           ) : (
             <div className="mt-4 space-y-1.5 text-xs">
@@ -259,14 +267,14 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
           <div className="mt-auto pt-4 border-t border-ink/10 flex items-center justify-between gap-2">
             <div className="shrink-0 min-w-0">
               <span className="block text-[10px] font-bold uppercase tracking-wider text-muted whitespace-nowrap">
-                {isBalloon ? t('trips.perPerson') : t('trips.estimated')}
+                {isBalloon ? (lang === 'ar' ? 'سعر الفرد' : 'Per Person') : t('trips.estimated')}
               </span>
               <div className="flex items-baseline gap-1 whitespace-nowrap">
                 <span className={`text-xl font-black ${isVipOverDay ? 'text-amber-900' : 'text-ink'}`}>
                   ${trip.sedanPrice.oneWay}
                 </span>
                 <span className="text-[11px] font-bold text-muted">
-                  USD{isBalloon ? ` ${t('trips.perPersonShort')}` : ''}
+                  USD
                 </span>
               </div>
             </div>
@@ -274,20 +282,21 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <Link
                 to={`/${lang}/trips/${trip.slug}`}
-                className="inline-flex h-9 items-center justify-center rounded-xl bg-sand/80 px-2.5 sm:px-3 text-xs font-bold text-ink hover:bg-sand transition-all border border-ink/10 whitespace-nowrap shrink-0"
-                title="View Full Itinerary, Landmarks & Pricing"
+                className="inline-flex h-10 min-h-[40px] items-center justify-center rounded-xl bg-sand/80 px-2.5 sm:px-3 text-xs font-bold text-ink hover:bg-sand transition-all border border-ink/10 whitespace-nowrap shrink-0"
+                aria-label={`View full details for ${trip.title}`}
               >
                 {t('trips.details')}
               </Link>
               <Link
                 to={`/${lang}/book?trip=${trip.slug}`}
-                className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl px-3 sm:px-4 text-xs font-bold text-white transition-all shadow-md whitespace-nowrap shrink-0 ${
+                className={`inline-flex h-10 min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3 sm:px-4 text-xs font-bold text-white transition-all shadow-md whitespace-nowrap shrink-0 ${
                   isVipOverDay
                     ? 'bg-gradient-to-r from-amber-600 via-amber-500 to-amber-700 hover:from-ink hover:to-ink shadow-amber-600/25'
                     : 'bg-nile hover:bg-ink'
                 }`}
+                aria-label={`Book trip ${trip.title}`}
               >
-                <span className="whitespace-nowrap">{t('trips.bookBtn')}</span>
+                <span className="whitespace-nowrap">{isBalloon ? (lang === 'ar' ? 'احجز الآن' : 'Book Now') : t('trips.bookBtn')}</span>
                 <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180 shrink-0" />
               </Link>
             </div>
@@ -329,7 +338,7 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
           </div>
 
           {/* Cards: Horizontal scroll on mobile, responsive grid on desktop */}
-          <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-8 overflow-x-auto sm:overflow-visible pb-4 sm:pb-0 snap-x snap-mandatory no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
+          <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-8 overflow-x-auto sm:overflow-visible pb-5 pt-1 sm:pb-0 sm:pt-0 snap-x snap-mandatory no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
             {intercityTrips.map((trip) => renderCard(trip, false))}
             <div className="w-2 shrink-0 sm:hidden" aria-hidden="true" />
           </div>
@@ -350,13 +359,13 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
                   : 'Complimentary "Meet & Greet" at terminal halls, flight monitoring, and direct hotel links.'}
               </p>
             </div>
-            <span className="text-xs font-bold text-blue-800 bg-blue-50 px-3.5 py-1.5 rounded-full self-start sm:self-auto border border-blue-200 shrink-0">
-              VIP Meet & Greet Included
+            <span className="text-xs font-bold text-nile bg-nile/10 px-3.5 py-1.5 rounded-full self-start sm:self-auto shrink-0">
+              {airportTrips.length} {lang === 'ar' ? 'رحلات' : 'Routes'}
             </span>
           </div>
 
           {/* Cards: Horizontal scroll on mobile, responsive grid on desktop */}
-          <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-8 overflow-x-auto sm:overflow-visible pb-4 sm:pb-0 snap-x snap-mandatory no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
+          <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-8 overflow-x-auto sm:overflow-visible pb-5 pt-1 sm:pb-0 sm:pt-0 snap-x snap-mandatory no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
             {airportTrips.map((trip) => renderCard(trip, false))}
             <div className="w-2 shrink-0 sm:hidden" aria-hidden="true" />
           </div>
@@ -368,27 +377,22 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
         <div id="day-excursions" className="space-y-6 scroll-mt-24">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-ink/10">
             <div>
-              <div className="flex items-center gap-2.5">
-                <h3 className="text-2xl sm:text-3xl font-black text-amber-950 tracking-tight">
-                  {lang === 'ar' ? 'رحلات اليوم الكامل (VIP أوفر داي)' : 'Day Excursions (VIP Over-Day)'}
-                </h3>
-                <span className="inline-flex items-center rounded-full bg-gradient-to-r from-amber-600 to-amber-500 text-white px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-xs">
-                  VIP
-                </span>
-              </div>
-              <p className="mt-1 text-xs sm:text-sm text-amber-900/80">
+              <h3 className="text-2xl sm:text-3xl font-black text-ink tracking-tight">
+                {t('trips.tabExcursions')}
+              </h3>
+              <p className="mt-1 text-xs sm:text-sm text-muted">
                 {lang === 'ar'
                   ? 'جولات سياحية خاصة ليوم كامل تشمل المعابد الأثرية، البر الغربي والشرقي، ورحلات البالون الطائر عند الشروق.'
                   : 'Full-day private sightseeing circuits, East & West Banks, ancient temples, and sunrise balloon flights.'}
               </p>
             </div>
-            <span className="text-xs font-black text-amber-900 bg-amber-400/25 px-3.5 py-1.5 rounded-full self-start sm:self-auto border border-amber-400/40 shadow-xs shrink-0">
-              {excursionTrips.length} {lang === 'ar' ? 'رحلات فاخرة' : 'VIP Tours'}
+            <span className="text-xs font-bold text-nile bg-nile/10 px-3.5 py-1.5 rounded-full self-start sm:self-auto shrink-0">
+              {excursionTrips.length} {lang === 'ar' ? 'رحلات' : 'Tours'}
             </span>
           </div>
 
           {/* Cards: Horizontal scroll on mobile, responsive grid on desktop with VIP Golden Styling */}
-          <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-8 overflow-x-auto sm:overflow-visible pb-4 sm:pb-0 snap-x snap-mandatory no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
+          <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-8 overflow-x-auto sm:overflow-visible pb-5 pt-1 sm:pb-0 sm:pt-0 snap-x snap-mandatory no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
             {excursionTrips.map((trip) => renderCard(trip, true))}
             <div className="w-2 shrink-0 sm:hidden" aria-hidden="true" />
           </div>

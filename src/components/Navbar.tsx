@@ -119,8 +119,11 @@ export default function Navbar() {
             title="Submarina Trips - Home"
           >
             <img
-              src="/logo.svg"
-              alt="Submarina Trips"
+              src="/logo.webp"
+              alt=""
+              aria-hidden="true"
+              width="36"
+              height="36"
               className="h-8 sm:h-9 w-auto max-w-[140px] sm:max-w-[160px] object-contain transition-transform duration-300 group-hover:scale-105"
             />
             <span className="whitespace-nowrap text-base sm:text-lg font-black tracking-tight leading-none block">
@@ -209,7 +212,7 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-xl text-current hover:bg-black/10 transition-colors"
+              className="p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-current hover:bg-black/10 transition-colors"
               aria-label="Toggle menu"
             >
               {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -226,8 +229,11 @@ export default function Navbar() {
             <div className="flex items-center justify-between border-b border-ink/10 px-5 py-4">
               <Link to={`/${lang}`} onClick={closeMenu} className="flex items-center gap-2.5">
                 <img
-                  src="/logo.svg"
-                  alt="Submarina Trips"
+                  src="/logo.webp"
+                  alt=""
+                  aria-hidden="true"
+                  width="32"
+                  height="32"
                   className="h-8 w-auto max-w-[120px] object-contain"
                 />
                 <span className="whitespace-nowrap text-base font-black tracking-tight">
@@ -237,7 +243,7 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={closeMenu}
-                className="rounded-xl p-2 text-ink transition-colors hover:bg-sand"
+                className="rounded-xl p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-ink transition-colors hover:bg-sand"
                 aria-label="Close menu"
               >
                 <X className="h-6 w-6" />

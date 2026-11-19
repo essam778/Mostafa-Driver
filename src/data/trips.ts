@@ -52,7 +52,7 @@ export const STATIC_TRIPS: TripCard[] = [
       'Door-to-door hotel / cruise transfer',
       'Flexible stops for tea, photos & refreshments'
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1539650116574-8efeb43e2750?auto=format&fit=crop&w=800&q=75',
+    imageUrl: 'https://images.unsplash.com/photo-1539650116574-8efeb43e2750?auto=format&fit=crop&w=600&q=70',
     sedanPrice: { oneWay: 53, roundTrip: 85 },
     luxuryPrice: { oneWay: 65, roundTrip: 100 },
     hiacePrice: { oneWay: 65, roundTrip: 100 },
@@ -79,7 +79,7 @@ export const STATIC_TRIPS: TripCard[] = [
       'Direct resort drop-off at any hotel',
       'Safe licensed highway driver'
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=800&q=75',
+    imageUrl: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=600&q=70',
     sedanPrice: { oneWay: 53 },
     luxuryPrice: { oneWay: 65 },
     hiacePrice: { oneWay: 65 },
@@ -106,7 +106,7 @@ export const STATIC_TRIPS: TripCard[] = [
       'Safe rest stops on desert highway',
       'Direct hotel & diving resort drop-off'
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=75',
+    imageUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=70',
     sedanPrice: { oneWay: 100 },
     luxuryPrice: { oneWay: 120 },
     // HiAce Van disabled/not listed for this route as specified
@@ -133,7 +133,7 @@ export const STATIC_TRIPS: TripCard[] = [
       'Chilled bottled water & refreshing AC',
       'Door-to-door transfer without airport delays'
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?auto=format&fit=crop&w=800&q=75',
+    imageUrl: 'https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?auto=format&fit=crop&w=600&q=70',
     sedanPrice: { oneWay: 135 },
     luxuryPrice: { oneWay: 145 },
     // HiAce Van disabled/not listed for this route as specified
@@ -160,7 +160,7 @@ export const STATIC_TRIPS: TripCard[] = [
       'Flexible breaks for coffee, lunch & stretching',
       'VIP Toyota HiAce or Luxury sedan'
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1503177119275-0aa32b3a9368?auto=format&fit=crop&w=800&q=75',
+    imageUrl: 'https://images.unsplash.com/photo-1503177119275-0aa32b3a9368?auto=format&fit=crop&w=600&q=70',
     sedanPrice: { oneWay: 160 },
     luxuryPrice: { oneWay: 170 },
     hiacePrice: { oneWay: 177 },
@@ -187,7 +187,7 @@ export const STATIC_TRIPS: TripCard[] = [
       'Luggage assistance & escort to modern AC vehicle',
       'Direct hotel or Nile cruise drop-off'
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=800&q=75',
+    imageUrl: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=600&q=70',
     sedanPrice: { oneWay: 10 },
     hiacePrice: { oneWay: 15 },
     allowRoundTrip: false
@@ -209,7 +209,7 @@ export const STATIC_TRIPS: TripCard[] = [
       'Air-conditioned clean modern car or HiAce van',
       'Fixed cash price with no airport surcharges'
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=800&q=75',
+    imageUrl: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=600&q=70',
     sedanPrice: { oneWay: 10 },
     hiacePrice: { oneWay: 15 },
     allowRoundTrip: false
@@ -231,7 +231,7 @@ export const STATIC_TRIPS: TripCard[] = [
       'Direct hotel check-in drop-off',
       'Chilled water bottles and ice-cold AC'
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=800&q=75',
+    imageUrl: 'https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=600&q=70',
     sedanPrice: { oneWay: 10 },
     hiacePrice: { oneWay: 15 },
     allowRoundTrip: false
@@ -265,7 +265,7 @@ export const STATIC_TRIPS: TripCard[] = [
       'Luxor Temple',
       'Colossi of Memnon'
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1568322445389-f64ac2515020?auto=format&fit=crop&w=800&q=75',
+    imageUrl: 'https://images.unsplash.com/photo-1568322445389-f64ac2515020?auto=format&fit=crop&w=600&q=70',
     sedanPrice: { oneWay: 140, roundTrip: 140 },
     allowRoundTrip: true
   },
@@ -286,7 +286,12 @@ export const STATIC_TRIPS: TripCard[] = [
       'Zero rush, no commercial tour group pressure',
       'Cold bottled water and phone charging inside vehicle'
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=75',
+    landmarks: [
+      'Valley of the Kings & Hatshepsut',
+      'Karnak Temple & Luxor Temple',
+      'Colossi of Memnon & Medinet Habu'
+    ],
+    imageUrl: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=600&q=70',
     sedanPrice: { oneWay: 39, roundTrip: 39 },
     allowRoundTrip: false
   },
@@ -307,7 +312,12 @@ export const STATIC_TRIPS: TripCard[] = [
       'Relaxed pace tailored to your preferences',
       'Pay cash on drop-off in USD'
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=800&q=75',
+    landmarks: [
+      'Philae Temple of Isis',
+      'Aswan High Dam & Lake Nasser',
+      'Unfinished Obelisk & Nile Corniche'
+    ],
+    imageUrl: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=600&q=70',
     sedanPrice: { oneWay: 50, roundTrip: 50 },
     allowRoundTrip: false
   },
@@ -333,7 +343,7 @@ export const STATIC_TRIPS: TripCard[] = [
       'Edfu Temple (Horus)',
       'Kom Ombo Temple (Sobek & Haroeris)'
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1539650116574-8efeb43e2750?auto=format&fit=crop&w=800&q=75',
+    imageUrl: 'https://images.unsplash.com/photo-1539650116574-8efeb43e2750?auto=format&fit=crop&w=600&q=70',
     sedanPrice: { oneWay: 79, roundTrip: 79 },
     allowRoundTrip: false
   },
@@ -346,15 +356,20 @@ export const STATIC_TRIPS: TripCard[] = [
     dropoff: 'Any Luxor Hotel or Nile Cruise',
     duration: '3 hrs (Flight 45-60 min)',
     distance: 'Sunrise flight over Luxor West Bank',
-    badge: 'Top Experience / Per Person',
+    badge: 'Top Experience',
     description: 'Magical sunrise hot air balloon flight drifting peacefully over Luxor’s West Bank, Valley of the Kings, and the Nile.',
-    highlights: [
-      '$70 per person (Round-trip hotel transfer included)',
-      'Pre-flight tea, coffee & morning refreshments',
-      'Sunrise flight with panoramic views of ancient temples',
-      'Certified flight captain & flight certificate'
+    landmarks: [
+      'Valley of the Kings (Aerial View)',
+      'Temple of Hatshepsut & West Bank Cliffs',
+      'Nile River & Ancient Thebes at Sunrise'
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1506197603052-3cc9c3a201bd?auto=format&fit=crop&w=800&q=75',
+    highlights: [
+      'Round-trip private hotel/cruise transfers included',
+      'Pre-flight tea, coffee & morning refreshments',
+      '45–60 min sunrise flight with panoramic temple views',
+      'Certified flight captain & commemorative flight certificate'
+    ],
+    imageUrl: 'https://images.unsplash.com/photo-1506197603052-3cc9c3a201bd?auto=format&fit=crop&w=600&q=70',
     sedanPrice: { oneWay: 70 },
     isPerPerson: true,
     perPersonRate: 70,

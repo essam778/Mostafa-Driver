@@ -18,25 +18,25 @@ const HERO_SLIDES: HeroSlide[] = [
     location: 'Aswan & Kom Ombo',
   },
   {
-    url: '/images/hero-2.jpg',
+    url: '/images/hero-2.webp',
     alt: 'Luxor Day Tour ancient Thebes monument columns and tombs',
     caption: 'Luxor West Bank & Valley of the Kings',
     location: 'West Bank, Luxor',
   },
   {
-    url: '/images/hero-3.jpg',
+    url: '/images/hero-3.webp',
     alt: 'Luxor Temple illuminated at night with magnificent illuminated pillars',
     caption: 'Luxor Temple by Night & Avenue of Sphinxes',
     location: 'Luxor, Egypt',
   },
   {
-    url: '/images/hero-4.jpeg',
+    url: '/images/hero-4.webp',
     alt: 'Crystal clear turquoise Red Sea coast and luxury chauffeur routes',
     caption: 'Red Sea Coastal Transfer & Resorts',
     location: 'Hurghada & El Gouna',
   },
   {
-    url: '/images/hero-5.jpg',
+    url: '/images/hero-5.webp',
     alt: 'Majestic ancient Egyptian temple architecture in Luxor',
     caption: 'Karnak & Luxor Temple Private Circuits',
     location: 'East Bank, Luxor',
@@ -75,7 +75,10 @@ export default function HeroSection() {
                   isActive ? 'scale-105' : 'scale-100'
                 }`}
                 loading={idx === 0 ? 'eager' : 'lazy'}
-                decoding="async"
+                decoding={idx === 0 ? 'sync' : 'async'}
+                fetchPriority={idx === 0 ? 'high' : 'auto'}
+                width="1920"
+                height="1080"
               />
             </div>
           )
