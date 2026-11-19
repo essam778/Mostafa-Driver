@@ -1,19 +1,76 @@
-import { useI18n } from '../context/I18nContext'
-import { Languages } from 'lucide-react'
+import { useState, useRef, useEffect } from 'react'
+import { useI18n, LANGUAGES } from '../context/I18nContext'
+import { ChevronDown, Globe } from 'lucide-react'
+import { FlagIcon } from './FlagIcon'
 
 export default function LanguageSwitcher({ className = '' }: { className?: string }) {
   const { lang, setLang } = useI18n()
+  const [open, setOpen] = useState(false)
+  const dropdownRef = useRef<HTMLDivElement>(null)
+
+  const currentOption = LANGUAGES.find((l) => l.code === lang) || LANGUAGES[0]
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setOpen(false)
+      }
+    }
+    if (open) {
+      document.addEventListener('mousedown', handleClickOutside)
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [open])
 
   return (
-    <button
-      type="button"
-      onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}
-      className={`inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white/90 px-2.5 py-1 text-xs font-bold text-ink shadow-sm transition-all hover:bg-sand focus:outline-none focus:ring-2 focus:ring-nile ${className}`}
-      title={lang === 'en' ? 'التحويل إلى اللغة العربية' : 'Switch to English'}
-      aria-label={lang === 'en' ? 'Switch to Arabic' : 'Switch to English'}
-    >
-      <Languages className="h-3.5 w-3.5 text-nile" />
-      <span className="font-bold">{lang === 'en' ? 'عربي' : 'EN'}</span>
-    </button>
+    <div className={`relative inline-block text-left ${className}`} ref={dropdownRef}>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-white/95 px-3 py-1.5 text-xs font-bold text-ink shadow-sm transition-all hover:bg-sand/80 focus:outline-none focus:ring-2 focus:ring-nile"
+        aria-expanded={open}
+        aria-haspopup="true"
+        title="Change Language / Changer de langue / Sprache wählen / 语言选择"
+      >
+        <FlagIcon code={currentOption.code} className="w-4 h-3 rounded-[2px]" />
+        <span className="font-bold tracking-tight text-ink">{currentOption.label}</span>
+        <ChevronDown className={`h-3 w-3 text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+      </button>
+
+      {open && (
+        <div className="absolute right-0 rtl:right-auto rtl:left-0 z-50 mt-2 w-48 origin-top-right rounded-2xl bg-white p-1.5 shadow-2xl ring-1 ring-black/10 focus:outline-none border border-ink/10 animate-in fade-in zoom-in-95 duration-150">
+          <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-muted border-b border-ink/5 flex items-center gap-1.5">
+            <Globe className="h-3 w-3 text-nile" />
+            <span>Select Language</span>
+          </div>
+          <div className="py-1">
+            {LANGUAGES.map((item) => {
+              const active = item.code === lang
+              return (
+                <button
+                  key={item.code}
+                  type="button"
+                  onClick={() => {
+                    setLang(item.code)
+                    setOpen(false)
+                  }}
+                  className={`flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+                    active
+                      ? 'bg-nile/10 text-nile font-bold shadow-sm'
+                      : 'text-ink hover:bg-sand/60'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <FlagIcon code={item.code} className="w-4 h-3 rounded-[2px]" />
+                    <span>{item.label}</span>
+                  </div>
+                  {active && <span className="h-1.5 w-1.5 rounded-full bg-nile" />}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+    </div>
   )
 }

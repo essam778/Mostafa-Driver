@@ -1,189 +1,366 @@
+export type VehicleType = 'sedan' | 'luxury' | 'hiace'
+export type TripType = 'one-way' | 'round-trip'
+export type TripCategory = 'intercity' | 'airport' | 'excursion'
+
+export interface VehiclePricing {
+  oneWay: number
+  roundTrip?: number
+}
+
 export interface TripCard {
   id: string
   slug: string
+  category: TripCategory
   title: string
   pickup: string
   dropoff: string
   duration: string
   distance: string
-  est_price_egp: number
   badge?: string
   description: string
   highlights: string[]
   imageUrl: string
+  // Vehicle-specific pricing in USD
+  sedanPrice: VehiclePricing
+  luxuryPrice?: VehiclePricing
+  hiacePrice?: VehiclePricing
+  allowRoundTrip: boolean
+  isPerPerson?: boolean
+  perPersonRate?: number
+  landmarks?: string[]
 }
 
-export const POPULAR_TRIPS: TripCard[] = [
+// Fixed Routes & Excursions for Submarina Trips (submarinatrips.com)
+export const STATIC_TRIPS: TripCard[] = [
+  // ==========================================
+  // ROUTE 1: Luxor ↔ Aswan
+  // ==========================================
   {
-    id: 'valley-of-the-kings',
-    slug: 'valley-of-the-kings',
-    title: 'West Bank & Valley of the Kings',
-    pickup: 'Luxor (Hotel / Nile Cruise)',
-    dropoff: 'West Bank Monuments',
-    duration: 'Full Day (5-6 hrs)',
-    distance: 'Flexible local',
-    est_price_egp: 1200,
-    badge: 'Must-See',
-    description: 'Explore the tombs of the Pharaohs, Queen Hatshepsut Temple, and the Colossi of Memnon at your own relaxed pace.',
-    highlights: ['Valley of the Kings', 'Hatshepsut Temple', 'Colossi of Memnon', 'Wait-and-return included'],
-    imageUrl: 'https://images.unsplash.com/photo-1568322445389-f64ac2515020?auto=format&fit=crop&w=480&q=50'
+    id: 'luxor-aswan',
+    slug: 'luxor-aswan',
+    category: 'intercity',
+    title: 'Luxor ↔ Aswan',
+    pickup: 'Luxor (Hotel / Cruise / Airport)',
+    dropoff: 'Aswan (Hotel / Cruise / Airport)',
+    duration: '3.5 - 4 hrs (or full day with temple stops)',
+    distance: '235 km scenic Nile Valley highway',
+    badge: 'Popular Route',
+    description: 'Direct comfortable private transfer along the Nile Valley between Luxor and Aswan with optional temple sightseeing stops.',
+    highlights: [
+      'Complimentary "Meet & Greet" service',
+      'Freezing air conditioning & chilled bottled water',
+      'Door-to-door hotel / cruise transfer',
+      'Flexible stops for tea, photos & refreshments'
+    ],
+    imageUrl: 'https://images.unsplash.com/photo-1539650116574-8efeb43e2750?auto=format&fit=crop&w=800&q=75',
+    sedanPrice: { oneWay: 53, roundTrip: 85 },
+    luxuryPrice: { oneWay: 65, roundTrip: 100 },
+    hiacePrice: { oneWay: 65, roundTrip: 100 },
+    allowRoundTrip: true
   },
+
+  // ==========================================
+  // ROUTE 2: Luxor ↔ Hurghada (One-Way Only)
+  // ==========================================
   {
-    id: 'aswan-edfu-kom-ombo',
-    slug: 'aswan-edfu-kom-ombo',
-    title: 'Luxor to Aswan (via Edfu & Kom Ombo)',
-    pickup: 'Luxor Hotel / Cruise',
-    dropoff: 'Aswan Hotel / Airport',
-    duration: 'Full Day (~7-8 hrs)',
-    distance: '240 km scenic drive',
-    est_price_egp: 2800,
-    badge: 'Top Rated',
-    description: 'The premier overland journey between Upper Egypt gems, with plenty of time to explore the Horus and Crocodile temples.',
-    highlights: ['Temple of Horus (Edfu)', 'Temple of Kom Ombo', 'Luggage securely kept in car', 'Door-to-door drop in Aswan'],
-    imageUrl: 'https://images.unsplash.com/photo-1539650116574-8efeb43e2750?auto=format&fit=crop&w=480&q=50'
-  },
-  {
-    id: 'hurghada',
-    slug: 'hurghada',
-    title: 'Luxor to Hurghada & Red Sea',
-    pickup: 'Luxor city / airport',
-    dropoff: 'Hurghada / El Gouna resort',
-    duration: '4.5 - 5 hrs',
+    id: 'luxor-hurghada',
+    slug: 'luxor-hurghada',
+    category: 'intercity',
+    title: 'Luxor ↔ Hurghada',
+    pickup: 'Luxor (City / Airport / Hotel)',
+    dropoff: 'Hurghada / El Gouna (Resort / Airport)',
+    duration: '4 - 4.5 hrs',
     distance: '310 km desert highway',
-    est_price_egp: 3000,
-    badge: 'Intercity',
-    description: 'Smooth, safe desert crossing from the ancient temples straight to your beach resort in Hurghada or El Gouna.',
-    highlights: ['Direct resort drop-off', 'Safe desert highway route', 'Rest stops for coffee & snacks', 'Spacious AC comfort'],
-    imageUrl: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=480&q=50'
+    badge: 'Red Sea Connection',
+    description: 'Smooth desert transfer connecting the historical capital of Luxor straight to your coastal Red Sea beach resort in Hurghada or El Gouna.',
+    highlights: [
+      'Complimentary "Meet & Greet" service',
+      'Police & checkpoint clearance across Egypt',
+      'Direct resort drop-off at any hotel',
+      'Safe licensed highway driver'
+    ],
+    imageUrl: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=800&q=75',
+    sedanPrice: { oneWay: 53 },
+    luxuryPrice: { oneWay: 65 },
+    hiacePrice: { oneWay: 65 },
+    allowRoundTrip: false
   },
+
+  // ==========================================
+  // ROUTE 3: Luxor ↔ Marsa Alam (One-Way Only)
+  // ==========================================
   {
-    id: 'karnak-luxor-temple',
-    slug: 'karnak-luxor-temple',
-    title: 'East Bank: Karnak & Luxor Temples',
-    pickup: 'Luxor Hotel / Cruise',
-    dropoff: 'East Bank Temples',
-    duration: 'Half Day (3-4 hrs)',
-    distance: 'Local city tour',
-    est_price_egp: 800,
-    badge: 'Classic',
-    description: 'Marvel at the Avenue of Sphinxes and the towering Hypostyle Hall of Karnak, followed by sunset at Luxor Temple.',
-    highlights: ['Karnak Hypostyle Hall', 'Luxor Temple by night', 'Nile Corniche cruise wait', 'Flexible pickup timings'],
-    imageUrl: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=480&q=50'
-  },
-  {
-    id: 'cairo-long-distance',
-    slug: 'cairo-long-distance',
-    title: 'Luxor to Cairo / Giza Pyramids',
-    pickup: 'Luxor',
-    dropoff: 'Cairo / Giza (Hotel / Airport)',
-    duration: 'Full Day (~8-9 hrs)',
-    distance: '650 km express route',
-    est_price_egp: 7500,
-    badge: 'VIP Long Distance',
-    description: 'Private long-distance door-to-door vehicle transfer from Luxor all the way to Cairo or the Great Pyramids.',
-    highlights: ['Direct hotel-to-hotel', 'Skip crowded trains/buses', 'Experienced long-distance driver', 'Flexible rest breaks'],
-    imageUrl: 'https://images.unsplash.com/photo-1503177119275-0aa32b3a9368?auto=format&fit=crop&w=480&q=50'
-  },
-  {
-    id: 'dendera-abydos',
-    slug: 'dendera-abydos',
-    title: 'Dendera & Abydos Sacred Temples',
-    pickup: 'Luxor',
-    dropoff: 'Dendera & Abydos Temples',
-    duration: 'Full Day (7 hrs)',
-    distance: '140 km north of Luxor',
-    est_price_egp: 1800,
-    badge: 'Off the Beaten Path',
-    description: 'Visit Egypt’s most breathtaking vibrant temple ceilings at Hathor Temple in Dendera and the mystical temple of Osiris in Abydos.',
-    highlights: ['Vivid blue astrological ceiling', 'Crypts of Hathor', 'Cenotaph of Seti I at Abydos', 'Quiet, uncrowded atmosphere'],
-    imageUrl: 'https://images.unsplash.com/photo-1566192091743-5966a6079984?auto=format&fit=crop&w=480&q=50'
-  },
-  {
-    id: 'marsa-alam',
-    slug: 'marsa-alam',
-    title: 'Luxor to Marsa Alam & Port Ghalib',
-    pickup: 'Luxor',
-    dropoff: 'Marsa Alam Diving Resorts',
+    id: 'luxor-marsa-alam',
+    slug: 'luxor-marsa-alam',
+    category: 'intercity',
+    title: 'Luxor ↔ Marsa Alam',
+    pickup: 'Luxor (City / Hotel / Cruise)',
+    dropoff: 'Marsa Alam / Port Ghalib (Resort)',
     duration: '5 - 5.5 hrs',
-    distance: '360 km scenic road',
-    est_price_egp: 3500,
+    distance: '360 km eastern desert route',
     badge: 'Coastal Transfer',
-    description: 'Scenic journey from the Nile valley across the Eastern Desert directly to your coral reef diving resort in Marsa Alam.',
-    highlights: ['Port Ghalib & South Red Sea', 'Private comfortable van', 'Door-to-door resort check-in', 'Luggage capacity for diving gear'],
-    imageUrl: 'https://images.unsplash.com/photo-1544551763-77ef2d0cf967?auto=format&fit=crop&w=640&q=65'
+    description: 'Private long-distance journey through the dramatic Eastern Desert mountains directly to the pristine coral beaches of Marsa Alam.',
+    highlights: [
+      'Complimentary "Meet & Greet" service',
+      'Spacious modern sedan or VIP luxury car',
+      'Safe rest stops on desert highway',
+      'Direct hotel & diving resort drop-off'
+    ],
+    imageUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=75',
+    sedanPrice: { oneWay: 100 },
+    luxuryPrice: { oneWay: 120 },
+    // HiAce Van disabled/not listed for this route as specified
+    allowRoundTrip: false
+  },
+
+  // ==========================================
+  // ROUTE 4: Aswan ↔ Marsa Alam (One-Way Only)
+  // ==========================================
+  {
+    id: 'aswan-marsa-alam',
+    slug: 'aswan-marsa-alam',
+    category: 'intercity',
+    title: 'Aswan ↔ Marsa Alam',
+    pickup: 'Aswan (Hotel / Cruise / Airport)',
+    dropoff: 'Marsa Alam (Resort / Port Ghalib)',
+    duration: '5.5 - 6 hrs',
+    distance: '370 km scenic desert route',
+    badge: 'Direct Link',
+    description: 'Travel effortlessly from the banks of Lake Nasser and Aswan straight to your Red Sea diving retreat in Marsa Alam.',
+    highlights: [
+      'Complimentary "Meet & Greet" service',
+      'Experienced long-distance desert driver',
+      'Chilled bottled water & refreshing AC',
+      'Door-to-door transfer without airport delays'
+    ],
+    imageUrl: 'https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?auto=format&fit=crop&w=800&q=75',
+    sedanPrice: { oneWay: 135 },
+    luxuryPrice: { oneWay: 145 },
+    // HiAce Van disabled/not listed for this route as specified
+    allowRoundTrip: false
+  },
+
+  // ==========================================
+  // ROUTE 5: Luxor ↔ Cairo (One-Way Only)
+  // ==========================================
+  {
+    id: 'luxor-cairo',
+    slug: 'luxor-cairo',
+    category: 'intercity',
+    title: 'Luxor ↔ Cairo',
+    pickup: 'Luxor (City / Hotel / Airport)',
+    dropoff: 'Cairo / Giza (Hotel / Airport / Pyramids)',
+    duration: '8 - 9 hrs',
+    distance: '650 km eastern desert expressway',
+    badge: 'VIP Long Distance',
+    description: 'Exclusive private long-distance chauffeured transfer from Upper Egypt straight to the capital Cairo or Giza Pyramids.',
+    highlights: [
+      'Complimentary "Meet & Greet" service',
+      'Avoid crowded airports and train stations',
+      'Flexible breaks for coffee, lunch & stretching',
+      'VIP Toyota HiAce or Luxury sedan'
+    ],
+    imageUrl: 'https://images.unsplash.com/photo-1503177119275-0aa32b3a9368?auto=format&fit=crop&w=800&q=75',
+    sedanPrice: { oneWay: 160 },
+    luxuryPrice: { oneWay: 170 },
+    hiacePrice: { oneWay: 177 },
+    allowRoundTrip: false
+  },
+
+  // ==========================================
+  // AIRPORT TRANSFERS
+  // ==========================================
+  {
+    id: 'aswan-airport',
+    slug: 'aswan-airport',
+    category: 'airport',
+    title: 'Aswan International Airport (ASW) ↔ City',
+    pickup: 'Aswan Airport (ASW) / Aswan City Hotel',
+    dropoff: 'Aswan City Hotel / Aswan Airport (ASW)',
+    duration: '30 - 45 min',
+    distance: '20 km airport express',
+    badge: 'Airport Transfer',
+    description: 'Hassle-free airport arrival and departure transfer with guaranteed personal greeting at the terminal.',
+    highlights: [
+      'Complimentary "Meet & Greet" with personalized name sign',
+      'Flight tracking for automatic delay adjustment',
+      'Luggage assistance & escort to modern AC vehicle',
+      'Direct hotel or Nile cruise drop-off'
+    ],
+    imageUrl: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=800&q=75',
+    sedanPrice: { oneWay: 10 },
+    hiacePrice: { oneWay: 15 },
+    allowRoundTrip: false
   },
   {
-    id: 'airport-transfer',
-    slug: 'airport-transfer',
-    title: 'Luxor Airport & Railway Station Transfer',
-    pickup: 'Luxor International Airport (LXR)',
-    dropoff: 'Any Luxor Hotel / Nile Cruise',
-    duration: '30 - 45 mins',
-    distance: 'Door-to-door',
-    est_price_egp: 400,
-    badge: 'Quick & Easy',
-    description: 'Stress-free arrival. Captain Mostafa awaits you at arrivals holding a greeting sign with your name. Zero taxi haggling.',
-    highlights: ['Name sign greeting at arrivals', 'Flight monitoring for delays', 'Luggage assistance', 'Direct to hotel or cruise boat'],
-    imageUrl: 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=640&q=65'
+    id: 'luxor-airport',
+    slug: 'luxor-airport',
+    category: 'airport',
+    title: 'Luxor International Airport (LXR) ↔ City',
+    pickup: 'Luxor Airport (LXR) / Luxor Hotel / Cruise',
+    dropoff: 'Luxor Hotel / Cruise / Luxor Airport (LXR)',
+    duration: '20 - 30 min',
+    distance: '15 km airport link',
+    badge: 'Airport Transfer',
+    description: 'Skip the taxi haggling at Luxor Airport. Your personal Submarina Trips chauffeur awaits inside the arrival hall with your name on a signboard.',
+    highlights: [
+      'Complimentary "Meet & Greet" with personalized name sign',
+      'Zero waiting time upon flight landing',
+      'Air-conditioned clean modern car or HiAce van',
+      'Fixed cash price with no airport surcharges'
+    ],
+    imageUrl: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=800&q=75',
+    sedanPrice: { oneWay: 10 },
+    hiacePrice: { oneWay: 15 },
+    allowRoundTrip: false
+  },
+  {
+    id: 'hurghada-airport',
+    slug: 'hurghada-airport',
+    category: 'airport',
+    title: 'Hurghada International Airport (HRG) ↔ City',
+    pickup: 'Hurghada Airport (HRG) / Resort',
+    dropoff: 'Hurghada City / Resort / HRG Airport',
+    duration: '20 - 35 min',
+    distance: '18 km airport link',
+    badge: 'Airport Transfer',
+    description: 'Relaxed VIP airport transfer to your Hurghada, Sahl Hasheesh, or El Gouna resort with personal chauffeur greeting.',
+    highlights: [
+      'Complimentary "Meet & Greet" with personalized name sign',
+      'Terminal greeting at arrival hall exit',
+      'Direct hotel check-in drop-off',
+      'Chilled water bottles and ice-cold AC'
+    ],
+    imageUrl: 'https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=800&q=75',
+    sedanPrice: { oneWay: 10 },
+    hiacePrice: { oneWay: 15 },
+    allowRoundTrip: false
+  },
+
+  // ==========================================
+  // SPECIAL OVER-DAY EXCURSIONS & TOURS
+  // ==========================================
+  {
+    id: 'hurghada-luxor-day-trip',
+    slug: 'hurghada-luxor-day-trip',
+    category: 'excursion',
+    title: 'Hurghada to Luxor Full-Day Excursion',
+    pickup: 'Hurghada / El Gouna Hotel',
+    dropoff: 'Hurghada / El Gouna Hotel (Round-Trip)',
+    duration: 'Full Day (14 - 16 hrs total)',
+    distance: 'Round-trip 620 km all-inclusive private day tour',
+    badge: 'Best Seller · Over-Day Tour',
+    description: 'The ultimate day excursion from the Red Sea to Luxor. Travel in a private air-conditioned Sedan to explore Egypt’s grandest monuments and return the same evening.',
+    highlights: [
+      'Vehicle Included: Private Sedan Car',
+      'All-inclusive private transfer for the full day',
+      'Karnak Temple & Luxor Temple visits',
+      'Valley of the Kings, Medinet Habu & Colossi of Memnon',
+      'Personal chauffeur waits while you tour at your own pace'
+    ],
+    landmarks: [
+      'Karnak Temple',
+      'Valley of the Kings',
+      'Medinet Habu (Temple of Ramesses III)',
+      'Luxor Temple',
+      'Colossi of Memnon'
+    ],
+    imageUrl: 'https://images.unsplash.com/photo-1568322445389-f64ac2515020?auto=format&fit=crop&w=800&q=75',
+    sedanPrice: { oneWay: 140, roundTrip: 140 },
+    allowRoundTrip: true
+  },
+  {
+    id: 'luxor-over-day-tour',
+    slug: 'luxor-over-day-tour',
+    category: 'excursion',
+    title: 'Luxor Over-Day Tour',
+    pickup: 'Luxor Hotel / Nile Cruise',
+    dropoff: 'Luxor Hotel / Nile Cruise',
+    duration: 'Full Day (6 - 8 hrs)',
+    distance: 'Full sightseeing circuit across East & West Banks',
+    badge: 'Classic Sightseeing',
+    description: 'Comprehensive full-day private sightseeing tour inside Luxor with your dedicated vehicle and chauffeur waiting at every site.',
+    highlights: [
+      'Full-day private chauffeured car at your disposal',
+      'East & West Bank monuments on your schedule',
+      'Zero rush, no commercial tour group pressure',
+      'Cold bottled water and phone charging inside vehicle'
+    ],
+    imageUrl: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=75',
+    sedanPrice: { oneWay: 39, roundTrip: 39 },
+    allowRoundTrip: false
+  },
+  {
+    id: 'aswan-over-day-tour',
+    slug: 'aswan-over-day-tour',
+    category: 'excursion',
+    title: 'Aswan Over-Day Tour',
+    pickup: 'Aswan Hotel / Nile Cruise',
+    dropoff: 'Aswan Hotel / Nile Cruise',
+    duration: 'Full Day (6 - 7 hrs)',
+    distance: 'City & landmark tour',
+    badge: 'Nile Wonder',
+    description: 'Full-day private sightseeing tour inside Aswan: explore Philae Temple of Isis, the High Dam, Unfinished Obelisk, and scenic Nile corniche.',
+    highlights: [
+      'Private car and professional local driver all day',
+      'Visits to Philae Island dock, High Dam & Obelisk',
+      'Relaxed pace tailored to your preferences',
+      'Pay cash on drop-off in USD'
+    ],
+    imageUrl: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=800&q=75',
+    sedanPrice: { oneWay: 50, roundTrip: 50 },
+    allowRoundTrip: false
+  },
+  {
+    id: 'luxor-aswan-temple-route',
+    slug: 'luxor-aswan-temple-route',
+    category: 'excursion',
+    title: 'Luxor to Aswan Sightseeing Transfer (Temple Route)',
+    pickup: 'Luxor Hotel / Nile Cruise',
+    dropoff: 'Aswan Hotel / Nile Cruise',
+    duration: 'Full Day (~7 - 8 hrs)',
+    distance: '240 km overland with temple stops',
+    badge: 'Temple Route',
+    description: 'The premier sightseeing overland journey between Luxor and Aswan with dedicated stops to explore ancient wonders along the way.',
+    highlights: [
+      'Temple stops: Esna Temple, Edfu Temple & Kom Ombo Temple',
+      'Driver waits patiently while you explore the temples',
+      'Luggage safely guarded in vehicle during visits',
+      'Direct hotel or cruise drop-off in Aswan'
+    ],
+    landmarks: [
+      'Esna Temple',
+      'Edfu Temple (Horus)',
+      'Kom Ombo Temple (Sobek & Haroeris)'
+    ],
+    imageUrl: 'https://images.unsplash.com/photo-1539650116574-8efeb43e2750?auto=format&fit=crop&w=800&q=75',
+    sedanPrice: { oneWay: 79, roundTrip: 79 },
+    allowRoundTrip: false
+  },
+  {
+    id: 'luxor-hot-air-balloon',
+    slug: 'luxor-hot-air-balloon',
+    category: 'excursion',
+    title: 'Luxor Sunrise Hot Air Balloon Experience',
+    pickup: 'Any Luxor Hotel or Nile Cruise (Dawn)',
+    dropoff: 'Any Luxor Hotel or Nile Cruise',
+    duration: '3 hrs (Flight 45-60 min)',
+    distance: 'Sunrise flight over Luxor West Bank',
+    badge: 'Top Experience / Per Person',
+    description: 'Magical sunrise hot air balloon flight drifting peacefully over Luxor’s West Bank, Valley of the Kings, and the Nile.',
+    highlights: [
+      '$70 per person (Round-trip hotel transfer included)',
+      'Pre-flight tea, coffee & morning refreshments',
+      'Sunrise flight with panoramic views of ancient temples',
+      'Certified flight captain & flight certificate'
+    ],
+    imageUrl: 'https://images.unsplash.com/photo-1506197603052-3cc9c3a201bd?auto=format&fit=crop&w=800&q=75',
+    sedanPrice: { oneWay: 70 },
+    isPerPerson: true,
+    perPersonRate: 70,
+    allowRoundTrip: false
   }
 ]
 
-export interface Review {
-  id: string
-  name: string
-  country: string
-  flag: string
-  date: string
-  trip: string
-  rating: number
-  text: string
-  verified: boolean
-}
-
-export const REVIEWS: Review[] = [
-  {
-    id: '1',
-    name: 'Sophie & Liam Turner',
-    country: 'United Kingdom',
-    flag: '🇬🇧',
-    date: 'October 2026',
-    trip: 'Luxor to Aswan via Edfu & Kom Ombo',
-    rating: 5,
-    text: 'Mostafa was the highlight of our entire trip to Egypt! He arrived 10 minutes early at our hotel, his car was spotless with freezing cold AC, and he is the kindest gentleman. The temple stops at Edfu and Kom Ombo were unhurried. Best private driver in Luxor!',
-    verified: true
-  },
-  {
-    id: '2',
-    name: 'Mark Henderson & Family',
-    country: 'United States',
-    flag: '🇺🇸',
-    date: 'November 2026',
-    trip: 'West Bank & Valley of the Kings',
-    rating: 5,
-    text: 'We were traveling with two teenagers and needed someone dependable. Mostafa drove with extreme care, gave us cold bottles of water, and waited patiently while we visited Tutankhamun’s tomb. Zero haggling and no commission shops. 10/10.',
-    verified: true
-  },
-  {
-    id: '3',
-    name: 'Dr. Katharina Weber',
-    country: 'Germany',
-    flag: '🇩🇪',
-    date: 'September 2026',
-    trip: 'Luxor to Hurghada Beach Resort',
-    rating: 5,
-    text: 'As a solo female traveler, safety and reliability were my #1 priority. Mostafa is polite, respectful, and an expert driver on the desert highway. We paid in cash at our hotel in Hurghada as agreed. Highly recommended to all European tourists.',
-    verified: true
-  },
-  {
-    id: '4',
-    name: 'Alessandro & Chiara Rossi',
-    country: 'Italy',
-    flag: '🇮🇹',
-    date: 'November 2026',
-    trip: 'Dendera & Abydos Day Trip',
-    rating: 5,
-    text: 'Dendera was magical and Mostafa made the entire day so relaxing. Great music, phone chargers in the car, and genuine warmth. Do not hesitate to book him over tourist buses!',
-    verified: true
-  }
-]
-
+// Backwards compatibility alias
+export const POPULAR_TRIPS = STATIC_TRIPS

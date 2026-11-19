@@ -6,7 +6,6 @@ import { I18nProvider } from './context/I18nContext'
 
 const Home = lazy(() => import('./pages/Home'))
 const TripStatus = lazy(() => import('./pages/TripStatus'))
-const Login = lazy(() => import('./pages/driver/Login'))
 const Dashboard = lazy(() => import('./pages/driver/Dashboard'))
 const TouristAuth = lazy(() => import('./pages/auth/TouristAuth'))
 const UserDashboard = lazy(() => import('./pages/UserDashboard'))
@@ -26,11 +25,12 @@ export default function App() {
 
             {/* Protected Admin Console */}
             <Route path="/admin" element={<Dashboard />} />
-            <Route path="/admin/login" element={<Login />} />
+            <Route path="/admin/login" element={<Navigate to="/login" replace />} />
 
-            {/* Driver alias */}
+            {/* Aliases */}
             <Route path="/driver" element={<Navigate to="/admin" replace />} />
-            <Route path="/driver/login" element={<Navigate to="/admin/login" replace />} />
+            <Route path="/driver/login" element={<Navigate to="/login" replace />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
       </CurrencyProvider>

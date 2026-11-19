@@ -1,28 +1,54 @@
 import { describe, it, expect } from 'vitest'
-import { POPULAR_TRIPS } from '../data/trips'
+import { STATIC_TRIPS } from '../data/trips'
 
-describe('Popular Trips Data', () => {
-  it('contains verified popular destinations', () => {
-    expect(POPULAR_TRIPS.length).toBeGreaterThanOrEqual(5)
+describe('Submarina Trips Routes & Excursions Data', () => {
+  it('contains all static routes, airport transfers, and excursions', () => {
+    expect(STATIC_TRIPS.length).toBeGreaterThanOrEqual(10)
   })
 
-  it('all trips have required properties and positive prices', () => {
-    POPULAR_TRIPS.forEach((trip) => {
+  it('all trips have required properties and positive USD prices', () => {
+    STATIC_TRIPS.forEach((trip) => {
       expect(trip.id).toBeTruthy()
       expect(trip.title).toBeTruthy()
       expect(trip.pickup).toBeTruthy()
       expect(trip.dropoff).toBeTruthy()
-      expect(trip.est_price_egp).toBeGreaterThan(0)
+      expect(trip.sedanPrice.oneWay).toBeGreaterThan(0)
       expect(trip.imageUrl).toMatch(/^https?:\/\//)
       expect(Array.isArray(trip.highlights)).toBe(true)
       expect(trip.highlights.length).toBeGreaterThan(0)
     })
   })
 
-  it('includes key historical routes in Luxor', () => {
-    const slugs = POPULAR_TRIPS.map((t) => t.slug)
-    expect(slugs).toContain('valley-of-the-kings')
-    expect(slugs).toContain('aswan-edfu-kom-ombo')
-    expect(slugs).toContain('hurghada')
+  it('includes specified intercity routes with exact rates', () => {
+    const luxorAswan = STATIC_TRIPS.find((t) => t.id === 'luxor-aswan')
+    expect(luxorAswan).toBeDefined()
+    expect(luxorAswan?.sedanPrice.oneWay).toBe(53)
+    expect(luxorAswan?.sedanPrice.roundTrip).toBe(85)
+    expect(luxorAswan?.luxuryPrice?.oneWay).toBe(65)
+    expect(luxorAswan?.hiacePrice?.oneWay).toBe(65)
+
+    const luxorHurghada = STATIC_TRIPS.find((t) => t.id === 'luxor-hurghada')
+    expect(luxorHurghada?.allowRoundTrip).toBe(false)
+    expect(luxorHurghada?.sedanPrice.oneWay).toBe(53)
+
+    const luxorMarsaAlam = STATIC_TRIPS.find((t) => t.id === 'luxor-marsa-alam')
+    expect(luxorMarsaAlam?.sedanPrice.oneWay).toBe(100)
+    expect(luxorMarsaAlam?.hiacePrice).toBeUndefined() // HiAce disabled for this route
+
+    const aswanMarsaAlam = STATIC_TRIPS.find((t) => t.id === 'aswan-marsa-alam')
+    expect(aswanMarsaAlam?.sedanPrice.oneWay).toBe(135)
+    expect(aswanMarsaAlam?.hiacePrice).toBeUndefined() // HiAce disabled for this route
+
+    const luxorCairo = STATIC_TRIPS.find((t) => t.id === 'luxor-cairo')
+    expect(luxorCairo?.hiacePrice?.oneWay).toBe(177)
+  })
+
+  it('includes special over-day tours and hot air balloon experience', () => {
+    const hurghadaLuxorDay = STATIC_TRIPS.find((t) => t.id === 'hurghada-luxor-day-trip')
+    expect(hurghadaLuxorDay?.sedanPrice.oneWay).toBe(140)
+
+    const balloon = STATIC_TRIPS.find((t) => t.id === 'luxor-hot-air-balloon')
+    expect(balloon?.isPerPerson).toBe(true)
+    expect(balloon?.perPersonRate).toBe(70)
   })
 })

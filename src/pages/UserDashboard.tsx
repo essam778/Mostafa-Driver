@@ -2,6 +2,7 @@ import { useEffect, useState, FormEvent } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { supabase, Booking, resolveDriverPhone } from '../lib/supabase'
 import { useCurrency } from '../context/CurrencyContext'
+import { useI18n } from '../context/I18nContext'
 import ImageUpload from '../components/ImageUpload'
 import {
   Car,
@@ -26,6 +27,7 @@ import {
 
 export default function UserDashboard() {
   const nav = useNavigate()
+  const { isRtl } = useI18n()
   const { format } = useCurrency()
   const [user, setUser] = useState<any>(null)
   const [trips, setTrips] = useState<Booking[]>([])
@@ -204,7 +206,7 @@ export default function UserDashboard() {
               <Car className="mx-auto h-12 w-12 text-muted/40 mb-3" />
               <h3 className="text-xl font-bold text-ink">No bookings yet</h3>
               <p className="text-sm text-muted mt-1 max-w-md mx-auto">
-                Ready to explore the Valley of the Kings, Aswan, or the Red Sea? Request your first trip with Captain Mostafa now.
+                Ready to explore Luxor, Aswan, the Red Sea, or Cairo? Request your first trip with Submarina Trips now.
               </p>
               <a href="/#book" className="pill-nile mt-6 inline-block text-xs">
                 Browse Popular Trips
@@ -218,7 +220,7 @@ export default function UserDashboard() {
               const cashPrice = b.final_price_egp ?? b.est_price_egp
 
               const waMsg = encodeURIComponent(
-                `Hello Captain Mostafa! I am checking in about my trip (${b.pickup_location} → ${b.dropoff_location}) booked for ${new Date(b.pickup_at).toLocaleDateString()}.`
+                `Hello Submarina Trips! I am checking in about my trip (${b.pickup_location} → ${b.dropoff_location}) booked for ${new Date(b.pickup_at).toLocaleDateString()}.`
               )
               const waUrl = driverPhone ? `https://wa.me/${driverPhone}?text=${waMsg}` : null
 
@@ -247,7 +249,7 @@ export default function UserDashboard() {
                       </span>
 
                       <h2 className="mt-3 text-2xl font-black text-ink">
-                        {b.pickup_location} → {b.dropoff_location}
+                        {b.pickup_location} {isRtl ? '←' : '→'} {b.dropoff_location}
                       </h2>
                     </div>
 
@@ -295,10 +297,10 @@ export default function UserDashboard() {
                     </div>
                   </div>
 
-                  {/* Note from Mostafa */}
+                  {/* Note from Dispatch */}
                   {b.driver_note && (
                     <div className="mt-4 rounded-2xl bg-sand/60 p-4 border border-ink/10 text-xs text-ink">
-                      <span className="font-bold text-nile block mb-0.5">Note from Captain Mostafa:</span>
+                      <span className="font-bold text-nile block mb-0.5">Note from Submarina Trips:</span>
                       <p className="italic font-medium">"{b.driver_note}"</p>
                     </div>
                   )}
@@ -323,7 +325,7 @@ export default function UserDashboard() {
                         className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-600 transition-all ml-auto"
                       >
                         <MessageCircle className="h-4 w-4 fill-white" />
-                        <span>WhatsApp Captain Mostafa</span>
+                        <span>WhatsApp Submarina Trips</span>
                       </a>
                     )}
                   </div>
@@ -405,7 +407,7 @@ export default function UserDashboard() {
                   className="w-full rounded-2xl border border-ink/15 bg-white px-4 py-3 text-sm focus:border-nile focus:outline-none focus:ring-2 focus:ring-nile/20"
                 />
                 <p className="mt-1 text-[11px] text-muted">
-                  Used by Captain Mostafa to message you trip status updates.
+                  Used by Submarina Trips dispatch to message you trip status updates.
                 </p>
               </div>
 

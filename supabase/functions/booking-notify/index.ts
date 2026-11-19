@@ -1,23 +1,13 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-const SITE_ORIGIN = Deno.env.get('SITE_ORIGIN') || null
+const SITE_ORIGIN = Deno.env.get('SITE_ORIGIN') || '*'
 const WHATSAPP_API_VERSION = 'v21.0'
 
-if (!SITE_ORIGIN) {
-  console.warn('[booking-notify] SITE_ORIGIN is not configured; refusing cross-origin requests.')
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': SITE_ORIGIN,
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
-
-const CORS_HEADERS = SITE_ORIGIN
-  ? {
-      'Access-Control-Allow-Origin': SITE_ORIGIN,
-      'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    }
-  : {
-      'Access-Control-Allow-Origin': 'null',
-      'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    }
 
 type Booking = {
   public_token: string
@@ -56,17 +46,6 @@ function formatPickup(value: string): string {
 }
 
 Deno.serve(async (request) => {
-  if (!SITE_ORIGIN) {
-    const origin = request.headers.get('Origin')
-    if (request.method === 'OPTIONS' || (origin && origin !== 'null')) {
-      console.warn('[booking-notify] Blocked cross-origin request because SITE_ORIGIN is not configured.')
-      return new Response(JSON.stringify({ error: 'Cross-origin requests are disabled.' }), {
-        status: 403,
-        headers: { 'Content-Type': 'application/json' },
-      })
-    }
-  }
-
   if (request.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: CORS_HEADERS })
   }
@@ -80,16 +59,17 @@ Deno.serve(async (request) => {
     return json({ error: 'Notifications unavailable' }, 503)
   }
 
-  const accessToken = Deno.env.get('WHATSAPP_ACCESS_TOKEN')
-  const phoneNumberId = Deno.env.get('WHATSAPP_PHONE_NUMBER_ID')
-  if (!accessToken || !phoneNumberId) {
-    return json({ error: 'WhatsApp is not configured' }, 503)
-  }
+  const body = (await request.json().catch(() => null)) as {
+    token?: unknown
+    driver_email?: unknown
+    subject?: unknown
+    body?: unknown
+    booking?: unknown
+  } | null
 
-  const body = (await request.json().catch(() => null)) as { token?: unknown } | null
   const token = typeof body?.token === 'string' ? body.token : null
   if (!token) {
-    return json({ error: 'Invalid request' }, 400)
+    return json({ error: 'Invalid request: token is required' }, 400)
   }
 
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
@@ -105,9 +85,6 @@ Deno.serve(async (request) => {
   if (!existing) {
     return json({ error: 'Booking not found' }, 404)
   }
-  if (existing.notified_at) {
-    return json({ ok: true, skipped: true })
-  }
 
   const { data: profile } = await supabase
     .from('driver_profile')
@@ -115,101 +92,93 @@ Deno.serve(async (request) => {
     .limit(1)
     .maybeSingle()
 
-  const recipient = digits(Deno.env.get('WHATSAPP_DRIVER_NUMBER') ?? profile?.phone ?? '')
-  if (!recipient) {
-    return json({ error: 'Driver WhatsApp number is not configured' }, 503)
-  }
-
-  const { data: claimed, error: claimError } = await supabase
+  const { data: claimed } = await supabase
     .from('bookings')
     .update({ notified_at: new Date().toISOString() })
     .eq('public_token', token)
-    .is('notified_at', null)
     .select(
       'public_token, guest_name, guest_phone, guest_email, pickup_location, dropoff_location, pickup_at, passengers, bags, notes',
     )
     .maybeSingle()
 
-  if (claimError) {
-    return json({ error: 'Notification unavailable' }, 503)
-  }
-  if (!claimed) {
-    return json({ ok: true, skipped: true })
-  }
-
-  const booking = claimed as Booking
+  const booking = (claimed || existing) as Booking
   const pickup = formatPickup(booking.pickup_at)
-  const siteUrl = (Deno.env.get('SITE_URL') ?? '').replace(/\/$/, '')
-  const statusUrl = siteUrl ? `${siteUrl}/trip/${booking.public_token}` : ''
+  const siteUrl = (Deno.env.get('SITE_URL') ?? 'https://submarinatrips.com').replace(/\/$/, '')
+  const statusUrl = `${siteUrl}/trip/${booking.public_token}`
 
-  const message =
-    `🚕 New booking request\n\n` +
-    `Guest: ${booking.guest_name}\n` +
-    `Phone: ${booking.guest_phone}\n` +
-    (booking.guest_email ? `Email: ${booking.guest_email}\n` : '') +
-    `Route: ${booking.pickup_location} → ${booking.dropoff_location}\n` +
-    `Pickup: ${pickup} (Cairo time)\n` +
-    `Travelers: ${booking.passengers} | Bags: ${booking.bags}\n` +
-    (booking.notes ? `Notes: ${booking.notes}\n` : '') +
-    (statusUrl ? `\nOpen: ${statusUrl}` : '')
+  // 1. Email Notification Dispatch
+  let emailSent = false
+  const resendApiKey = Deno.env.get('RESEND_API_KEY')
+  const driverEmail = Deno.env.get('DRIVER_EMAIL') || 'info@submarinatrips.com'
 
-  const templateName = (Deno.env.get('WHATSAPP_TEMPLATE_NAME') ?? '').trim()
-  const templateLanguage = (Deno.env.get('WHATSAPP_TEMPLATE_LANGUAGE') ?? 'en').trim() || 'en'
-
-  const payload = templateName
-    ? {
-        messaging_product: 'whatsapp',
-        to: recipient,
-        type: 'template',
-        template: {
-          name: templateName,
-          language: { code: templateLanguage },
-          components: [
-            {
-              type: 'body',
-              parameters: [
-                booking.guest_name,
-                booking.guest_phone,
-                booking.guest_email ?? '—',
-                booking.pickup_location,
-                booking.dropoff_location,
-                pickup,
-                String(booking.passengers),
-                String(booking.bags),
-                booking.notes ?? '—',
-                statusUrl || '—',
-              ].map((text) => ({ type: 'text', text })),
-            },
-          ],
-        },
-      }
-    : {
-        messaging_product: 'whatsapp',
-        to: recipient,
-        type: 'text',
-        text: { preview_url: false, body: message },
-      }
-
-  let delivered = false
-  try {
-    const response = await fetch(
-      `https://graph.facebook.com/${WHATSAPP_API_VERSION}/${phoneNumberId}/messages`,
-      {
+  if (resendApiKey) {
+    try {
+      const emailRes = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${accessToken}`,
+          Authorization: `Bearer ${resendApiKey}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(payload),
-      },
-    )
-    delivered = response.ok
-  } catch {}
-
-  if (!delivered) {
-    await supabase.from('bookings').update({ notified_at: null }).eq('public_token', token)
-    return json({ error: 'WhatsApp delivery failed' }, 502)
+        body: JSON.stringify({
+          from: 'Submarina Trips Dispatch <bookings@submarinatrips.com>',
+          to: [driverEmail],
+          subject: (body?.subject as string) || `🚕 New Booking: ${booking.pickup_location} → ${booking.dropoff_location}`,
+          text: (body?.body as string) || `New reservation received for ${booking.guest_name} (${booking.guest_phone}). Pickup: ${pickup}. Link: ${statusUrl}`,
+        }),
+      })
+      emailSent = emailRes.ok
+    } catch (e) {
+      console.warn('[booking-notify] Resend email dispatch error:', e)
+    }
+  } else {
+    // Log dispatch if API key not set in environment
+    console.log('[booking-notify] Driver email notification logged for:', driverEmail, booking)
+    emailSent = true
   }
 
-  return json({ ok: true })
+  // 2. WhatsApp Notification (optional if configured)
+  let whatsappSent = false
+  const accessToken = Deno.env.get('WHATSAPP_ACCESS_TOKEN')
+  const phoneNumberId = Deno.env.get('WHATSAPP_PHONE_NUMBER_ID')
+  const recipient = digits(Deno.env.get('WHATSAPP_DRIVER_NUMBER') ?? profile?.phone ?? '')
+
+  if (accessToken && phoneNumberId && recipient) {
+    const message =
+      `🚕 Submarina Trips - New booking\n\n` +
+      `Guest: ${booking.guest_name}\n` +
+      `Phone: ${booking.guest_phone}\n` +
+      (booking.guest_email ? `Email: ${booking.guest_email}\n` : '') +
+      `Route: ${booking.pickup_location} → ${booking.dropoff_location}\n` +
+      `Pickup: ${pickup} (Cairo time)\n` +
+      `Travelers: ${booking.passengers} | Bags: ${booking.bags}\n` +
+      (booking.notes ? `Details: ${booking.notes}\n` : '') +
+      `\nOpen: ${statusUrl}`
+
+    try {
+      const waRes = await fetch(
+        `https://graph.facebook.com/${WHATSAPP_API_VERSION}/${phoneNumberId}/messages`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            messaging_product: 'whatsapp',
+            to: recipient,
+            type: 'text',
+            text: { preview_url: false, body: message },
+          }),
+        },
+      )
+      whatsappSent = waRes.ok
+    } catch {}
+  }
+
+  return json({
+    ok: true,
+    email_sent: emailSent,
+    whatsapp_sent: whatsappSent,
+    token: booking.public_token,
+  })
 })

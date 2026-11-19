@@ -93,11 +93,7 @@ export default function ReviewsSection() {
     setText('')
     setRating(5)
     setSubmitError('')
-    setSubmittedMsg(
-      lang === 'ar'
-        ? 'شكراً لك! أُرسل تقييمك للمراجعة قبل نشره.'
-        : 'Thank you! Your review was submitted for approval before publication.',
-    )
+    setSubmittedMsg(t('reviews.success'))
     setTimeout(() => setSubmittedMsg(''), 5000)
   }
 
@@ -163,15 +159,13 @@ export default function ReviewsSection() {
                   {avgRating} <span className="text-base text-muted font-bold">/ 5.0</span>
                 </p>
                 <p className="text-xs font-semibold text-muted">
-                  {lang === 'ar'
-                    ? `بناءً على ${totalCount} تقييم منشور`
-                    : `Based on ${totalCount} published ${totalCount === 1 ? 'review' : 'reviews'}`}
+                  {t('reviews.basedOn').replace('{n}', String(totalCount))}
                 </p>
               </div>
             ) : (
               <div className="text-left md:text-right rtl:text-right">
-                <p className="text-sm font-bold text-ink">{lang === 'ar' ? 'كن أول من يشارك تقييمه!' : 'Be the first to review!'}</p>
-                <p className="text-xs text-muted mt-0.5">{lang === 'ar' ? 'شارك تجربتك مع الكابتن مصطفى' : 'Share your experience with Mostafa'}</p>
+                <p className="text-sm font-bold text-ink">{t('reviews.firstReview')}</p>
+                <p className="text-xs text-muted mt-0.5">{t('reviews.shareExperience')}</p>
               </div>
             )}
           </div>
@@ -181,7 +175,7 @@ export default function ReviewsSection() {
         <div className="mt-12">
           {loading ? (
             <div className="py-12 text-center text-sm text-muted">
-              {lang === 'ar' ? 'جاري تحميل تقييمات المسافرين…' : 'Loading traveler reviews…'}
+              {t('reviews.loading')}
             </div>
           ) : reviews.length === 0 ? (
             <div className="rounded-3xl bg-sand/30 p-12 text-center border border-ink/10">

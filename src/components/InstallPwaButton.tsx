@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Download, Smartphone } from 'lucide-react'
+import { useI18n } from '../context/I18nContext'
 
 export default function InstallPwaButton({ className = '' }: { className?: string }) {
+  const { t } = useI18n()
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
   const [isInstallable, setIsInstallable] = useState(false)
   const [isInstalled, setIsInstalled] = useState(false)
@@ -51,10 +53,10 @@ export default function InstallPwaButton({ className = '' }: { className?: strin
       type="button"
       onClick={handleInstallClick}
       className={`inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-black text-emerald-800 hover:bg-emerald-500 hover:text-white transition-all shadow-sm ${className}`}
-      title="Install Ride Luxor as an App on your phone"
+      title="Submarina Trips"
     >
       <Smartphone className="h-3.5 w-3.5" />
-      <span>Install App</span>
+      <span>{t('footer.installApp')}</span>
     </button>
   )
 }

@@ -1,172 +1,127 @@
 import { Link } from 'react-router-dom'
-import {
-  Car,
-  MessageCircle,
-  Phone,
-  MapPin,
-  Lock,
-  ArrowUp,
-} from 'lucide-react'
+import { Compass, ShieldCheck, Mail, Phone, ExternalLink } from 'lucide-react'
 import { useI18n } from '../context/I18nContext'
 import InstallPwaButton from './InstallPwaButton'
 
-export default function Footer({ phone = '201000000000' }: { phone?: string }) {
+export default function Footer({ phone }: { phone?: string | null }) {
   const { t, isRtl } = useI18n()
-  const cleanPhone = phone.replace(/\D/g, '')
-
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
+  const displayPhone = phone || '+20 109 845 9135'
+  const cleanPhone = (phone || '201098459135').replace(/\D/g, '')
 
   return (
-    <footer className="bg-gradient-to-b from-[#0b2a33] to-[#06171b] text-sand pt-10 sm:pt-16 pb-8 sm:pb-12 border-t border-white/10">
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
-        {/* Main Footer Links */}
-        <div className="grid gap-8 sm:gap-12 pb-8 sm:pb-12 lg:grid-cols-12">
+    <footer className="bg-ink text-sand/80 py-8 sm:pt-16 sm:pb-12 px-4 sm:px-6 border-t border-white/10">
+      <div className="mx-auto max-w-[1280px]">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-10 pb-8 sm:pb-12 border-b border-white/10">
+          
           {/* Brand & Mission */}
-          <div className="lg:col-span-5 space-y-4">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl overflow-hidden shadow-md">
-                <img src="/favicon.svg" alt="Ride Luxor Logo" className="h-full w-full object-cover" />
+          <div className="col-span-2 lg:col-span-1 space-y-3">
+            <Link to="/" className="inline-flex items-center gap-2">
+              <div className="flex h-8 sm:h-9 w-8 sm:w-9 items-center justify-center rounded-xl bg-nile text-white shadow-md">
+                <Compass className="h-4 sm:h-5 w-4 sm:w-5 text-amber-300" />
               </div>
-              <span className="text-2xl font-black text-white tracking-tight">Ride Luxor</span>
-            </div>
-
-            <p className="text-sm text-sand/80 max-w-sm leading-relaxed">
-              {t('footer.mission')}
+              <div>
+                <span className="text-lg sm:text-xl font-black text-white tracking-tight block leading-none">
+                  Submarina Trips
+                </span>
+                <span className="text-[10px] text-sand/60 font-medium">submarinatrips.com</span>
+              </div>
+            </Link>
+            <p className="text-xs text-sand/70 leading-relaxed max-w-sm">
+              {t('footer.aboutDesc')}
             </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <a
-                href={`https://wa.me/${cleanPhone}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-xs font-bold text-white hover:bg-emerald-600 transition-all shadow-md"
-              >
-                <MessageCircle className="h-4 w-4 fill-white" />
-                <span>{t('footer.chat')}</span>
-              </a>
-
-              <a
-                href={`tel:${cleanPhone}`}
-                className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-xs font-bold text-white hover:bg-white/20 transition-all border border-white/15"
-              >
-                <Phone className="h-3.5 w-3.5" />
-                <span>{t('footer.call')}</span>
-              </a>
-
-              <InstallPwaButton className="bg-white/10 text-white border-white/20 hover:bg-white hover:text-ink" />
+            <div className="flex items-center gap-2 pt-0.5 text-xs text-sand/90">
+              <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
+              <span>{t('footer.license')}</span>
             </div>
           </div>
 
-          {/* Popular Routes */}
-          <div className="hidden md:block lg:col-span-4 space-y-3">
-            <h5 className="text-xs font-black uppercase tracking-wider text-white">{t('footer.excursions')}</h5>
-            <ul className="space-y-2 text-xs text-sand/80">
+          {/* Quick Links */}
+          <div className="col-span-1">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-3">
+              {t('footer.exploreTitle')}
+            </h3>
+            <ul className="space-y-2 text-xs">
               <li>
-                <a href="#trips" className="hover:text-white transition-colors">
-                  {isRtl ? 'وادي الملوك ومعبد حتشبسوت' : 'Valley of the Kings & Hatshepsut Full Day'}
+                <a href="/#trips" className="hover:text-white transition-colors">
+                  {t('nav.trips')}
                 </a>
               </li>
               <li>
-                <a href="#trips" className="hover:text-white transition-colors">
-                  {isRtl ? 'معابد الكرنك والأقصر (البر الشرقي)' : 'Karnak & Luxor East Bank Temples'}
+                <a href="/#fleet" className="hover:text-white transition-colors">
+                  {t('nav.fleet')}
                 </a>
               </li>
               <li>
-                <a href="#trips" className="hover:text-white transition-colors">
-                  {isRtl ? 'الأقصر إلى أسوان عبر معبدي إدفو وكوم أمبو' : 'Luxor to Aswan via Edfu & Kom Ombo Temples'}
+                <a href="/#reviews" className="hover:text-white transition-colors">
+                  {t('nav.reviews')}
                 </a>
               </li>
               <li>
-                <a href="#trips" className="hover:text-white transition-colors">
-                  {isRtl ? 'الأقصر إلى منتجعات الغردقة والجونة' : 'Luxor to Hurghada & El Gouna Red Sea Resorts'}
-                </a>
-              </li>
-              <li>
-                <a href="#trips" className="hover:text-white transition-colors">
-                  {isRtl ? 'الأقصر إلى القاهرة وأهرامات الجيزة' : 'Luxor to Cairo / Giza Pyramids Express'}
-                </a>
-              </li>
-              <li>
-                <a href="#trips" className="hover:text-white transition-colors">
-                  {isRtl ? 'رحلة دندرة (حتحور) وأبيدوس' : 'Dendera (Hathor) & Abydos Day Trip'}
-                </a>
-              </li>
-              <li>
-                <a href="#trips" className="hover:text-white transition-colors">
-                  {isRtl ? 'توصيل واستقبال مطار الأقصر الدولي' : 'Luxor Airport (LXR) Door-to-Door Transfers'}
+                <a href="/#book" className="hover:text-white transition-colors">
+                  {t('nav.bookNow')}
                 </a>
               </li>
             </ul>
           </div>
 
-          {/* Quick Navigation & Traveler portal */}
-          <div className="hidden md:block lg:col-span-3 space-y-3">
-            <h5 className="text-xs font-black uppercase tracking-wider text-white">{t('footer.navigation')}</h5>
-            <ul className="space-y-2 text-xs text-sand/80">
-              <li>
-                <a href="#book" className="hover:text-white transition-colors">
-                  {isRtl ? 'طلب مشوار خاص' : 'Request a Private Ride'}
+          {/* Direct Contact & Support */}
+          <div className="col-span-1">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-3">
+              {t('footer.supportTitle')}
+            </h3>
+            <ul className="space-y-2 text-xs">
+              <li className="flex items-center gap-1.5">
+                <Phone className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                <a
+                  href={`https://wa.me/${cleanPhone}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors truncate"
+                >
+                  WhatsApp
                 </a>
               </li>
-              <li>
-                <a href="#about" className="hover:text-white transition-colors">
-                  {isRtl ? 'عن الكابتن مصطفى' : 'Meet Captain Mostafa'}
+              <li className="flex items-center gap-1.5">
+                <Mail className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                <a href="mailto:info@submarinatrips.com" className="hover:text-white transition-colors truncate">
+                  Email
                 </a>
               </li>
-              <li>
-                <a href="#reviews" className="hover:text-white transition-colors">
-                  {isRtl ? 'تقييمات المسافرين' : 'Traveler Reviews'}
-                </a>
-              </li>
-              <li>
-                <Link to="/my-trips" className="hover:text-white transition-colors">
-                  {isRtl ? 'لوحة حجوزاتي' : 'My Bookings Hub'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/auth" className="hover:text-white transition-colors">
-                  {isRtl ? 'تسجيل الدخول / حساب جديد' : 'Sign In / Register'}
-                </Link>
+              <li className="text-[10px] sm:text-[11px] text-sand/60">
+                {t('footer.operating247')}
               </li>
             </ul>
+          </div>
 
-            <div className="pt-3">
-              <div className="flex items-center gap-1.5 text-xs text-sand/80">
-                <MapPin className="h-3.5 w-3.5 text-nile" />
-                <span>{t('footer.base')}</span>
-              </div>
+          {/* Account & App */}
+          <div className="col-span-2 lg:col-span-1">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-3">
+              {t('footer.portalTitle')}
+            </h3>
+            <div className="flex flex-wrap sm:flex-col items-center sm:items-start gap-2.5">
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition-all border border-white/10"
+              >
+                <span>{t('footer.portalLogin')}</span>
+                <ExternalLink className="h-3 w-3" />
+              </Link>
+              <InstallPwaButton />
             </div>
           </div>
+
         </div>
 
-        {/* Bottom Bar */}
-        <div className="pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-sand/70">
-          <p>© {new Date().getFullYear()} {t('footer.rights')}</p>
-
-          <div className="flex flex-wrap items-center justify-center gap-6">
-            <button
-              onClick={scrollToTop}
-              className="inline-flex items-center gap-1.5 text-sand/70 hover:text-white transition-colors"
-            >
-              <span>{t('footer.backToTop')}</span>
-              <ArrowUp className="h-3.5 w-3.5" />
-            </button>
-
-            {/* Subtle, discreet link for Captain Admin */}
-            <Link
-              to="/admin"
-              className="inline-flex items-center gap-1 text-[11px] text-sand/70 hover:text-sand/90 transition-colors"
-              title="Admin & Fleet Portal"
-            >
-              <Lock className="h-3 w-3" />
-              <span>{t('footer.adminAccess')}</span>
-            </Link>
+        {/* Bottom Rights */}
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-sand/60">
+          <p className="text-[11px]">{t('footer.rights')}</p>
+          <div className="flex items-center gap-3 text-[11px]">
+            <span>submarinatrips.com</span>
+            <span>·</span>
+            <span>{t('footer.cashRates')}</span>
           </div>
         </div>
       </div>
     </footer>
   )
 }
-

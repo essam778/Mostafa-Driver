@@ -1,270 +1,347 @@
-import { useEffect, useState } from 'react'
-import { Clock, MapPin, ArrowRight, Check } from 'lucide-react'
-import { POPULAR_TRIPS, TripCard } from '../data/trips'
-import { useCurrency } from '../context/CurrencyContext'
+import { useState } from 'react'
+import {
+  Clock,
+  MapPin,
+  ArrowRight,
+  Check,
+  ShieldCheck,
+  Car,
+  Users,
+  Compass,
+  Sparkles,
+  Plane,
+  Plus,
+  Minus,
+  Globe,
+} from 'lucide-react'
+import { STATIC_TRIPS, TripCard, TripCategory } from '../data/trips'
+import { getLocalizedTrip } from '../data/tripTranslations'
 import { useI18n } from '../context/I18nContext'
-import CurrencySwitcher from './CurrencySwitcher'
-import { Destination } from '../lib/supabase'
 
 interface TripsSectionProps {
-  onSelectTrip: (trip: TripCard) => void
-  customDestinations?: Destination[]
+  onSelectTrip: (trip: TripCard, vehicle?: 'sedan' | 'luxury' | 'hiace', tripType?: 'one-way' | 'round-trip') => void
 }
 
-const BADGES_AR: Record<string, string> = {
-  'Must-See': 'الأكثر طلباً',
-  'Classic': 'كلاسيكي',
-  'Top Rated': 'الأعلى تقييماً',
-  'Intercity': 'بين المدن',
-  'Quick & Easy': 'سريع ومباشر',
-  'Off the Beaten Path': 'وجهة مميزة',
-  'Popular': 'شائع',
-}
+export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
+  const { t, lang, isRtl } = useI18n()
+  const [activeTab, setActiveTab] = useState<'all' | TripCategory>('all')
+  const [balloonGuests, setBalloonGuests] = useState(2)
 
-const TRIPS_AR: Record<string, { title: string; pickup: string; dropoff: string; duration: string; distance: string; description: string; highlights: string[] }> = {
-  'valley-of-the-kings': {
-    title: 'البر الغربي: وادي الملوك وحتشبسوت',
-    pickup: 'الأقصر (فندق / كروز النيل)',
-    dropoff: 'معالم البر الغربي',
-    duration: 'يوم كامل (٥-٦ ساعات)',
-    distance: 'تنقل محلي مريح',
-    description: 'استكشف مقابر الفراعنة ومعبد الملكة حتشبسوت وتمثالي ممنون براحتك التامة دون استعجال.',
-    highlights: ['وادي الملوك', 'معبد حتشبسوت', 'تمثالا ممنون', 'انتظار وعودة شاملة'],
-  },
-  'aswan-edfu-kom-ombo': {
-    title: 'من الأقصر إلى أسوان (إدفو وكوم أمبو)',
-    pickup: 'الأقصر (فندق / كروز)',
-    dropoff: 'أسوان (فندق / المطار)',
-    duration: 'يوم كامل (~٧-٨ ساعات)',
-    distance: 'طريق سياحي ٢٤٠ كم',
-    description: 'أجمل رحلة برية تربط بين مدينتي الصعيد الساحرتين، مع وقت كافٍ لزيارة معبدي حورس وسوبك.',
-    highlights: ['معبد إدفو', 'معبد كوم أمبو', 'أمتعتك بأمان داخل السيارة', 'توصيل لباب الفندق بأسوان'],
-  },
-  'hurghada': {
-    title: 'من الأقصر إلى الغردقة والجونة',
-    pickup: 'الأقصر المدينة / المطار',
-    dropoff: 'منتجعات الغردقة أو الجونة',
-    duration: '٤.٥ - ٥ ساعات',
-    distance: 'طريق صحراوي سريع ٣١٠ كم',
-    description: 'طريق صحراوي آمن ومريح ومكيف مباشرة من معابد الأقصر إلى شواطئ البحر الأحمر.',
-    highlights: ['توصيل مباشر لباب المنتجع', 'طريق صحراوي آمن ومعتمد', 'توقفات للراحة والقهوة', 'راحة وتكييف ممتاز'],
-  },
-  'karnak-luxor-temple': {
-    title: 'البر الشرقي: معبدي الكرنك والأقصر',
-    pickup: 'الأقصر (فندق / كروز)',
-    dropoff: 'معابد البر الشرقي',
-    duration: 'نصف يوم (٣-٤ ساعات)',
-    distance: 'جولة داخل المدينة',
-    description: 'شاهد بهو الأعمدة الأسطوري بالكرنك وطريق الكباش، مع جولة ساحرة وقت الغروب في معبد الأقصر.',
-    highlights: ['بهو أعمدة معبد الكرنك', 'معبد الأقصر ليلاً', 'انتظار على كورنيش النيل', 'مواعيد تحرك مرنة'],
-  },
-  'cairo-long-distance': {
-    title: 'من الأقصر إلى القاهرة وأهرامات الجيزة',
-    pickup: 'الأقصر',
-    dropoff: 'القاهرة / الجيزة (فندق / المطار)',
-    duration: 'يوم كامل (~٨-٩ ساعات)',
-    distance: 'طريق سريع ٦٥٠ كم',
-    description: 'رحلة خاصة مباشرة من جنوب مصر إلى العاصمة وأهرامات الجيزة مع سائق متمرس على السفر الطويل.',
-    highlights: ['سفر مريح وسريع', 'توصيل مباشر للفندق أو المطار', 'توقفات استراحة حسب رغبتك', 'سيارة حديثة ومريحة'],
-  },
-  'dendera-abydos': {
-    title: 'رحلة معبدي دندرة (حتحور) وأبيدوس',
-    pickup: 'الأقصر',
-    dropoff: 'دندرة وأبيدوس',
-    duration: 'يوم كامل (٦-٧ ساعات)',
-    distance: '١٤٠ كم شمال الأقصر',
-    description: 'اثنان من أروع المعابد المصرية بعيداً عن الزحام، مع سقف دندرة الفلكي الأزرق الساحر وسراديب حتحور.',
-    highlights: ['سقف دندرة الفلكي الأزرق', 'سراديب معبد حتحور', 'أبيدوس ومعبد سيتي الأول', 'رحلة هادئة ومميزة'],
-  },
-  'airport-transfer': {
-    title: 'توصيل واستقبال مطار الأقصر الدولي',
-    pickup: 'مطار الأقصر / أي فندق',
-    dropoff: 'أي فندق / كروز نيل',
-    duration: 'مرن وسريع',
-    distance: 'من الباب للباب',
-    description: 'استقبال خاص ومريح من صالة الوصول مع لافتة باسمك، ومتابعة مجانية لأي تأخير في رحلات الطيران.',
-    highlights: ['لافتة باسمك بصالة الوصول', 'متابعة مواعيد الطيران مجاناً', 'مساعدة كاملة في الحقائب', 'توصيل مباشر للفندق أو الكروز'],
-  },
-}
+  // Localize all trips into the current user language
+  const localizedTrips = STATIC_TRIPS.map((tr) => getLocalizedTrip(tr, lang))
 
-export default function TripsSection({ onSelectTrip, customDestinations }: TripsSectionProps) {
-  const { format } = useCurrency()
-  const { t, isRtl } = useI18n()
-  const [tripsList, setTripsList] = useState<TripCard[]>(POPULAR_TRIPS)
+  const filteredTrips =
+    activeTab === 'all'
+      ? localizedTrips
+      : localizedTrips.filter((item) => item.category === activeTab)
 
-  useEffect(() => {
-    if (customDestinations && customDestinations.length > 0) {
-      const mapped: TripCard[] = customDestinations.map((d, index) => {
-        const fallback = POPULAR_TRIPS.find((p) => p.slug === d.slug) || POPULAR_TRIPS[index % POPULAR_TRIPS.length]
-        return {
-          id: d.id,
-          slug: d.slug,
-          title: d.name,
-          pickup: d.pickup_default || fallback?.pickup || 'Luxor',
-          dropoff: d.dropoff_default || fallback?.dropoff || d.name,
-          duration: d.duration || fallback?.duration || 'Full Day',
-          distance: d.distance || fallback?.distance || 'Scenic Highway',
-          est_price_egp: d.est_price_egp ?? fallback?.est_price_egp ?? 1000,
-          badge: d.badge || fallback?.badge || 'Popular',
-          description: d.description || fallback?.description || 'Private journey with Captain Mostafa.',
-          highlights: d.highlights && d.highlights.length > 0 ? d.highlights : fallback?.highlights || ['Air conditioned comfort', 'Flexible stops', 'Cold bottled water'],
-          imageUrl: d.image_url || fallback?.imageUrl || 'https://images.unsplash.com/photo-1568322445389-f64ac2515020?auto=format&fit=crop&w=640&q=65',
-        }
-      })
-      setTripsList(mapped)
-    } else {
-      setTripsList(POPULAR_TRIPS)
-    }
-  }, [customDestinations])
+  const intercityCount = localizedTrips.filter((t) => t.category === 'intercity').length
+  const airportCount = localizedTrips.filter((t) => t.category === 'airport').length
+  const excursionCount = localizedTrips.filter((t) => t.category === 'excursion').length
 
-  const handleBookClick = (trip: TripCard) => {
-    onSelectTrip(trip)
+  const handleBook = (
+    trip: TripCard,
+    vehicle: 'sedan' | 'luxury' | 'hiace' = 'sedan',
+    tripType: 'one-way' | 'round-trip' = 'one-way'
+  ) => {
+    onSelectTrip(trip, vehicle, tripType)
     const el = document.getElementById('book')
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' })
     }
   }
 
-  // Reusable card renderer
-  const renderCard = (trip: TripCard, isMobile: boolean = false) => {
-    const arTrip = isRtl ? (TRIPS_AR[trip.slug] || TRIPS_AR[trip.id]) : null
-    const title = arTrip?.title || trip.title
-    const pickup = arTrip?.pickup || trip.pickup
-    const dropoff = arTrip?.dropoff || trip.dropoff
-    const duration = arTrip?.duration || trip.duration
-    const distance = arTrip?.distance || trip.distance
-    const description = arTrip?.description || trip.description
-    const highlights = arTrip?.highlights || trip.highlights
-    const badge = trip.badge ? (isRtl ? (BADGES_AR[trip.badge] || trip.badge) : trip.badge) : null
-
-    return (
-      <article
-        key={trip.id}
-        className={`group flex flex-col overflow-hidden rounded-3xl bg-sand/40 border border-ink/10 shadow-sm transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-2xl hover:border-nile/40 ${
-          isMobile ? 'w-[82vw] max-w-[310px] shrink-0 snap-center' : 'hover:-translate-y-1.5'
-        }`}
-      >
-        {/* Image banner with badges */}
-        <div className={`relative ${isMobile ? 'h-40' : 'h-52'} w-full overflow-hidden bg-ink/20`}>
-          <img
-            src={trip.imageUrl}
-            alt={title}
-            className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
-            loading="lazy"
-            decoding="async"
-            width="800"
-            height="400"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-transparent to-transparent" />
-
-          {badge && (
-            <span className="absolute top-3 left-3 rtl:left-auto rtl:right-3 rounded-full bg-nile px-2.5 py-0.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-white shadow-md">
-              {badge}
-            </span>
-          )}
-
-          <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white text-[11px] font-medium">
-            <span className="flex items-center gap-1 bg-ink/60 backdrop-blur-md px-2 py-0.5 rounded-full">
-              <Clock className="h-3 w-3 text-sand" /> {duration}
-            </span>
-            <span className="bg-ink/60 backdrop-blur-md px-2 py-0.5 rounded-full">
-              {distance}
-            </span>
-          </div>
-        </div>
-
-        {/* Card Body */}
-        <div className="flex flex-1 flex-col p-5">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-nile">
-            <MapPin className="h-3 w-3 shrink-0" />
-            <span className="truncate">{pickup} → {dropoff}</span>
-          </div>
-
-          <h3 className="mt-1.5 text-lg sm:text-xl font-bold leading-snug text-ink group-hover:text-nile transition-colors duration-300">
-            {title}
-          </h3>
-
-          <p className="mt-1.5 text-xs text-muted line-clamp-2">
-            {description}
-          </p>
-
-          {/* Highlights List */}
-          <ul className="mt-3 space-y-1 border-t border-ink/10 pt-3 text-[11px] text-ink/80">
-            {highlights.slice(0, 2).map((h, i) => (
-              <li key={i} className="flex items-center gap-1.5">
-                <Check className="h-3 w-3 text-emerald-600 shrink-0" />
-                <span className="truncate">{h}</span>
-              </li>
-            ))}
-          </ul>
-
-          {/* Price & Action */}
-          <div className="mt-auto flex flex-nowrap items-end justify-between gap-3 pt-3 border-t border-ink/10">
-            <div className="min-w-0">
-              <span className="block text-[10px] font-semibold uppercase text-muted">{t('trips.estimated')}</span>
-              <span className="block whitespace-nowrap text-lg font-black text-ink">
-                {format(trip.est_price_egp)}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => handleBookClick(trip)}
-              className="mb-0.5 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-nile px-4 py-2 text-xs font-bold text-white transition-all duration-300 hover:bg-ink shadow-sm"
-            >
-              <span>{t('trips.bookBtn')}</span>
-              <ArrowRight className="h-3 w-3 rtl:rotate-180" />
-            </button>
-          </div>
-        </div>
-      </article>
-    )
-  }
+  const tabOptions: Array<{
+    id: 'all' | TripCategory
+    label: string
+    count: number
+    icon: typeof Globe
+  }> = [
+    {
+      id: 'all',
+      label: t('trips.tabAll'),
+      count: localizedTrips.length,
+      icon: Globe,
+    },
+    {
+      id: 'intercity',
+      label: t('trips.tabIntercity'),
+      count: intercityCount,
+      icon: Car,
+    },
+    {
+      id: 'airport',
+      label: t('trips.tabAirports'),
+      count: airportCount,
+      icon: Plane,
+    },
+    {
+      id: 'excursion',
+      label: t('trips.tabExcursions'),
+      count: excursionCount,
+      icon: Sparkles,
+    },
+  ]
 
   return (
     <section id="trips" className="py-12 sm:py-24 px-4 sm:px-6 bg-paper">
       <div className="mx-auto max-w-[1280px]">
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 pb-6 sm:pb-10 border-b border-ink/10">
-          <div>
+        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 pb-6 sm:pb-8 border-b border-ink/10">
+          <div className="max-w-2xl">
             <p className="label text-nile">{t('trips.label')}</p>
             <h2 className="mt-1.5 text-2xl sm:text-4xl lg:text-5xl font-black leading-tight text-ink">
               {t('trips.heading')}
             </h2>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-muted uppercase tracking-wider">{t('trips.currency')}</span>
-            <CurrencySwitcher compact />
+          {/* Redesigned Modern Executive Category Tabs Bar */}
+          <div className="w-full lg:w-auto overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 py-1">
+            <div className="inline-flex min-w-max items-center gap-1.5 p-1.5 rounded-2xl bg-sand/70 backdrop-blur-sm border border-ink/10 shadow-inner">
+              {tabOptions.map((tab) => {
+                const IconComponent = tab.icon
+                const isActive = activeTab === tab.id
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all duration-200 shrink-0 select-none ${
+                      isActive
+                        ? 'bg-nile text-white shadow-md ring-2 ring-nile/20 scale-[1.02]'
+                        : 'text-ink/80 hover:text-ink hover:bg-white/80'
+                    }`}
+                  >
+                    <IconComponent className={`h-4 w-4 shrink-0 ${isActive ? 'text-amber-300' : 'text-nile'}`} />
+                    <span>{tab.label}</span>
+                    <span
+                      className={`text-[11px] font-black px-2 py-0.5 rounded-full transition-colors ${
+                        isActive
+                          ? 'bg-white/20 text-white'
+                          : 'bg-black/5 text-muted'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
         </div>
 
-        {/* MOBILE VIEW: Horizontal Swipeable Snap Carousel (Cuts vertical scroll completely!) */}
-        <div className="mt-6 md:hidden">
-          <div className="flex items-center justify-between text-xs font-bold text-muted mb-2 px-1">
-            <span>{t('trips.popularRoutes')} ({tripsList.length})</span>
-            <span className="text-nile flex items-center gap-1">{t('trips.swipe')}</span>
-          </div>
+        {/* Trips List - Horizontal swipe on mobile (right and left), responsive grid on desktop */}
+        <div className="mt-8 sm:mt-12 flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-8 overflow-x-auto sm:overflow-visible pb-5 sm:pb-0 snap-x snap-mandatory no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
+          {filteredTrips.map((trip) => {
+            const isBalloon = trip.id === 'luxor-hot-air-balloon'
+            const balloonTotal = (trip.perPersonRate || 70) * balloonGuests
 
-          <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-4 px-1 -mx-4 px-4 scrollbar-none">
-            {tripsList.map((trip) => renderCard(trip, true))}
-          </div>
-        </div>
+            return (
+              <article
+                key={trip.id}
+                className="group flex flex-col overflow-hidden rounded-3xl bg-white border border-ink/10 shadow-sm transition-all duration-300 hover:shadow-2xl hover:border-nile/40 hover:-translate-y-1 w-[88vw] max-w-[360px] sm:w-auto sm:max-w-none shrink-0 sm:shrink snap-center"
+              >
+                {/* Image Banner */}
+                <div className="relative h-48 sm:h-52 w-full overflow-hidden bg-ink/20">
+                  <img
+                    src={trip.imageUrl}
+                    alt={trip.title}
+                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    loading="lazy"
+                    decoding="async"
+                    width="800"
+                    height="400"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
 
-        {/* DESKTOP VIEW: 3-Column Grid */}
-        <div className="hidden md:grid mt-12 gap-8 md:grid-cols-2 lg:grid-cols-3">
-          {tripsList.map((trip) => renderCard(trip, false))}
-        </div>
+                  {/* Badge */}
+                  {trip.badge && (
+                    <span className="absolute top-3 left-3 rtl:left-auto rtl:right-3 rounded-full bg-nile px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-md">
+                      {trip.badge}
+                    </span>
+                  )}
 
-        {/* Custom Route Notice */}
-        <div className="mt-8 sm:mt-12 rounded-3xl bg-sand p-6 sm:p-8 text-center border border-ink/10 shadow-sm">
-          <h4 className="text-base sm:text-xl font-bold text-ink">{t('trips.customTitle')}</h4>
-          <p className="mt-1.5 text-xs sm:text-sm text-muted max-w-lg mx-auto">
-            {t('trips.customSub')}
-          </p>
-          <a href="#book" className="pill-nile mt-4 inline-block text-xs sm:text-sm py-2.5 px-6">
-            {t('trips.customBtn')}
-          </a>
+                  {/* Complimentary Meet & Greet Badge - Airport Only */}
+                  {trip.category === 'airport' && (
+                    <span className="absolute top-3 right-3 rtl:right-auto rtl:left-3 rounded-full bg-black/60 backdrop-blur-md px-2.5 py-0.5 text-[10px] font-semibold text-amber-300 flex items-center gap-1 border border-white/10 shadow">
+                      <ShieldCheck className="h-3 w-3 text-amber-400" />
+                      <span>{t('trips.meetAndGreet')}</span>
+                    </span>
+                  )}
+                </div>
+
+                {/* Card Body */}
+                <div className="flex flex-1 flex-col p-5 sm:p-6">
+                  {/* Route points */}
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-nile">
+                    <MapPin className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">
+                      {trip.pickup} {isRtl ? '←' : '→'} {trip.dropoff}
+                    </span>
+                  </div>
+
+                  {/* Title */}
+                  <h3 className="mt-1.5 text-lg sm:text-xl font-bold leading-snug text-ink group-hover:text-nile transition-colors">
+                    {trip.title}
+                  </h3>
+
+                  {/* Description */}
+                  <p className="mt-1.5 text-xs text-muted leading-relaxed line-clamp-2">
+                    {trip.description}
+                  </p>
+
+                  {/* Landmarks / Highlights list */}
+                  {trip.landmarks && trip.landmarks.length > 0 ? (
+                    <div className="mt-3 rounded-2xl bg-sand/40 p-3 border border-ink/5">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-nile mb-1.5">
+                        {t('trips.includedLandmarks')}
+                      </p>
+                      <ul className="space-y-1 text-xs text-ink/80">
+                        {trip.landmarks.map((landmark, idx) => (
+                          <li key={idx} className="flex items-center gap-1.5">
+                            <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                            <span>{landmark}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : (
+                    <ul className="mt-3 space-y-1 text-xs text-ink/80">
+                      {trip.highlights.slice(0, 3).map((h, i) => (
+                        <li key={i} className="flex items-center gap-1.5">
+                          <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                          <span className="truncate">{h}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {/* Hot Air Balloon Interactive Guest Counter */}
+                  {isBalloon && (
+                    <div className="mt-3 rounded-2xl bg-amber-500/10 p-3 border border-amber-500/20">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-xs font-bold text-amber-950">
+                            {t('trips.counterTitle')}
+                          </p>
+                          <p className="text-[11px] text-amber-900/80">{t('trips.perPassenger')}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setBalloonGuests((g) => Math.max(1, g - 1))}
+                            className="h-7 w-7 rounded-full bg-white border border-amber-300 flex items-center justify-center text-ink hover:bg-amber-100"
+                            aria-label="Decrease guests"
+                          >
+                            <Minus className="h-3 w-3" />
+                          </button>
+                          <span className="w-5 text-center text-xs font-bold text-ink">
+                            {balloonGuests}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setBalloonGuests((g) => Math.min(20, g + 1))}
+                            className="h-7 w-7 rounded-full bg-white border border-amber-300 flex items-center justify-center text-ink hover:bg-amber-100"
+                            aria-label="Increase guests"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                      <div className="mt-2 pt-2 border-t border-amber-500/20 flex items-center justify-between text-xs">
+                        <span className="font-semibold text-amber-950">
+                          {t('trips.totalForGuests').replace('{n}', String(balloonGuests))}
+                        </span>
+                        <span className="text-base font-black text-amber-950">${balloonTotal} USD</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Vehicle Rates Matrix (for Intercity and Airport routes) */}
+                  {!isBalloon && (trip.category === 'intercity' || trip.category === 'airport') && (
+                    <div className="mt-4 rounded-2xl bg-sand/50 p-2.5 border border-ink/10 space-y-1.5 text-xs">
+                      {/* Sedan */}
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-ink flex items-center gap-1.5">
+                          <Car className="h-3.5 w-3.5 text-nile" />
+                          <span>{t('trips.sedan')}</span>
+                        </span>
+                        <div className="text-right">
+                          <span className="font-black text-ink">${trip.sedanPrice.oneWay}</span>
+                          {trip.allowRoundTrip && trip.sedanPrice.roundTrip && (
+                            <span className="text-[10px] text-muted ml-1.5 rtl:ml-0 rtl:mr-1.5">
+                              ({t('trips.roundTripLabel')}: ${trip.sedanPrice.roundTrip})
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Luxury Car if available */}
+                      {trip.luxuryPrice && (
+                        <div className="flex items-center justify-between pt-1 border-t border-ink/5">
+                          <span className="font-semibold text-ink flex items-center gap-1.5">
+                            <Car className="h-3.5 w-3.5 text-nile" />
+                            <span>{t('trips.luxury')}</span>
+                          </span>
+                          <div className="text-right">
+                            <span className="font-black text-ink">${trip.luxuryPrice.oneWay}</span>
+                            {trip.allowRoundTrip && trip.luxuryPrice.roundTrip && (
+                              <span className="text-[10px] text-muted ml-1.5 rtl:ml-0 rtl:mr-1.5">
+                                ({t('trips.roundTripLabel')}: ${trip.luxuryPrice.roundTrip})
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* HiAce Van if available */}
+                      {trip.hiacePrice && (
+                        <div className="flex items-center justify-between pt-1 border-t border-ink/5">
+                          <span className="font-semibold text-ink flex items-center gap-1.5">
+                            <Car className="h-3.5 w-3.5 text-nile" />
+                            <span>{t('trips.hiace')}</span>
+                          </span>
+                          <div className="text-right">
+                            <span className="font-black text-ink">${trip.hiacePrice.oneWay}</span>
+                            {trip.allowRoundTrip && trip.hiacePrice.roundTrip && (
+                              <span className="text-[10px] text-muted ml-1.5 rtl:ml-0 rtl:mr-1.5">
+                                ({t('trips.roundTripLabel')}: ${trip.hiacePrice.roundTrip})
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Bottom Action & Pricing bar */}
+                  <div className="mt-auto pt-4 border-t border-ink/10 flex items-center justify-between gap-3">
+                    <div>
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-muted">
+                        {isBalloon ? t('trips.perPerson') : t('trips.estimated')}
+                      </span>
+                      <span className="block text-xl font-black text-ink">
+                        ${trip.sedanPrice.oneWay}
+                        {isBalloon && (
+                          <span className="text-xs font-normal text-muted ml-1 rtl:ml-0 rtl:mr-1">USD {t('trips.perPersonShort')}</span>
+                        )}
+                        {!isBalloon && <span className="text-xs font-bold text-muted ml-1 rtl:ml-0 rtl:mr-1">USD</span>}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleBook(trip, 'sedan', 'one-way')}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-nile px-5 py-2.5 text-xs font-bold text-white transition-all hover:bg-ink shadow-md"
+                    >
+                      <span>{t('trips.bookBtn')}</span>
+                      <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            )
+          })}
         </div>
       </div>
     </section>

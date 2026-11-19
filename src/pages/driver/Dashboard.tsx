@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useState, FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { supabase, Booking, Destination, DriverProfile } from '../../lib/supabase'
-import { POPULAR_TRIPS } from '../../data/trips'
-import { useCurrency } from '../../context/CurrencyContext'
-import { convert, formatPrice } from '../../lib/currency'
-import ImageUpload from '../../components/ImageUpload'
+import { useNavigate, Link } from 'react-router-dom'
+import { supabase, Booking, Destination } from '../../lib/supabase'
+import { STATIC_TRIPS } from '../../data/trips'
 import {
   Car,
   Check,
@@ -22,12 +19,24 @@ import {
   Plus,
   Edit2,
   Trash2,
-  User,
-  CheckCircle,
-  Save,
+  ShieldCheck,
+  TrendingUp,
+  LayoutDashboard,
+  Compass,
+  Sparkles,
   Bell,
   BellRing,
   Volume2,
+  VolumeX,
+  RefreshCw,
+  ExternalLink,
+  ChevronRight,
+  ShieldAlert,
+  Star,
+  MessageSquareQuote,
+  Eye,
+  EyeOff,
+  Image as ImageIcon,
 } from 'lucide-react'
 
 // Web Audio API chime generator for real-time order alerts
@@ -64,7 +73,7 @@ function playBookingChime() {
     osc1.stop(now + 0.9)
     osc2.stop(now + 0.9)
   } catch {
-    // Audio autoplay restrictions before interaction
+    // Audio autoplay restrictions before first user gesture
   }
 }
 
@@ -74,7 +83,7 @@ function sendBrowserNotification(title: string, body: string) {
       new Notification(title, {
         body,
         icon: '/logo.svg',
-        tag: 'ride-luxor-order',
+        tag: 'submarina-booking',
       } as any)
     }
     if ('vibrate' in navigator) {
@@ -85,28 +94,55 @@ function sendBrowserNotification(title: string, body: string) {
   }
 }
 
+export interface ReviewItem {
+  id: string
+  guest_name: string
+  guest_country: string
+  guest_flag: string
+  trip_route: string
+  rating: number
+  review_text: string
+  is_verified: boolean
+  is_approved: boolean
+  created_at: string
+}
+
 type DecisionType = 'approved' | 'rejected'
-type MainView = 'bookings' | 'trips' | 'profile'
+type ViewMode = 'dispatch' | 'routes' | 'reviews' | 'analytics'
 
 export default function Dashboard() {
   const nav = useNavigate()
-  const { rates } = useCurrency()
-  const [mainView, setMainView] = useState<MainView>('bookings')
+  const [currentView, setCurrentView] = useState<ViewMode>('dispatch')
+  const [adminUser, setAdminUser] = useState<any>(null)
   const [rows, setRows] = useState<Booking[]>([])
   const [destinations, setDestinations] = useState<Destination[]>([])
-  const [profile, setProfile] = useState<DriverProfile | null>(null)
+  const [reviews, setReviews] = useState<ReviewItem[]>([])
   const [err, setErr] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
   const [loading, setLoading] = useState(true)
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null)
+  const [soundEnabled, setSoundEnabled] = useState(true)
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>(() => {
     return typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'default'
   })
   const [newBookingAlert, setNewBookingAlert] = useState<any>(null)
 
-  // Booking filtering (Added 'rejected' tab!)
+  // Booking filtering
   const [activeTab, setActiveTab] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending')
   const [search, setSearch] = useState('')
+
+  // Reviews filtering & modals
+  const [reviewFilter, setReviewFilter] = useState<'all' | 'approved' | 'pending'>('all')
+  const [editingReview, setEditingReview] = useState<ReviewItem | null>(null)
+  const [newReviewModal, setNewReviewModal] = useState(false)
+  const [newReviewData, setNewReviewData] = useState({
+    guest_name: '',
+    guest_country: 'United States',
+    guest_flag: '🇺🇸',
+    trip_route: 'Luxor ↔ Aswan',
+    rating: 5,
+    review_text: '',
+  })
 
   // Booking Decision Modal
   const [activeBooking, setActiveBooking] = useState<Booking | null>(null)
@@ -115,127 +151,125 @@ export default function Dashboard() {
   const [driverNote, setDriverNote] = useState<string>('')
   const [saving, setSaving] = useState(false)
 
-  // Trip Edit / Create Modal
+  // Route Editor Modal
   const [editingTrip, setEditingTrip] = useState<Partial<Destination> | null>(null)
   const [isNewTrip, setIsNewTrip] = useState(false)
 
-  // Driver Profile Form State
-  const [profilePhoto, setProfilePhoto] = useState('')
-  const [profileName, setProfileName] = useState('')
-  const [profileTitle, setProfileTitle] = useState('')
-  const [profileBio, setProfileBio] = useState('')
-  const [profilePhone, setProfilePhone] = useState('')
-  const [profileCar, setProfileCar] = useState('')
-  const [profileExp, setProfileExp] = useState(12)
-
   const loadData = useCallback(async () => {
-    // 1. Strict Auth Verification
+    // Strict Auth Verification
     const { data: { session } } = await supabase.auth.getSession()
     if (!session) {
       setIsAuthorized(false)
-      nav('/admin/login', { replace: true })
+      nav('/login?redirect=/admin', { replace: true })
       return
     }
+
+    setAdminUser(session.user)
 
     const { data: ok, error: rpcErr } = await supabase.rpc('is_driver')
     if (rpcErr || !ok) {
       setIsAuthorized(false)
-      nav('/admin/login', { replace: true })
+      setErr('Access denied. This dashboard is strictly reserved for Submarina Trips administrators.')
+      setLoading(false)
       return
     }
 
     setIsAuthorized(true)
-    setLoading(true)
 
-    // All three queries fire in parallel — no sequential waterfall
-    const [bookingsRes, destsRes, profileRes] = await Promise.all([
-      supabase
-        .from('bookings')
-        // Only columns rendered in the booking card
-        .select('id,public_token,user_id,guest_name,guest_phone,guest_email,pickup_location,dropoff_location,pickup_at,passengers,bags,notes,est_price_egp,final_price_egp,status,driver_note,created_at')
-        .order('pickup_at', { ascending: false }),
-      supabase
-        .from('destinations')
-        .select('id,slug,name,description,image_url,est_price_egp,pickup_default,dropoff_default,duration,distance,badge,is_active,sort_order')
-        .order('sort_order', { ascending: true }),
-      supabase
-        .from('driver_profile')
-        .select('id,name,title,photo_url,bio,phone,experience_years,car_model,rating,reviews_count,is_available,updated_at')
-        .limit(1)
-        .maybeSingle(),
-    ])
+    // Load Bookings
+    const { data: bData, error: bErr } = await supabase
+      .from('bookings')
+      .select('*')
+      .order('created_at', { ascending: false })
 
-    setRows((bookingsRes.data as Booking[]) ?? [])
-    setDestinations((destsRes.data as Destination[]) ?? [])
-
-    const profileData = profileRes.data
-    if (profileData) {
-      setProfile(profileData as DriverProfile)
-      setProfilePhoto(profileData.photo_url || '')
-      setProfileName(profileData.name || 'Captain Mostafa')
-      setProfileTitle(profileData.title || 'Private Tourism Driver')
-      setProfileBio(profileData.bio || '')
-      setProfilePhone(profileData.phone || '201000000000')
-      setProfileCar(profileData.car_model || '')
-      setProfileExp(profileData.experience_years || 12)
+    if (bErr) {
+      setErr(bErr.message)
+    } else {
+      setRows(bData || [])
     }
+
+    // Load Custom Destinations/Routes from DB
+    const { data: dData } = await supabase
+      .from('destinations')
+      .select('*')
+      .order('name')
+    if (dData) setDestinations(dData)
+
+    // Load All Reviews
+    const { data: rData } = await supabase
+      .from('reviews')
+      .select('*')
+      .order('created_at', { ascending: false })
+    if (rData) setReviews(rData)
 
     setLoading(false)
   }, [nav])
 
-  async function enableNotifications() {
-    if ('Notification' in window) {
-      const res = await Notification.requestPermission()
-      setNotificationPermission(res)
-      if (res === 'granted') {
-        playBookingChime()
-        sendBrowserNotification('🔔 Notifications Active!', 'Captain Mostafa will receive instant alerts for every ride.')
-      }
-    }
-  }
-
   useEffect(() => {
     loadData()
+
+    // Realtime Supabase Subscription
     const ch = supabase
-      .channel('driver-realtime')
+      .channel('admin-dispatch-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, (payload) => {
         if (payload.eventType === 'INSERT') {
-          // New trip ordered in real-time!
-          playBookingChime()
+          if (soundEnabled) playBookingChime()
           const newRow = payload.new as any
           const guest = newRow?.guest_name || 'A traveler'
           const route = `${newRow?.pickup_location || 'Luxor'} → ${newRow?.dropoff_location || 'Destination'}`
-          sendBrowserNotification('🚕 New Ride Request!', `${guest}: ${route}`)
+          sendBrowserNotification('🚕 New Submarina Ride Request!', `${guest}: ${route}`)
           setNewBookingAlert({ guest, route, id: newRow?.id, time: new Date().toLocaleTimeString() })
         }
         loadData()
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'destinations' }, loadData)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'driver_profile' }, loadData)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reviews' }, loadData)
       .subscribe()
+
     return () => {
       supabase.removeChannel(ch)
     }
-  }, [loadData])
+  }, [loadData, soundEnabled])
 
   function showNotification(msg: string) {
     setSuccessMsg(msg)
     setTimeout(() => setSuccessMsg(''), 4000)
   }
 
-  // --- Booking Decision Handlers ---
-  function openBookingModal(b: Booking, decision: DecisionType) {
-    setActiveBooking(b)
-    setModalMode(decision)
-    if (decision === 'approved') {
-      const defaultPrice = b.est_price_egp ? String(b.est_price_egp) : ''
-      setFinalPrice(defaultPrice)
-      setDriverNote(
-        `Hello ${b.guest_name}! Captain Mostafa here. Your trip from ${b.pickup_location} to ${b.dropoff_location} is confirmed! See you at ${new Date(b.pickup_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`
-      )
-    } else {
-      setDriverNote('Sorry, I am already booked at this time. Wishing you a safe and wonderful stay in Egypt!')
+  const handleRequestNotifications = async () => {
+    if ('Notification' in window) {
+      const p = await Notification.requestPermission()
+      setNotificationPermission(p)
+      if (p === 'granted') {
+        sendBrowserNotification('Notifications Active', 'You will receive real-time alerts for new Submarina Trips bookings.')
+        showNotification('Browser notifications enabled successfully!')
+      }
     }
+  }
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut()
+    nav('/login')
+  }
+
+  // Booking Modal handlers
+  function openBookingModal(b: Booking, mode: DecisionType) {
+    setActiveBooking(b)
+    setModalMode(mode)
+    setFinalPrice(
+      b.final_price_egp != null
+        ? String(b.final_price_egp)
+        : (b as any).est_price_usd != null
+        ? String((b as any).est_price_usd)
+        : b.est_price_egp != null
+        ? String(b.est_price_egp)
+        : '53'
+    )
+    setDriverNote(
+      mode === 'approved'
+        ? `Hello ${b.guest_name}! Your private journey with Submarina Trips has been confirmed. Fixed cash rate: $${b.est_price_egp || 53} USD on drop-off. Our executive chauffeur will meet you at ${b.pickup_location}.`
+        : 'Unfortunately we cannot accommodate this trip schedule at this time.'
+    )
   }
 
   function closeBookingModal() {
@@ -243,37 +277,43 @@ export default function Dashboard() {
     setModalMode(null)
     setFinalPrice('')
     setDriverNote('')
-    setSaving(false)
   }
 
-  async function handleConfirmDecision(openWhatsAppAfter: boolean = false) {
+  async function handleConfirmDecision(openWhatsApp = false) {
     if (!activeBooking || !modalMode) return
     setSaving(true)
     setErr('')
 
-    const price = modalMode === 'approved' ? Number(finalPrice) || null : null
-    const note = driverNote.trim() || null
+    const parsedPrice = modalMode === 'approved' && finalPrice ? Number(finalPrice) : null
 
-    const { error } = await supabase.rpc('decide_booking', {
-      p_id: activeBooking.id,
-      p_decision: modalMode,
-      p_final_price: price,
-      p_note: note,
-    })
+    const { error: updErr } = await supabase
+      .from('bookings')
+      .update({
+        status: modalMode,
+        final_price_egp: parsedPrice,
+        driver_notes: driverNote.trim() || null,
+        confirmed_at: new Date().toISOString(),
+      })
+      .eq('id', activeBooking.id)
 
     setSaving(false)
 
-    if (error) {
-      setErr(error.message)
+    if (updErr) {
+      setErr(updErr.message)
       return
     }
 
-    showNotification(`Booking ${modalMode === 'approved' ? 'Approved' : 'Declined'} successfully!`)
+    showNotification(
+      modalMode === 'approved'
+        ? `Trip for ${activeBooking.guest_name} confirmed at $${parsedPrice || 0} USD!`
+        : `Reservation for ${activeBooking.guest_name} declined.`
+    )
 
-    if (openWhatsAppAfter && activeBooking.guest_phone) {
+    if (openWhatsApp && activeBooking.guest_phone) {
       const cleanPhone = activeBooking.guest_phone.replace(/\D/g, '')
       const msg = encodeURIComponent(
-        driverNote || `Hello ${activeBooking.guest_name}! Captain Mostafa here. Your trip is ${modalMode}.`
+        driverNote.trim() ||
+          `Hello ${activeBooking.guest_name}! Submarina Trips has confirmed your trip from ${activeBooking.pickup_location} to ${activeBooking.dropoff_location}. Total: $${parsedPrice} USD.`
       )
       window.open(`https://wa.me/${cleanPhone}?text=${msg}`, '_blank')
     }
@@ -283,25 +323,17 @@ export default function Dashboard() {
   }
 
   async function handleDeleteBooking(id: string) {
-    if (!window.confirm('Are you sure you want to permanently delete this reservation record?')) return
-    setErr('')
-
-    // Try direct delete or RPC
-    let { error } = await supabase.from('bookings').delete().eq('id', id)
-    if (error) {
-      const retry = await supabase.rpc('delete_booking', { p_id: id })
-      error = retry.error
-    }
-
+    if (!window.confirm('Delete this booking record permanently?')) return
+    const { error } = await supabase.from('bookings').delete().eq('id', id)
     if (error) {
       setErr(error.message)
     } else {
-      showNotification('Reservation record deleted.')
+      showNotification('Booking deleted.')
       loadData()
     }
   }
 
-  // --- Trip / Destination Handlers ---
+  // Route / Destination management
   function handleOpenCreateTrip() {
     setEditingTrip({
       name: '',
@@ -309,11 +341,11 @@ export default function Dashboard() {
       pickup_default: 'Luxor',
       dropoff_default: '',
       description: '',
-      est_price_egp: 1000,
-      image_url: 'https://images.unsplash.com/photo-1568322445389-f64ac2515020?auto=format&fit=crop&w=800&q=80',
-      duration: 'Full Day',
-      distance: 'Local Tour',
-      badge: 'Popular',
+      est_price_egp: 53,
+      duration: '3.5 - 4 hrs',
+      distance: '235 km',
+      badge: 'Popular Route',
+      image_url: 'https://images.unsplash.com/photo-1506197603052-3cc9c3a201bd?auto=format&fit=crop&w=800&q=75',
       is_active: true,
     })
     setIsNewTrip(true)
@@ -347,11 +379,11 @@ export default function Dashboard() {
     if (isNewTrip) {
       const { error } = await supabase.from('destinations').insert([payload])
       if (error) setErr(error.message)
-      else showNotification('New trip created and live on website!')
+      else showNotification('New custom route published successfully!')
     } else if (editingTrip.id) {
       const { error } = await supabase.from('destinations').update(payload).eq('id', editingTrip.id)
       if (error) setErr(error.message)
-      else showNotification('Trip details updated and synced!')
+      else showNotification('Route updated successfully!')
     }
 
     setSaving(false)
@@ -360,988 +392,1553 @@ export default function Dashboard() {
   }
 
   async function handleDeleteTrip(id: string) {
-    if (!window.confirm('Are you sure you want to delete this trip route from the website?')) return
+    if (!window.confirm('Delete this destination route permanently?')) return
     const { error } = await supabase.from('destinations').delete().eq('id', id)
     if (error) setErr(error.message)
     else {
-      showNotification('Trip deleted.')
+      showNotification('Route deleted.')
       loadData()
     }
   }
 
-  // --- Driver Profile Handlers ---
-  async function handleSaveProfile(e: FormEvent) {
-    e.preventDefault()
-    setSaving(true)
-    setErr('')
-
-    const payload = {
-      name: profileName,
-      title: profileTitle,
-      photo_url: profilePhoto,
-      bio: profileBio,
-      phone: profilePhone,
-      car_model: profileCar,
-      experience_years: Number(profileExp),
-      updated_at: new Date().toISOString(),
-    }
-
-    if (profile?.id) {
-      const { error } = await supabase.from('driver_profile').update(payload).eq('id', profile.id)
-      if (error) setErr(error.message)
-      else showNotification('Profile and photo updated successfully!')
+  // Reviews management handlers
+  async function handleToggleReviewApproval(review: ReviewItem) {
+    const nextStatus = !review.is_approved
+    const { error } = await supabase
+      .from('reviews')
+      .update({ is_approved: nextStatus })
+      .eq('id', review.id)
+    if (error) {
+      setErr(error.message)
     } else {
-      const { error } = await supabase.from('driver_profile').insert([payload])
-      if (error) setErr(error.message)
-      else showNotification('Profile created!')
+      showNotification(`Review marked as ${nextStatus ? 'Approved & Published' : 'Hidden / Unapproved'}`)
+      loadData()
     }
-
-    setSaving(false)
-    loadData()
   }
 
-  // Bookings calculations
-  const pending = rows.filter((r) => r.status === 'pending')
-  const approved = rows.filter((r) => r.status === 'approved')
-  const rejected = rows.filter((r) => r.status === 'rejected')
+  async function handleSaveReview(e: FormEvent) {
+    e.preventDefault()
+    if (!editingReview) return
+    setSaving(true)
+    const { error } = await supabase
+      .from('reviews')
+      .update({
+        guest_name: editingReview.guest_name,
+        guest_country: editingReview.guest_country,
+        rating: editingReview.rating,
+        trip_route: editingReview.trip_route,
+        review_text: editingReview.review_text,
+        is_approved: editingReview.is_approved,
+      })
+      .eq('id', editingReview.id)
+    setSaving(false)
+    if (error) {
+      setErr(error.message)
+    } else {
+      showNotification('Review updated successfully!')
+      setEditingReview(null)
+      loadData()
+    }
+  }
 
-  const displayedRows = rows
-    .filter((r) => {
-      if (activeTab === 'pending') return r.status === 'pending'
-      if (activeTab === 'approved') return r.status === 'approved'
-      if (activeTab === 'rejected') return r.status === 'rejected'
-      return true
-    })
-    .filter((r) => {
-      if (!search) return true
-      const q = search.toLowerCase()
-      return (
-        r.guest_name?.toLowerCase().includes(q) ||
-        r.pickup_location?.toLowerCase().includes(q) ||
-        r.dropoff_location?.toLowerCase().includes(q) ||
-        r.guest_phone?.includes(q)
-      )
-    })
+  async function handleDeleteReview(id: string) {
+    if (!window.confirm('Are you sure you want to delete this review permanently?')) return
+    const { error } = await supabase.from('reviews').delete().eq('id', id)
+    if (error) {
+      setErr(error.message)
+    } else {
+      showNotification('Review deleted successfully.')
+      loadData()
+    }
+  }
 
-  if (isAuthorized === null) {
+  async function handleCreateTestReview(e: FormEvent) {
+    e.preventDefault()
+    if (!newReviewData.guest_name || !newReviewData.review_text) return
+    setSaving(true)
+    const { error } = await supabase.from('reviews').insert([
+      {
+        guest_name: newReviewData.guest_name,
+        guest_country: newReviewData.guest_country,
+        guest_flag: newReviewData.guest_flag || '🇺🇸',
+        trip_route: newReviewData.trip_route,
+        rating: Number(newReviewData.rating),
+        review_text: newReviewData.review_text,
+        is_verified: true,
+        is_approved: true,
+      },
+    ])
+    setSaving(false)
+    if (error) {
+      setErr(error.message)
+    } else {
+      showNotification('Test review added and published successfully!')
+      setNewReviewModal(false)
+      setNewReviewData({
+        guest_name: '',
+        guest_country: 'United States',
+        guest_flag: '🇺🇸',
+        trip_route: 'Luxor ↔ Aswan',
+        rating: 5,
+        review_text: '',
+      })
+      loadData()
+    }
+  }
+
+  // Filter Bookings
+  const filteredBookings = rows.filter((b) => {
+    if (activeTab !== 'all' && b.status !== activeTab) return false
+    if (!search.trim()) return true
+    const q = search.toLowerCase()
     return (
-      <main className="min-h-screen bg-sand/30 flex items-center justify-center p-6">
-        <div className="flex flex-col items-center gap-3 text-center">
-          <div className="h-9 w-9 animate-spin rounded-full border-4 border-nile border-t-transparent" />
-          <p className="text-xs font-black uppercase tracking-widest text-muted">Verifying Captain Credentials…</p>
+      b.guest_name?.toLowerCase().includes(q) ||
+      b.guest_phone?.toLowerCase().includes(q) ||
+      b.pickup_location?.toLowerCase().includes(q) ||
+      b.dropoff_location?.toLowerCase().includes(q)
+    )
+  })
+
+  // Filter Reviews
+  const filteredReviews = reviews.filter((r) => {
+    if (reviewFilter === 'approved') return r.is_approved
+    if (reviewFilter === 'pending') return !r.is_approved
+    return true
+  })
+
+  // Stats Calculations
+  const pendingCount = rows.filter((r) => r.status === 'pending').length
+  const approvedCount = rows.filter((r) => r.status === 'approved').length
+  const rejectedCount = rows.filter((r) => r.status === 'rejected').length
+  const totalUSDRevenue = rows
+    .filter((r) => r.status === 'approved')
+    .reduce((sum, r) => sum + (Number(r.final_price_egp || (r as any).est_price_usd || r.est_price_egp) || 0), 0)
+
+  const approvedReviewsCount = reviews.filter((r) => r.is_approved).length
+  const pendingReviewsCount = reviews.filter((r) => !r.is_approved).length
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-800">
+        <div className="flex flex-col items-center gap-3">
+          <RefreshCw className="h-8 w-8 animate-spin text-nile" />
+          <p className="text-sm font-semibold tracking-wider text-slate-600">Loading Submarina Dispatch Hub…</p>
         </div>
-      </main>
+      </div>
     )
   }
 
-  const handleLogOut = async () => {
-    await supabase.auth.signOut()
-    setIsAuthorized(false)
-    nav('/admin/login', { replace: true })
-  }
-
-  return (
-    <main className="min-h-screen bg-sand/30 px-6 pb-24 pt-28">
-      <div className="mx-auto max-w-[1280px]">
-        {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-ink/10">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="flex h-3 w-3 rounded-full bg-emerald-500 animate-pulse" />
-              <p className="text-xs font-black uppercase tracking-wider text-nile">Captain Admin Console</p>
-            </div>
-            <h1 className="mt-1 text-3xl sm:text-4xl font-black text-ink">Dispatch & Fleet Management</h1>
+  if (isAuthorized === false) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 text-slate-800">
+        <div className="max-w-md w-full rounded-3xl bg-white border border-red-200 p-8 text-center shadow-xl">
+          <div className="size-16 rounded-2xl bg-red-50 border border-red-200 flex items-center justify-center mx-auto text-red-600 mb-4">
+            <ShieldAlert className="h-8 w-8" />
           </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            {notificationPermission !== 'granted' ? (
-              <button
-                type="button"
-                onClick={enableNotifications}
-                className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 px-3.5 py-2 text-xs font-bold text-amber-900 hover:bg-amber-500 hover:text-white transition-all shadow-sm"
-                title="Enable sound chime and push alerts for new bookings"
-              >
-                <Bell className="h-3.5 w-3.5 text-amber-600 animate-bounce" />
-                <span>Enable Sound & Push Alerts</span>
-              </button>
-            ) : (
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-800">
-                <BellRing className="h-3.5 w-3.5 text-emerald-600" />
-                <span>Live Audio & Push Active</span>
-              </div>
-            )}
-
-            <button
-              onClick={handleLogOut}
-              className="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-white px-5 py-2.5 text-xs font-bold text-ink hover:bg-sand transition-colors self-start shadow-sm"
+          <h2 className="text-2xl font-black tracking-tight text-slate-900">Admin Access Restricted</h2>
+          <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+            {err || 'Your account does not have administrator dispatch permissions for Submarina Trips.'}
+          </p>
+          <div className="mt-6 flex flex-col gap-2.5">
+            <Link
+              to="/"
+              className="w-full rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 py-2.5 text-xs font-bold transition-colors"
             >
-              <LogOut className="h-4 w-4" />
-              <span>Secure Log Out</span>
+              Return to Website
+            </Link>
+            <button
+              onClick={handleSignOut}
+              className="w-full rounded-xl bg-red-600 hover:bg-red-700 text-white py-2.5 text-xs font-bold transition-colors"
+            >
+              Sign In with Driver Account
             </button>
           </div>
         </div>
+      </div>
+    )
+  }
 
-        {/* Real-time Order Alert Banner */}
-        {newBookingAlert && (
-          <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 p-4 text-white shadow-xl animate-in bounce-in duration-300">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
-                <BellRing className="h-5 w-5 text-white animate-pulse" />
+  return (
+    <div className="min-h-screen flex flex-col lg:flex-row bg-slate-50 text-slate-800 antialiased font-sans" dir="ltr">
+      {/* ========================================================================= */}
+      {/* 1. LEFT SIDEBAR (CLEAN WHITE LIGHT CONTROL CENTER) */}
+      {/* ========================================================================= */}
+      <aside className="w-full lg:w-64 border-r border-slate-200 bg-white flex flex-col justify-between shrink-0 shadow-sm">
+        <div className="p-5 space-y-6">
+          {/* Brand Logo & Name */}
+          <div className="flex items-center gap-3 pb-4 border-b border-slate-200">
+            <img src="/logo.svg" alt="Submarina Trips" className="h-9 w-auto object-contain shrink-0" />
+            <div>
+              <div className="text-sm font-black tracking-tight text-slate-900 flex items-center gap-1.5">
+                <span>SUBMARINA</span>
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-nile/10 text-nile font-bold border border-nile/20">
+                  DISPATCH
+                </span>
               </div>
-              <div>
-                <p className="text-[10px] uppercase tracking-widest font-black text-amber-100">
-                  🔔 NEW RIDE REQUEST RECEIVED! ({newBookingAlert.time})
-                </p>
-                <p className="text-sm font-bold text-white mt-0.5">
-                  {newBookingAlert.guest} requested: <span className="underline decoration-white/60">{newBookingAlert.route}</span>
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 self-end sm:self-center">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('pending')
-                  setMainView('bookings')
-                  setNewBookingAlert(null)
-                }}
-                className="rounded-full bg-white px-4 py-2 text-xs font-black text-ink shadow hover:bg-sand transition-all"
-              >
-                Review Order Now
-              </button>
-              <button
-                type="button"
-                onClick={() => setNewBookingAlert(null)}
-                className="p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/10 transition-colors"
-                title="Dismiss"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <p className="text-[11px] text-slate-500 font-medium">Control Center v3.0</p>
             </div>
           </div>
-        )}
 
-        {/* Global Notifications */}
-        {err && (
-          <div className="mt-6 flex items-center gap-2 rounded-2xl bg-red-50 p-4 text-xs font-bold text-red-700 border border-red-200">
-            <AlertCircle className="h-5 w-5 shrink-0" />
-            <span>{err}</span>
-          </div>
-        )}
-
-        {successMsg && (
-          <div className="mt-6 flex items-center gap-2 rounded-2xl bg-emerald-50 p-4 text-xs font-bold text-emerald-800 border border-emerald-200 animate-in fade-in">
-            <CheckCircle className="h-5 w-5 text-emerald-600 shrink-0" />
-            <span>{successMsg}</span>
-          </div>
-        )}
-
-        {/* Main View Navigation Tabs */}
-        <div className="mt-8 flex flex-wrap gap-2 border-b border-ink/10 pb-4">
-          <button
-            type="button"
-            onClick={() => setMainView('bookings')}
-            className={`flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold transition-all ${
-              mainView === 'bookings'
-                ? 'bg-nile text-white shadow-md'
-                : 'bg-white text-ink hover:bg-sand'
-            }`}
-          >
-            <Car className="h-4 w-4" />
-            <span>Passenger Reservations</span>
-            {pending.length > 0 && (
-              <span className="rounded-full bg-amber-400 text-ink px-2 py-0.5 text-xs font-black animate-pulse">
-                {pending.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMainView('trips')}
-            className={`flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold transition-all ${
-              mainView === 'trips'
-                ? 'bg-nile text-white shadow-md'
-                : 'bg-white text-ink hover:bg-sand'
-            }`}
-          >
-            <MapPin className="h-4 w-4" />
-            <span>Manage Trips & Rates</span>
-            <span className="rounded-full bg-sand px-2 py-0.5 text-xs text-ink font-bold">
-              {destinations.length}
+          {/* Navigation Links */}
+          <nav className="space-y-1.5">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 px-3">
+              Fleet Management
             </span>
-          </button>
 
-          <button
-            type="button"
-            onClick={() => setMainView('profile')}
-            className={`flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold transition-all ${
-              mainView === 'profile'
-                ? 'bg-nile text-white shadow-md'
-                : 'bg-white text-ink hover:bg-sand'
-            }`}
-          >
-            <User className="h-4 w-4" />
-            <span>Edit Captain Photo & Bio</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setCurrentView('dispatch')}
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                currentView === 'dispatch'
+                  ? 'bg-nile text-white font-black shadow-md shadow-nile/20'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <LayoutDashboard className="h-4 w-4" />
+                <span>Dispatch & Rides</span>
+              </div>
+              {pendingCount > 0 && (
+                <span
+                  className={`text-[10px] font-black px-1.5 py-0.5 rounded-md ${
+                    currentView === 'dispatch' ? 'bg-white text-nile' : 'bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  {pendingCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCurrentView('routes')}
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                currentView === 'routes'
+                  ? 'bg-nile text-white font-black shadow-md shadow-nile/20'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Compass className="h-4 w-4" />
+                <span>Routes & Fleet</span>
+              </div>
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700">
+                13
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCurrentView('reviews')}
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                currentView === 'reviews'
+                  ? 'bg-nile text-white font-black shadow-md shadow-nile/20'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <MessageSquareQuote className="h-4 w-4" />
+                <span>Reviews & Testimonials</span>
+              </div>
+              {reviews.length > 0 && (
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700">
+                  {reviews.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCurrentView('analytics')}
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                currentView === 'analytics'
+                  ? 'bg-nile text-white font-black shadow-md shadow-nile/20'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <TrendingUp className="h-4 w-4" />
+                <span>Analytics & Revenue</span>
+              </div>
+            </button>
+          </nav>
         </div>
 
-        {/* VIEW 1: BOOKINGS DISPATCH */}
-        {mainView === 'bookings' && (
-          <section className="mt-6">
-            {/* Filter Tabs & Search */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-1.5 bg-ink/5 p-1 rounded-2xl max-w-lg flex-wrap">
-                <button
-                  onClick={() => setActiveTab('pending')}
-                  className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
-                    activeTab === 'pending'
-                      ? 'bg-amber-500 text-white shadow-sm'
-                      : 'text-ink/70 hover:text-ink hover:bg-white/60'
-                  }`}
-                >
-                  <span>Pending</span>
-                  <span className="rounded-full bg-black/20 px-2 py-0.5 text-[10px]">{pending.length}</span>
-                </button>
-
-                <button
-                  onClick={() => setActiveTab('approved')}
-                  className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
-                    activeTab === 'approved'
-                      ? 'bg-emerald-600 text-white shadow-sm'
-                      : 'text-ink/70 hover:text-ink hover:bg-white/60'
-                  }`}
-                >
-                  <span>Approved</span>
-                  <span className="rounded-full bg-black/20 px-2 py-0.5 text-[10px]">{approved.length}</span>
-                </button>
-
-                <button
-                  onClick={() => setActiveTab('rejected')}
-                  className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
-                    activeTab === 'rejected'
-                      ? 'bg-red-700 text-white shadow-sm'
-                      : 'text-ink/70 hover:text-ink hover:bg-white/60'
-                  }`}
-                >
-                  <span>Rejected</span>
-                  <span className="rounded-full bg-black/20 px-2 py-0.5 text-[10px]">{rejected.length}</span>
-                </button>
-
-                <button
-                  onClick={() => setActiveTab('all')}
-                  className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
-                    activeTab === 'all'
-                      ? 'bg-ink text-white shadow-sm'
-                      : 'text-ink/70 hover:text-ink hover:bg-white/60'
-                  }`}
-                >
-                  <span>All ({rows.length})</span>
-                </button>
-              </div>
-
-              {/* Search */}
-              <div className="relative sm:w-72">
-                <Search className="absolute left-3.5 top-3 h-4 w-4 text-muted" />
-                <input
-                  type="text"
-                  placeholder="Search passenger, phone, hotel..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="w-full rounded-xl border border-ink/15 bg-white pl-10 pr-4 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-nile"
-                />
-              </div>
+        {/* User Status and Quick Link */}
+        <div className="p-4 border-t border-slate-200 bg-slate-50">
+          <div className="flex items-center justify-between">
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-slate-900 truncate">
+                {adminUser?.email?.split('@')[0] || 'Administrator'}
+              </p>
+              <span className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
+                <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" /> Dispatch Online
+              </span>
             </div>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="p-2 rounded-xl bg-white border border-slate-200 hover:bg-red-50 text-slate-500 hover:text-red-600 transition-colors shrink-0 shadow-sm"
+              title="Sign Out"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+          <Link
+            to="/"
+            target="_blank"
+            className="mt-3 flex items-center justify-center gap-1.5 w-full py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 transition-colors shadow-sm"
+          >
+            <span>Open Public Site</span>
+            <ExternalLink className="h-3 w-3" />
+          </Link>
+        </div>
+      </aside>
 
-            {/* Bookings List */}
-            <div className="mt-6 space-y-4">
-              {loading ? (
-                <div className="py-20 text-center text-muted">Loading reservations…</div>
-              ) : displayedRows.length === 0 ? (
-                <div className="rounded-3xl bg-white p-12 text-center border border-ink/10 shadow-sm">
-                  <Car className="mx-auto h-12 w-12 text-muted/40 mb-3" />
-                  <h3 className="text-lg font-bold text-ink">No bookings found</h3>
-                  <p className="text-xs text-muted mt-1">There are no {activeTab} bookings at this moment.</p>
-                </div>
+      {/* ========================================================================= */}
+      {/* 2. MAIN WORKSPACE AREA */}
+      {/* ========================================================================= */}
+      <main className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+        {/* Top Control Header */}
+        <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-md px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
+              {currentView === 'dispatch' && 'Live Dispatch & Reservations'}
+              {currentView === 'routes' && 'Routes, Vehicles & Excursions'}
+              {currentView === 'reviews' && 'Reviews Moderation & Management'}
+              {currentView === 'analytics' && 'Operational Revenue & Analytics'}
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Submarina Trips Dispatch Console · All rates fixed in USD ($)
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* Audio chime toggle */}
+            <button
+              type="button"
+              onClick={() => {
+                setSoundEnabled(!soundEnabled)
+                if (!soundEnabled) playBookingChime()
+              }}
+              className={`p-2 rounded-xl border text-xs font-bold transition-colors ${
+                soundEnabled
+                  ? 'bg-amber-50 border-amber-200 text-amber-800'
+                  : 'bg-white border-slate-200 text-slate-400 hover:bg-slate-50'
+              }`}
+              title={soundEnabled ? 'Order Audio Chime: Enabled' : 'Order Audio Chime: Muted'}
+            >
+              {soundEnabled ? <Volume2 className="h-4 w-4 text-amber-600" /> : <VolumeX className="h-4 w-4" />}
+            </button>
+
+            {/* Browser notification button */}
+            <button
+              type="button"
+              onClick={handleRequestNotifications}
+              className={`p-2 rounded-xl border text-xs font-bold transition-colors ${
+                notificationPermission === 'granted'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-white border-slate-200 text-slate-400 hover:bg-slate-50'
+              }`}
+              title={
+                notificationPermission === 'granted'
+                  ? 'Push Alerts: Active'
+                  : 'Click to Enable Browser Notifications'
+              }
+            >
+              {notificationPermission === 'granted' ? (
+                <BellRing className="h-4 w-4 text-emerald-600" />
               ) : (
-                displayedRows.map((b) => {
-                  const cleanPhone = b.guest_phone.replace(/\D/g, '')
-                  const isPending = b.status === 'pending'
-                  const isApproved = b.status === 'approved'
-                  const isRejected = b.status === 'rejected'
-
-                  return (
-                    <article
-                      key={b.id}
-                      className={`relative overflow-hidden rounded-3xl bg-white p-6 shadow-sm border transition-all ${
-                        isPending
-                          ? 'border-amber-400/80 ring-2 ring-amber-400/20'
-                          : isApproved
-                          ? 'border-emerald-500/30'
-                          : isRejected
-                          ? 'border-red-400/30 bg-red-50/20'
-                          : 'border-ink/10'
-                      }`}
-                    >
-                      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
-                        <div className="flex-1 space-y-3">
-                          <div className="flex flex-wrap items-center gap-3">
-                            <span
-                              className={`rounded-full px-3 py-1 text-xs font-black uppercase tracking-wider ${
-                                isPending
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : isApproved
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : isRejected
-                                  ? 'bg-red-100 text-red-800'
-                                  : 'bg-gray-100 text-gray-700'
-                              }`}
-                            >
-                              {b.status}
-                            </span>
-
-                            <div className="flex items-center gap-1.5 text-xs text-muted font-semibold">
-                              <Calendar className="h-3.5 w-3.5" />
-                              <span>{new Date(b.pickup_at).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</span>
-                            </div>
-
-                            <div className="flex items-center gap-1.5 text-xs text-muted font-semibold">
-                              <Clock className="h-3.5 w-3.5" />
-                              <span>{new Date(b.pickup_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                            </div>
-                          </div>
-
-                          <h2 className="text-2xl font-black text-ink flex items-center gap-2">
-                            <span>{b.pickup_location}</span>
-                            <span className="text-nile">→</span>
-                            <span>{b.dropoff_location}</span>
-                          </h2>
-
-                          <div className="flex flex-wrap items-center gap-y-2 gap-x-6 text-sm">
-                            <div className="flex items-center gap-1.5 font-bold text-ink">
-                              <span>👤 {b.guest_name}</span>
-                            </div>
-                            <div className="flex items-center gap-1 text-xs text-muted">
-                              <Users className="h-3.5 w-3.5" />
-                              <span>{b.passengers} Guests</span>
-                            </div>
-                            <div className="flex items-center gap-1 text-xs text-muted">
-                              <Briefcase className="h-3.5 w-3.5" />
-                              <span>{b.bags} Bags</span>
-                            </div>
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-3 pt-1">
-                            <a
-                              href={`https://wa.me/${cleanPhone}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366]/15 px-3 py-1 text-xs font-bold text-emerald-800 hover:bg-[#25D366]/25 transition-colors"
-                            >
-                              <MessageCircle className="h-3.5 w-3.5 text-[#25D366] fill-[#25D366]" />
-                              <span>WhatsApp: {b.guest_phone}</span>
-                            </a>
-                            <a
-                              href={`tel:${cleanPhone}`}
-                              className="inline-flex items-center gap-1.5 rounded-full bg-sand px-3 py-1 text-xs font-bold text-ink hover:bg-sand/80 transition-colors"
-                            >
-                              <Phone className="h-3.5 w-3.5" />
-                              <span>Call Passenger</span>
-                            </a>
-                          </div>
-
-                          {b.notes && (
-                            <div className="mt-2 rounded-xl bg-sand/60 p-3 text-xs text-ink/90 border border-ink/5">
-                              <span className="font-bold text-muted block mb-0.5">Note from passenger:</span>
-                              <p className="italic">"{b.notes}"</p>
-                            </div>
-                          )}
-
-                          {b.driver_note && (
-                            <div className="mt-2 rounded-xl bg-nile/5 p-3 text-xs text-nile border border-nile/10">
-                              <span className="font-bold block mb-0.5">Your message to tourist:</span>
-                              <p>"{b.driver_note}"</p>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Price & Decision Controls */}
-                        <div className="flex flex-col items-start lg:items-end justify-between gap-4 border-t lg:border-t-0 lg:border-l border-ink/10 pt-4 lg:pt-0 lg:pl-6 min-w-[210px]">
-                          <div className="text-left lg:text-right">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-muted block">
-                              Cash Price
-                            </span>
-                            <span className="text-3xl font-black text-ink">
-                              {b.final_price_egp ?? b.est_price_egp ?? '—'} <span className="text-sm font-bold text-muted">EGP</span>
-                            </span>
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
-                            {isPending ? (
-                              <>
-                                <button
-                                  onClick={() => openBookingModal(b, 'approved')}
-                                  className="flex-1 lg:flex-initial inline-flex items-center justify-center gap-1.5 rounded-full bg-nile px-5 py-2.5 text-xs font-bold text-white shadow hover:bg-ink transition-colors"
-                                >
-                                  <Check className="h-4 w-4" />
-                                  <span>Approve</span>
-                                </button>
-                                <button
-                                  onClick={() => openBookingModal(b, 'rejected')}
-                                  className="inline-flex items-center justify-center gap-1 rounded-full border border-ink/20 bg-white px-4 py-2.5 text-xs font-bold text-ink hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition-colors"
-                                >
-                                  <X className="h-4 w-4" />
-                                  <span>Reject</span>
-                                </button>
-                              </>
-                            ) : (
-                              <button
-                                onClick={() => openBookingModal(b, 'approved')}
-                                className="text-xs font-bold text-nile hover:underline mr-2"
-                              >
-                                Edit Price / Note
-                              </button>
-                            )}
-
-                            {/* Delete Reservation button */}
-                            <button
-                              onClick={() => handleDeleteBooking(b.id)}
-                              className="rounded-full p-2 text-muted hover:text-red-700 hover:bg-red-50 transition-colors"
-                              title="Delete this reservation record"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </article>
-                  )
-                })
+                <Bell className="h-4 w-4" />
               )}
-            </div>
-          </section>
+            </button>
+
+            {/* Refresh */}
+            <button
+              type="button"
+              onClick={loadData}
+              className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors shadow-sm"
+              title="Refresh Data"
+            >
+              <RefreshCw className="h-4 w-4" />
+            </button>
+          </div>
+        </header>
+
+        {/* Global Notifications & Error Toasts */}
+        {successMsg && (
+          <div className="mx-6 mt-4 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold flex items-center justify-between shadow-sm animate-in fade-in">
+            <span>✓ {successMsg}</span>
+            <button onClick={() => setSuccessMsg('')} className="p-1 hover:text-emerald-700">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         )}
 
-        {/* VIEW 2: MANAGE TRIPS & ROUTES */}
-        {mainView === 'trips' && (
-          <section className="mt-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-              <div>
-                <h2 className="text-2xl font-black text-ink">Trip Routes & Rates</h2>
-                <p className="text-xs text-muted">
-                  Add, edit, or upload photos for the routes displayed on the homepage.
-                </p>
+        {err && (
+          <div className="mx-6 mt-4 p-3 rounded-2xl bg-rose-50 border border-red-200 text-rose-900 text-xs font-bold flex items-center justify-between shadow-sm animate-in fade-in">
+            <span>⚠ {err}</span>
+            <button onClick={() => setErr('')} className="p-1 hover:text-rose-700">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
+        {/* Workspace Views */}
+        <div className="p-6 space-y-6">
+          {/* ========================================================================= */}
+          {/* VIEW 1: DISPATCH & RIDES */}
+          {/* ========================================================================= */}
+          {currentView === 'dispatch' && (
+            <div className="space-y-6">
+              {/* Quick KPI Stat Cards */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">
+                    Total Inquiries
+                  </span>
+                  <div className="mt-2 flex items-baseline justify-between">
+                    <span className="text-2xl font-black text-slate-900">{rows.length}</span>
+                    <span className="text-xs font-semibold text-slate-500">All-time</span>
+                  </div>
+                </div>
+
+                <div
+                  onClick={() => setActiveTab('pending')}
+                  className="cursor-pointer rounded-2xl bg-white border border-slate-200 p-4 shadow-sm hover:border-amber-400 transition-colors"
+                >
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-amber-600 block">
+                    Pending Confirmation
+                  </span>
+                  <div className="mt-2 flex items-baseline justify-between">
+                    <span className="text-2xl font-black text-amber-600">{pendingCount}</span>
+                    <span className="text-xs font-semibold text-amber-700">Needs Response</span>
+                  </div>
+                </div>
+
+                <div
+                  onClick={() => setActiveTab('approved')}
+                  className="cursor-pointer rounded-2xl bg-white border border-slate-200 p-4 shadow-sm hover:border-emerald-400 transition-colors"
+                >
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-600 block">
+                    Confirmed Rides
+                  </span>
+                  <div className="mt-2 flex items-baseline justify-between">
+                    <span className="text-2xl font-black text-emerald-600">{approvedCount}</span>
+                    <span className="text-xs font-semibold text-emerald-700">Active</span>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-nile block">
+                    Confirmed Volume
+                  </span>
+                  <div className="mt-2 flex items-baseline justify-between">
+                    <span className="text-2xl font-black text-slate-900">${totalUSDRevenue}</span>
+                    <span className="text-xs font-semibold text-slate-500">USD Cash</span>
+                  </div>
+                </div>
               </div>
 
-              <button
-                type="button"
-                onClick={handleOpenCreateTrip}
-                className="pill-nile text-xs font-bold inline-flex items-center gap-2 shadow"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Add New Trip</span>
-              </button>
+              {/* Filters Bar & Search */}
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl w-full sm:w-auto border border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('pending')}
+                    className={`flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                      activeTab === 'pending'
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Pending ({pendingCount})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('approved')}
+                    className={`flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                      activeTab === 'approved'
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Confirmed ({approvedCount})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('rejected')}
+                    className={`flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                      activeTab === 'rejected'
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Declined ({rejectedCount})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('all')}
+                    className={`flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                      activeTab === 'all'
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    All ({rows.length})
+                  </button>
+                </div>
+
+                <div className="relative w-full sm:w-64">
+                  <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search guest or destination..."
+                    className="w-full rounded-xl bg-white border border-slate-200 pl-9 pr-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-nile focus:ring-1 focus:ring-nile shadow-sm"
+                  />
+                </div>
+              </div>
+
+              {/* Bookings List */}
+              {filteredBookings.length === 0 ? (
+                <div className="rounded-3xl bg-white border border-slate-200 p-12 text-center shadow-sm">
+                  <Car className="mx-auto h-12 w-12 text-slate-300 mb-3" />
+                  <h3 className="text-base font-bold text-slate-800">No reservations found</h3>
+                  <p className="text-xs text-slate-500 mt-1">
+                    {search ? 'Try clearing your search query.' : 'New reservation requests will show up here.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="grid gap-4">
+                  {filteredBookings.map((b) => {
+                    const cleanPhone = b.guest_phone ? b.guest_phone.replace(/\D/g, '') : ''
+                    const isPending = b.status === 'pending'
+                    const isApproved = b.status === 'approved'
+
+                    const priceDisplay =
+                      b.final_price_egp != null
+                        ? `$${b.final_price_egp} USD`
+                        : (b as any).est_price_usd != null
+                        ? `$${(b as any).est_price_usd} USD`
+                        : b.est_price_egp != null
+                        ? `$${b.est_price_egp} USD`
+                        : 'Quote on request'
+
+                    return (
+                      <div
+                        key={b.id}
+                        className={`rounded-2xl border p-5 transition-all shadow-sm ${
+                          isPending
+                            ? 'bg-white border-amber-300 ring-2 ring-amber-100 hover:border-amber-400'
+                            : isApproved
+                            ? 'bg-white border-emerald-200 hover:border-emerald-300'
+                            : 'bg-slate-50 border-slate-200 opacity-80'
+                        }`}
+                      >
+                        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                          {/* Traveler & Route Info */}
+                          <div className="space-y-2 min-w-0 flex-1">
+                            {/* Status & Timing Bar */}
+                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                                  isPending
+                                    ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                                    : isApproved
+                                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                    : 'bg-rose-100 text-rose-800 border border-rose-200'
+                                }`}
+                              >
+                                {b.status}
+                              </span>
+
+                              <span className="flex items-center gap-1 text-slate-500 font-mono text-[11px]">
+                                <Calendar className="h-3 w-3 text-slate-400" />
+                                {new Date(b.pickup_at).toLocaleDateString([], {
+                                  weekday: 'short',
+                                  month: 'short',
+                                  day: 'numeric',
+                                })}{' '}
+                                ·{' '}
+                                {new Date(b.pickup_at).toLocaleTimeString([], {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </span>
+
+                              {/* Airport Meet & Greet Tag if airport route */}
+                              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 text-slate-700 px-2 py-0.5 text-[10px] font-semibold border border-slate-200">
+                                <ShieldCheck className="h-3 w-3 text-amber-600" />
+                                <span>Verified Ride</span>
+                              </span>
+                            </div>
+
+                            {/* Guest Name & Route */}
+                            <div>
+                              <h3 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
+                                <span>{b.guest_name}</span>
+                              </h3>
+                              <p className="text-sm font-bold text-nile mt-0.5 flex items-center gap-1.5">
+                                <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                                <span className="truncate">
+                                  {b.pickup_location} → {b.dropoff_location}
+                                </span>
+                              </p>
+                            </div>
+
+                            {/* Trip Specs */}
+                            <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-600 pt-1">
+                              <span className="flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 font-semibold text-slate-800">
+                                <Car className="h-3.5 w-3.5 text-nile" />
+                                <span>{b.vehicle_type ? b.vehicle_type.toUpperCase() : 'SEDAN'}</span>
+                              </span>
+
+                              <span className="flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
+                                <Users className="h-3.5 w-3.5 text-emerald-600" />
+                                <span>{b.passengers_count ?? b.passengers} Guests</span>
+                              </span>
+
+                              <span className="flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
+                                <Briefcase className="h-3.5 w-3.5 text-amber-600" />
+                                <span>{b.luggage_count ?? b.bags} Bags</span>
+                              </span>
+
+                              {b.notes && (
+                                <p className="text-xs text-slate-600 italic bg-slate-50 px-3 py-1 rounded-lg border border-slate-200">
+                                  "{b.notes}"
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Price Tag & Action Center */}
+                          <div className="flex flex-col sm:flex-row lg:flex-col items-start lg:items-end justify-between gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-200">
+                            {/* Price */}
+                            <div className="text-left lg:text-right">
+                              <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">
+                                Cash Rate (USD)
+                              </span>
+                              <span className="text-xl font-black text-slate-900">{priceDisplay}</span>
+                            </div>
+
+                            {/* Direct Communication Buttons */}
+                            <div className="flex items-center gap-2">
+                              {cleanPhone && (
+                                <>
+                                  <a
+                                    href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(
+                                      `Hello ${b.guest_name}! Submarina Trips team here regarding your trip from ${b.pickup_location} to ${b.dropoff_location}.`
+                                    )}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white transition-all shadow-sm border border-emerald-200"
+                                    title="Open WhatsApp Chat"
+                                  >
+                                    <MessageCircle className="h-4 w-4" />
+                                  </a>
+                                  <a
+                                    href={`tel:${b.guest_phone}`}
+                                    className="p-2 rounded-xl bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white transition-all shadow-sm border border-blue-200"
+                                    title="Call Traveler Phone"
+                                  >
+                                    <Phone className="h-4 w-4" />
+                                  </a>
+                                </>
+                              )}
+
+                              {/* Pending Decision Buttons */}
+                              {isPending && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => openBookingModal(b, 'approved')}
+                                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-all shadow-md flex items-center gap-1"
+                                  >
+                                    <Check className="h-3.5 w-3.5" />
+                                    <span>Accept</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => openBookingModal(b, 'rejected')}
+                                    className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-700 text-xs font-bold transition-all border border-slate-200"
+                                  >
+                                    Decline
+                                  </button>
+                                </>
+                              )}
+
+                              {/* Delete action */}
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteBooking(b.id)}
+                                className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                                title="Delete Record"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
             </div>
+          )}
 
-            {/* Trips List */}
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {(destinations.length > 0 ? destinations : POPULAR_TRIPS).map((dest: any) => (
-                <div
-                  key={dest.id || dest.slug}
-                  className="overflow-hidden rounded-3xl bg-white border border-ink/10 shadow-sm flex flex-col justify-between"
+          {/* ========================================================================= */}
+          {/* VIEW 2: ROUTES, VEHICLES & PHOTO MANAGEMENT */}
+          {/* ========================================================================= */}
+          {currentView === 'routes' && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white border border-slate-200 p-5 rounded-2xl shadow-sm">
+                <div>
+                  <h3 className="text-base font-black text-slate-900">Configured Routes & Static Excursions</h3>
+                  <p className="text-xs text-slate-500">
+                    All prices in US Dollars ($). Each trip includes high-res photo, vehicles matrix & highlights.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleOpenCreateTrip}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-nile hover:bg-ink text-white text-xs font-bold transition-all shadow-md"
                 >
-                  <div className="relative h-48 w-full bg-ink/10">
-                    <img
-                      src={dest.image_url || dest.imageUrl}
-                      alt={dest.name || dest.title}
-                      className="h-full w-full object-cover"
-                      loading="lazy"
-                      decoding="async"
-                      onError={(e) => {
-                        // Fallback image if broken URL
-                        ;(e.target as HTMLImageElement).src =
-                          'https://images.unsplash.com/photo-1568322445389-f64ac2515020?auto=format&fit=crop&w=800&q=80'
-                      }}
-                    />
-                    <span className="absolute top-3 left-3 rounded-full bg-nile px-3 py-1 text-[11px] font-bold text-white shadow">
-                      {dest.badge || 'Popular'}
-                    </span>
-                  </div>
+                  <Plus className="h-4 w-4" />
+                  <span>Add Custom Route</span>
+                </button>
+              </div>
 
-                  <div className="p-5 flex-1 flex flex-col justify-between">
-                    <div>
-                      <h3 className="text-lg font-bold text-ink">{dest.name || dest.title}</h3>
-                      <p className="text-xs text-muted mt-1 line-clamp-2">{dest.description}</p>
-                      <p className="mt-3 text-xs font-bold text-nile">
-                        {dest.pickup_default || dest.pickup || 'Luxor'} → {dest.dropoff_default || dest.dropoff || 'Destination'}
-                      </p>
+              {/* 13 Configured Routes with Photo Thumbnails & Details */}
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {STATIC_TRIPS.map((tr) => (
+                  <div
+                    key={tr.id}
+                    className="overflow-hidden rounded-2xl bg-white border border-slate-200 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow"
+                  >
+                    {/* Trip Photo Preview */}
+                    <div className="relative h-40 w-full overflow-hidden bg-slate-100">
+                      <img
+                        src={tr.imageUrl}
+                        alt={tr.title}
+                        className="h-full w-full object-cover"
+                        loading="lazy"
+                      />
+                      <span className="absolute top-2.5 left-2.5 rounded-full bg-nile px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow">
+                        {tr.category}
+                      </span>
+                      {tr.category === 'airport' && (
+                        <span className="absolute top-2.5 right-2.5 rounded-full bg-black/60 backdrop-blur-sm px-2 py-0.5 text-[10px] font-semibold text-amber-300 border border-white/20">
+                          Meet & Greet
+                        </span>
+                      )}
                     </div>
 
-                    <div className="mt-5 pt-3 border-t border-ink/10 flex items-center justify-between">
+                    <div className="p-4 flex-1 flex flex-col justify-between">
                       <div>
-                        <span className="text-[10px] uppercase text-muted font-bold block">Rate</span>
-                        <span className="text-xl font-black text-ink">{dest.est_price_egp} EGP</span>
+                        <h4 className="text-base font-black text-slate-900">{tr.title}</h4>
+                        <p className="text-xs text-slate-500 mt-1 line-clamp-2">{tr.description}</p>
                       </div>
 
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEditTrip(dest)}
-                          className="rounded-full bg-sand p-2 text-ink hover:bg-nile hover:text-white transition-colors"
-                          title="Edit Route"
-                        >
-                          <Edit2 className="h-3.5 w-3.5" />
-                        </button>
-                        {dest.id && (
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteTrip(dest.id)}
-                            className="rounded-full bg-sand p-2 text-red-600 hover:bg-red-600 hover:text-white transition-colors"
-                            title="Delete Route"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                      <div className="mt-4 pt-3 border-t border-slate-100 space-y-1.5 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="text-slate-500 font-medium">Sedan Rate:</span>
+                          <span className="font-black text-slate-900">${tr.sedanPrice.oneWay} USD</span>
+                        </div>
+                        {tr.luxuryPrice && (
+                          <div className="flex items-center justify-between">
+                            <span className="text-slate-500 font-medium">Luxury Car:</span>
+                            <span className="font-bold text-slate-700">${tr.luxuryPrice.oneWay} USD</span>
+                          </div>
+                        )}
+                        {tr.hiacePrice && (
+                          <div className="flex items-center justify-between">
+                            <span className="text-slate-500 font-medium">HiAce Van:</span>
+                            <span className="font-bold text-slate-700">${tr.hiacePrice.oneWay} USD</span>
+                          </div>
                         )}
                       </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+                ))}
 
-        {/* VIEW 3: DRIVER PROFILE & PHOTO */}
-        {mainView === 'profile' && (
-          <section className="mt-6 max-w-3xl">
-            <div className="rounded-3xl bg-white p-6 sm:p-10 shadow-md border border-ink/10">
-              <div className="flex items-center gap-3 pb-6 border-b border-ink/10">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-nile text-white shadow-md">
-                  <User className="h-6 w-6" />
-                </div>
+                {/* Custom DB Destinations */}
+                {destinations.map((d) => (
+                  <div
+                    key={d.id}
+                    className="overflow-hidden rounded-2xl bg-white border border-amber-200 shadow-sm flex flex-col justify-between"
+                  >
+                    {d.image_url && (
+                      <div className="h-40 w-full overflow-hidden bg-slate-100">
+                        <img src={d.image_url} alt={d.name} className="h-full w-full object-cover" />
+                      </div>
+                    )}
+                    <div className="p-4">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2 py-0.5 rounded">
+                          Custom Route
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditTrip(d)}
+                            className="p-1.5 text-slate-500 hover:text-slate-900 rounded"
+                          >
+                            <Edit2 className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteTrip(d.id)}
+                            className="p-1.5 text-slate-500 hover:text-red-600 rounded"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                      <h4 className="text-base font-black text-slate-900 mt-2">{d.name}</h4>
+                      <p className="text-xs text-slate-500 mt-1 line-clamp-2">{d.description}</p>
+                      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                        <span className="text-slate-500">Cash Rate:</span>
+                        <span className="font-black text-slate-900">${d.est_price_egp} USD</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ========================================================================= */}
+          {/* VIEW 3: REVIEWS MODERATION & MANAGEMENT */}
+          {/* ========================================================================= */}
+          {currentView === 'reviews' && (
+            <div className="space-y-6">
+              {/* Header & Quick Action */}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white border border-slate-200 p-5 rounded-2xl shadow-sm">
                 <div>
-                  <h2 className="text-2xl font-black text-ink">Captain Mostafa Profile & Photo</h2>
-                  <p className="text-xs text-muted">
-                    Upload your photo directly from your computer and update your public bio.
+                  <h3 className="text-base font-black text-slate-900">Customer Reviews & Social Proof</h3>
+                  <p className="text-xs text-slate-500">
+                    Manage published reviews, verify test feedback, and publish/hide reviews instantly.
                   </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setNewReviewModal(true)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-nile hover:bg-ink text-white text-xs font-bold transition-all shadow-md"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Add Test Review</span>
+                </button>
+              </div>
+
+              {/* Review KPI Stats */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">
+                    Total Reviews
+                  </span>
+                  <div className="mt-2 flex items-baseline justify-between">
+                    <span className="text-2xl font-black text-slate-900">{reviews.length}</span>
+                    <span className="text-xs font-semibold text-slate-500">Submitted</span>
+                  </div>
+                </div>
+
+                <div
+                  onClick={() => setReviewFilter('approved')}
+                  className="cursor-pointer rounded-2xl bg-white border border-slate-200 p-4 shadow-sm hover:border-emerald-400 transition-colors"
+                >
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-600 block">
+                    Published Live
+                  </span>
+                  <div className="mt-2 flex items-baseline justify-between">
+                    <span className="text-2xl font-black text-emerald-600">{approvedReviewsCount}</span>
+                    <span className="text-xs font-semibold text-emerald-700">Active</span>
+                  </div>
+                </div>
+
+                <div
+                  onClick={() => setReviewFilter('pending')}
+                  className="cursor-pointer rounded-2xl bg-white border border-slate-200 p-4 shadow-sm hover:border-amber-400 transition-colors"
+                >
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-amber-600 block">
+                    Pending Moderation
+                  </span>
+                  <div className="mt-2 flex items-baseline justify-between">
+                    <span className="text-2xl font-black text-amber-600">{pendingReviewsCount}</span>
+                    <span className="text-xs font-semibold text-amber-700">Unapproved</span>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-amber-500 block">
+                    Average Score
+                  </span>
+                  <div className="mt-2 flex items-baseline justify-between">
+                    <span className="text-2xl font-black text-slate-900">
+                      {reviews.length > 0
+                        ? (reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length).toFixed(1)
+                        : '5.0'}
+                    </span>
+                    <span className="text-xs font-semibold text-amber-600 flex items-center gap-0.5">
+                      <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" /> / 5.0
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              <form onSubmit={handleSaveProfile} className="mt-6 space-y-6">
-                {/* Image Upload Component for Driver Photo */}
-                <ImageUpload
-                  label="Upload Driver Portrait Photo"
-                  currentUrl={profilePhoto}
-                  folder="driver"
-                  onImageUploaded={(url) => setProfilePhoto(url)}
-                />
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
-                      Driver Name
-                    </label>
-                    <input
-                      required
-                      value={profileName}
-                      onChange={(e) => setProfileName(e.target.value)}
-                      className="field"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
-                      Professional Title
-                    </label>
-                    <input
-                      required
-                      value={profileTitle}
-                      onChange={(e) => setProfileTitle(e.target.value)}
-                      className="field"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
-                      WhatsApp Phone Number (with Country Code)
-                    </label>
-                    <input
-                      required
-                      value={profilePhone}
-                      onChange={(e) => setProfilePhone(e.target.value)}
-                      placeholder="201000000000"
-                      className="field"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
-                      Experience Years
-                    </label>
-                    <input
-                      type="number"
-                      required
-                      value={profileExp}
-                      onChange={(e) => setProfileExp(Number(e.target.value))}
-                      className="field"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
-                    Vehicle Model & Features
-                  </label>
-                  <input
-                    value={profileCar}
-                    onChange={(e) => setProfileCar(e.target.value)}
-                    placeholder="e.g. Modern Toyota Hiace Minivan · High Output A/C · Bottled Water"
-                    className="field"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
-                    Welcome Message to Tourists (Bio)
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={profileBio}
-                    onChange={(e) => setProfileBio(e.target.value)}
-                    className="field text-sm"
-                  />
-                </div>
-
+              {/* Review Filter Tabs */}
+              <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl w-fit border border-slate-200">
                 <button
-                  type="submit"
-                  disabled={saving}
-                  className="pill-nile inline-flex items-center gap-2 text-sm font-bold shadow-md"
+                  type="button"
+                  onClick={() => setReviewFilter('all')}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    reviewFilter === 'all'
+                      ? 'bg-white text-slate-900 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
                 >
-                  <Save className="h-4 w-4" />
-                  <span>{saving ? 'Saving Profile…' : 'Save Profile Changes'}</span>
+                  All ({reviews.length})
                 </button>
-              </form>
+                <button
+                  type="button"
+                  onClick={() => setReviewFilter('approved')}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    reviewFilter === 'approved'
+                      ? 'bg-white text-slate-900 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Published ({approvedReviewsCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReviewFilter('pending')}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    reviewFilter === 'pending'
+                      ? 'bg-white text-slate-900 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Pending ({pendingReviewsCount})
+                </button>
+              </div>
+
+              {/* Reviews Cards Grid */}
+              {filteredReviews.length === 0 ? (
+                <div className="rounded-3xl bg-white border border-slate-200 p-12 text-center shadow-sm">
+                  <MessageSquareQuote className="mx-auto h-12 w-12 text-slate-300 mb-3" />
+                  <h3 className="text-base font-bold text-slate-800">No reviews found in this filter</h3>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Click "Add Test Review" above to publish your first testimonial.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {filteredReviews.map((r) => (
+                    <div
+                      key={r.id}
+                      className={`rounded-2xl border p-5 flex flex-col justify-between shadow-sm transition-all ${
+                        r.is_approved ? 'bg-white border-slate-200' : 'bg-amber-50/50 border-amber-200'
+                      }`}
+                    >
+                      <div>
+                        {/* Status & Rating */}
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center text-amber-500 gap-0.5">
+                            {[...Array(5)].map((_, i) => (
+                              <Star
+                                key={i}
+                                className={`h-4 w-4 ${
+                                  i < r.rating
+                                    ? 'fill-amber-500 text-amber-500'
+                                    : 'text-slate-200 stroke-slate-300'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                              r.is_approved
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {r.is_approved ? 'Live' : 'Hidden'}
+                          </span>
+                        </div>
+
+                        {/* Reviewer */}
+                        <h4 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
+                          <span>{r.guest_flag || '🌍'}</span>
+                          <span>{r.guest_name}</span>
+                          <span className="text-xs font-normal text-slate-400">({r.guest_country})</span>
+                        </h4>
+
+                        <p className="text-xs font-semibold text-nile mt-0.5">{r.trip_route}</p>
+
+                        <p className="text-xs text-slate-600 mt-2.5 leading-relaxed italic bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                          "{r.review_text}"
+                        </p>
+                      </div>
+
+                      {/* Card Action Controls */}
+                      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleReviewApproval(r)}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                            r.is_approved
+                              ? 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                              : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                          }`}
+                        >
+                          {r.is_approved ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                          <span>{r.is_approved ? 'Hide' : 'Publish'}</span>
+                        </button>
+
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setEditingReview(r)}
+                            className="p-1.5 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors"
+                            title="Edit Review"
+                          >
+                            <Edit2 className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteReview(r.id)}
+                            className="p-1.5 text-slate-500 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors"
+                            title="Delete Review"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-          </section>
-        )}
+          )}
 
-      </div>
+          {/* ========================================================================= */}
+          {/* VIEW 4: ANALYTICS & REVENUE */}
+          {/* ========================================================================= */}
+          {currentView === 'analytics' && (
+            <div className="rounded-3xl bg-white border border-slate-200 p-8 shadow-sm space-y-6">
+              <div>
+                <h3 className="text-lg font-black text-slate-900">Operational Metrics & Revenue Breakdown</h3>
+                <p className="text-xs text-slate-500">Financial tracking and ride conversion indicators.</p>
+              </div>
 
-      {/* MODAL 1: TRIP CREATE / EDIT MODAL */}
-      {editingTrip && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-ink/10">
-            <div className="flex items-center justify-between pb-4 border-b border-ink/10">
-              <h3 className="text-xl font-black text-ink">
-                {isNewTrip ? 'Create New Trip Route' : 'Edit Trip Route'}
-              </h3>
+              <div className="grid sm:grid-cols-3 gap-6">
+                <div className="rounded-2xl bg-slate-50 p-5 border border-slate-200">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Conversion Rate</p>
+                  <p className="text-3xl font-black text-emerald-600 mt-2">
+                    {rows.length > 0 ? Math.round((approvedCount / rows.length) * 100) : 0}%
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-1">Confirmed vs Total inquiries</p>
+                </div>
+
+                <div className="rounded-2xl bg-slate-50 p-5 border border-slate-200">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Average Ride Value</p>
+                  <p className="text-3xl font-black text-amber-600 mt-2">
+                    ${approvedCount > 0 ? Math.round(totalUSDRevenue / approvedCount) : 0} USD
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-1">Per confirmed trip</p>
+                </div>
+
+                <div className="rounded-2xl bg-slate-50 p-5 border border-slate-200">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Total USD Volume</p>
+                  <p className="text-3xl font-black text-slate-900 mt-2">${totalUSDRevenue} USD</p>
+                  <p className="text-[11px] text-slate-500 mt-1">100% Cash payment on dropoff</p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* ========================================================================= */}
+      {/* 3. BOOKING DECISION MODAL */}
+      {/* ========================================================================= */}
+      {activeBooking && modalMode && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in">
+          <div className="w-full max-w-lg rounded-3xl bg-white border border-slate-200 p-6 shadow-2xl text-slate-900">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+              <div className="flex items-center gap-2">
+                <div
+                  className={`size-8 rounded-xl flex items-center justify-center font-bold ${
+                    modalMode === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
+                  }`}
+                >
+                  {modalMode === 'approved' ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-slate-900">
+                    {modalMode === 'approved' ? 'Confirm Reservation & Quote' : 'Decline Reservation'}
+                  </h3>
+                  <p className="text-xs text-slate-500">Passenger: {activeBooking.guest_name}</p>
+                </div>
+              </div>
               <button
                 type="button"
-                onClick={() => setEditingTrip(null)}
-                className="p-1 rounded-full text-muted hover:bg-sand hover:text-ink"
+                onClick={closeBookingModal}
+                className="p-1 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveTrip} className="mt-6 space-y-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
-                  Trip Title
-                </label>
-                <input
-                  required
-                  value={editingTrip.name || ''}
-                  onChange={(e) => setEditingTrip({ ...editingTrip, name: e.target.value })}
-                  placeholder="e.g. Luxor to Cairo Express"
-                  className="field"
-                />
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
-                    Pickup Default
-                  </label>
-                  <input
-                    value={editingTrip.pickup_default || 'Luxor'}
-                    onChange={(e) => setEditingTrip({ ...editingTrip, pickup_default: e.target.value })}
-                    className="field"
-                  />
+            <div className="space-y-4 py-4 text-xs">
+              <div className="rounded-xl bg-slate-50 p-3 border border-slate-200 space-y-1">
+                <div className="text-slate-500 font-medium">Route:</div>
+                <div className="font-bold text-nile text-sm">
+                  {activeBooking.pickup_location} → {activeBooking.dropoff_location}
                 </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
-                    Dropoff Destination
-                  </label>
-                  <input
-                    value={editingTrip.dropoff_default || ''}
-                    onChange={(e) => setEditingTrip({ ...editingTrip, dropoff_default: e.target.value })}
-                    placeholder="e.g. Cairo Pyramids"
-                    className="field"
-                  />
+                <div className="text-slate-500">
+                  {new Date(activeBooking.pickup_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} ·{' '}
+                  {activeBooking.passengers_count ?? activeBooking.passengers} Guests ·{' '}
+                  {activeBooking.vehicle_type?.toUpperCase() || 'SEDAN'}
                 </div>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              {modalMode === 'approved' && (
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
-                    Price (EGP)
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Final Cash Price in US Dollars ($ USD)
                   </label>
                   <input
                     type="number"
-                    required
-                    value={editingTrip.est_price_egp || ''}
-                    onChange={(e) => setEditingTrip({ ...editingTrip, est_price_egp: Number(e.target.value) })}
-                    className="field"
+                    value={finalPrice}
+                    onChange={(e) => setFinalPrice(e.target.value)}
+                    placeholder="e.g. 53"
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 font-bold focus:outline-none focus:border-nile focus:bg-white"
                   />
-                  {rates && Number(editingTrip.est_price_egp) > 0 && (
-                    <p className="mt-1 text-xs text-muted">
-                      about{' '}
-                      {formatPrice(convert(Number(editingTrip.est_price_egp), 'USD', rates), 'USD')} /{' '}
-                      {formatPrice(convert(Number(editingTrip.est_price_egp), 'EUR', rates), 'EUR')}
-                    </p>
-                  )}
+                  <p className="text-[11px] text-slate-500 mt-1">Passenger pays this exact amount in cash on dropoff.</p>
                 </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
-                    Badge (e.g. Top Rated, Intercity)
-                  </label>
-                  <input
-                    value={editingTrip.badge || 'Popular'}
-                    onChange={(e) => setEditingTrip({ ...editingTrip, badge: e.target.value })}
-                    className="field"
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
-                    Duration
-                  </label>
-                  <input
-                    value={editingTrip.duration || 'Full Day'}
-                    onChange={(e) => setEditingTrip({ ...editingTrip, duration: e.target.value })}
-                    className="field"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
-                    Distance
-                  </label>
-                  <input
-                    value={editingTrip.distance || 'Scenic Highway'}
-                    onChange={(e) => setEditingTrip({ ...editingTrip, distance: e.target.value })}
-                    className="field"
-                  />
-                </div>
-              </div>
-
-              {/* Upload Image Component for Trip */}
-              <ImageUpload
-                label="Trip Cover Photo (Upload or Change)"
-                currentUrl={editingTrip.image_url}
-                folder="trips"
-                onImageUploaded={(url) => setEditingTrip({ ...editingTrip, image_url: url })}
-              />
+              )}
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
-                  Trip Description
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  Message / Confirmation Note to Traveler
                 </label>
+                <textarea
+                  rows={3}
+                  value={driverNote}
+                  onChange={(e) => setDriverNote(e.target.value)}
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-3 text-xs text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center justify-end gap-2.5 pt-4 border-t border-slate-200">
+              <button
+                type="button"
+                onClick={closeBookingModal}
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => handleConfirmDecision(false)}
+                className={`w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-black transition-all ${
+                  modalMode === 'approved'
+                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-md'
+                    : 'bg-rose-600 hover:bg-rose-700 text-white'
+                }`}
+              >
+                {saving ? 'Saving…' : modalMode === 'approved' ? 'Save & Confirm' : 'Decline Ride'}
+              </button>
+              {modalMode === 'approved' && activeBooking.guest_phone && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleConfirmDecision(true)}
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-all flex items-center justify-center gap-1.5 shadow-md"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  <span>Confirm & Open WhatsApp</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 4. TRIP / DESTINATION EDITOR MODAL (WITH PHOTO URL INPUT) */}
+      {/* ========================================================================= */}
+      {editingTrip && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in">
+          <form
+            onSubmit={handleSaveTrip}
+            className="w-full max-w-lg rounded-3xl bg-white border border-slate-200 p-6 shadow-2xl text-slate-900"
+          >
+            <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+              <h3 className="text-base font-black text-slate-900">
+                {isNewTrip ? 'Create New Custom Route' : 'Edit Route Details'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingTrip(null)}
+                className="p-1 rounded-xl text-slate-400 hover:text-slate-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3 py-4 text-xs">
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">Route Name</label>
+                <input
+                  type="text"
+                  required
+                  value={editingTrip.name || ''}
+                  onChange={(e) => setEditingTrip({ ...editingTrip, name: e.target.value })}
+                  placeholder="e.g. Luxor to Dendera Temple"
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                />
+              </div>
+
+              {/* Trip Photo URL Field with Live Preview */}
+              <div>
+                <label className="block text-slate-700 font-bold mb-1 flex items-center gap-1.5">
+                  <ImageIcon className="h-3.5 w-3.5 text-nile" />
+                  <span>Trip Photo URL</span>
+                </label>
+                <input
+                  type="url"
+                  value={editingTrip.image_url || ''}
+                  onChange={(e) => setEditingTrip({ ...editingTrip, image_url: e.target.value })}
+                  placeholder="https://images.unsplash.com/photo-..."
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                />
+                {editingTrip.image_url && (
+                  <div className="mt-2 h-24 w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                    <img
+                      src={editingTrip.image_url}
+                      alt="Trip Preview"
+                      className="h-full w-full object-cover"
+                      onError={(e) => ((e.target as any).style.display = 'none')}
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">Pickup Default</label>
+                  <input
+                    type="text"
+                    value={editingTrip.pickup_default || ''}
+                    onChange={(e) => setEditingTrip({ ...editingTrip, pickup_default: e.target.value })}
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">Dropoff Default</label>
+                  <input
+                    type="text"
+                    value={editingTrip.dropoff_default || ''}
+                    onChange={(e) => setEditingTrip({ ...editingTrip, dropoff_default: e.target.value })}
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">Cash Price (USD $)</label>
+                  <input
+                    type="number"
+                    value={editingTrip.est_price_egp || ''}
+                    onChange={(e) => setEditingTrip({ ...editingTrip, est_price_egp: Number(e.target.value) })}
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">Estimated Duration</label>
+                  <input
+                    type="text"
+                    value={editingTrip.duration || ''}
+                    onChange={(e) => setEditingTrip({ ...editingTrip, duration: e.target.value })}
+                    placeholder="e.g. 2 - 3 hrs"
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">Description</label>
                 <textarea
                   rows={2}
                   value={editingTrip.description || ''}
                   onChange={(e) => setEditingTrip({ ...editingTrip, description: e.target.value })}
-                  className="field text-sm"
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
                 />
               </div>
+            </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-ink/10">
+            <div className="flex items-center justify-between pt-4 border-t border-slate-200">
+              {!isNewTrip && editingTrip.id && (
+                <button
+                  type="button"
+                  onClick={() => handleDeleteTrip(editingTrip.id!)}
+                  className="text-xs text-rose-600 hover:text-rose-700 font-bold"
+                >
+                  Delete Route
+                </button>
+              )}
+              <div className="flex items-center gap-2 ml-auto">
                 <button
                   type="button"
                   onClick={() => setEditingTrip(null)}
-                  className="pill-white text-xs"
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="pill-nile text-xs"
+                  className="px-5 py-2 rounded-xl bg-nile hover:bg-ink text-white text-xs font-black shadow-md"
                 >
-                  {saving ? 'Saving…' : 'Save Trip to Website'}
+                  {saving ? 'Saving…' : 'Save Route'}
                 </button>
               </div>
-            </form>
-          </div>
+            </div>
+          </form>
         </div>
       )}
 
-      {/* MODAL 2: BOOKING DECISION MODAL */}
-      {activeBooking && modalMode && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="relative w-full max-w-lg overflow-hidden rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-ink/10">
-            <div className="flex items-start justify-between pb-4 border-b border-ink/10">
-              <div>
-                <span
-                  className={`inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider ${
-                    modalMode === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
-                  }`}
-                >
-                  {modalMode === 'approved' ? 'Approve & Confirm Ride' : 'Decline Booking'}
-                </span>
-                <h3 className="mt-2 text-2xl font-black text-ink">
-                  {modalMode === 'approved' ? 'Confirm Details with Tourist' : 'Decline Request'}
-                </h3>
-                <p className="text-xs text-muted mt-0.5">
-                  Guest: <strong>{activeBooking.guest_name}</strong> · {activeBooking.pickup_location} → {activeBooking.dropoff_location}
-                </p>
-              </div>
-
+      {/* ========================================================================= */}
+      {/* 5. ADD TEST REVIEW MODAL */}
+      {/* ========================================================================= */}
+      {newReviewModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in">
+          <form
+            onSubmit={handleCreateTestReview}
+            className="w-full max-w-lg rounded-3xl bg-white border border-slate-200 p-6 shadow-2xl text-slate-900"
+          >
+            <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+              <h3 className="text-base font-black text-slate-900">Add Test Review</h3>
               <button
                 type="button"
-                onClick={closeBookingModal}
-                className="rounded-full p-1.5 text-muted hover:bg-sand hover:text-ink transition-colors"
+                onClick={() => setNewReviewModal(false)}
+                className="p-1 rounded-xl text-slate-400 hover:text-slate-700"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="mt-6 space-y-4">
-              {modalMode === 'approved' && (
+            <div className="space-y-3.5 py-4 text-xs">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
-                    Final Cash Price (EGP)
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="number"
-                      required
-                      value={finalPrice}
-                      onChange={(e) => setFinalPrice(e.target.value)}
-                      placeholder="e.g. 1200"
-                      className="field text-lg font-black pl-4 pr-16"
-                    />
-                    <span className="absolute right-4 top-3 text-sm font-bold text-muted">EGP</span>
-                  </div>
-                  {rates && Number(finalPrice) > 0 && (
-                    <p className="mt-1 text-xs text-muted">
-                      about {formatPrice(convert(Number(finalPrice), 'USD', rates), 'USD')} /{' '}
-                      {formatPrice(convert(Number(finalPrice), 'EUR', rates), 'EUR')}
-                    </p>
-                  )}
+                  <label className="block text-slate-700 font-bold mb-1">Traveler Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={newReviewData.guest_name}
+                    onChange={(e) => setNewReviewData({ ...newReviewData, guest_name: e.target.value })}
+                    placeholder="e.g. Sarah Jenkins"
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                  />
                 </div>
-              )}
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">Country</label>
+                  <input
+                    type="text"
+                    required
+                    value={newReviewData.guest_country}
+                    onChange={(e) => setNewReviewData({ ...newReviewData, guest_country: e.target.value })}
+                    placeholder="e.g. United Kingdom"
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                  />
+                </div>
+              </div>
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
-                  Message / WhatsApp Note to Tourist
-                </label>
-                <textarea
-                  rows={3}
-                  value={driverNote}
-                  onChange={(e) => setDriverNote(e.target.value)}
-                  className="field text-sm"
-                  placeholder="Type a greeting or instructions for the tourist..."
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">Trip Route</label>
+                  <select
+                    value={newReviewData.trip_route}
+                    onChange={(e) => setNewReviewData({ ...newReviewData, trip_route: e.target.value })}
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                  >
+                    <option value="Luxor ↔ Aswan">Luxor ↔ Aswan</option>
+                    <option value="Luxor ↔ Hurghada">Luxor ↔ Hurghada</option>
+                    <option value="Luxor ↔ Marsa Alam">Luxor ↔ Marsa Alam</option>
+                    <option value="Hurghada to Luxor Full-Day Excursion">Hurghada to Luxor Full-Day</option>
+                    <option value="Luxor Sunrise Hot Air Balloon">Hot Air Balloon</option>
+                    <option value="Airport Transfer VIP">Airport Transfer VIP</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">Rating (1 to 5 Stars)</label>
+                  <select
+                    value={newReviewData.rating}
+                    onChange={(e) => setNewReviewData({ ...newReviewData, rating: Number(e.target.value) })}
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                  >
+                    <option value={5}>⭐⭐⭐⭐⭐ (5 Stars)</option>
+                    <option value={4}>⭐⭐⭐⭐ (4 Stars)</option>
+                    <option value={3}>⭐⭐⭐ (3 Stars)</option>
+                  </select>
+                </div>
               </div>
 
               <div>
-                <span className="text-[11px] font-bold text-muted uppercase tracking-wider block mb-1.5">
-                  Quick Message Templates
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {modalMode === 'approved' ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDriverNote(
-                            `Hello ${activeBooking.guest_name}! Captain Mostafa here. Your trip is approved! I will wait for you at ${activeBooking.pickup_location} on ${new Date(activeBooking.pickup_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. Total: ${finalPrice || activeBooking.est_price_egp} EGP cash.`
-                          )
-                        }
-                        className="rounded-lg bg-sand/70 px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-sand"
-                      >
-                        Standard confirmation
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDriverNote(
-                            `Confirmed! Clean AC van and cold water ready. Please let me know your hotel room number or WhatsApp when ready.`
-                          )
-                        }
-                        className="rounded-lg bg-sand/70 px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-sand"
-                      >
-                        Hotel meetup details
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDriverNote(
-                            `Confirmed! I will be waiting at arrivals holding a greeting sign with your name: "${activeBooking.guest_name}".`
-                          )
-                        }
-                        className="rounded-lg bg-sand/70 px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-sand"
-                      >
-                        Airport sign greeting
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setDriverNote('Unfortunately I am already booked on this day and time. Wish you a great stay!')}
-                      className="rounded-lg bg-sand/70 px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-sand"
-                    >
-                      Already booked
-                    </button>
-                  )}
-                </div>
+                <label className="block text-slate-700 font-bold mb-1">Review Comments</label>
+                <textarea
+                  rows={3}
+                  required
+                  value={newReviewData.review_text}
+                  onChange={(e) => setNewReviewData({ ...newReviewData, review_text: e.target.value })}
+                  placeholder="Share how punctual the driver was, car cleanliness, ice-cold air conditioning, and safe driving..."
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                />
               </div>
             </div>
 
-            <div className="mt-8 flex flex-col sm:flex-row items-center justify-end gap-3 pt-4 border-t border-ink/10">
+            <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-200">
               <button
                 type="button"
-                onClick={closeBookingModal}
-                disabled={saving}
-                className="w-full sm:w-auto rounded-full border border-ink/20 px-5 py-2.5 text-xs font-bold text-ink hover:bg-sand"
+                onClick={() => setNewReviewModal(false)}
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
               >
                 Cancel
               </button>
-
               <button
-                type="button"
+                type="submit"
                 disabled={saving}
-                onClick={() => handleConfirmDecision(false)}
-                className={`w-full sm:w-auto rounded-full px-5 py-2.5 text-xs font-bold text-white transition-all ${
-                  modalMode === 'approved' ? 'bg-ink hover:bg-nile' : 'bg-red-700 hover:bg-red-800'
-                }`}
+                className="px-5 py-2 rounded-xl bg-nile hover:bg-ink text-white text-xs font-black shadow-md"
               >
-                {saving ? 'Saving…' : modalMode === 'approved' ? 'Confirm Approval' : 'Confirm Decline'}
+                {saving ? 'Publishing…' : 'Publish Review'}
               </button>
-
-              {modalMode === 'approved' && (
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => handleConfirmDecision(true)}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-full bg-[#25D366] px-5 py-2.5 text-xs font-bold text-white shadow-md hover:bg-emerald-600 transition-all"
-                >
-                  <MessageCircle className="h-4 w-4 fill-white" />
-                  <span>Approve & WhatsApp</span>
-                </button>
-              )}
             </div>
-          </div>
+          </form>
         </div>
       )}
-    </main>
+
+      {/* ========================================================================= */}
+      {/* 6. EDIT EXISTING REVIEW MODAL */}
+      {/* ========================================================================= */}
+      {editingReview && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in">
+          <form
+            onSubmit={handleSaveReview}
+            className="w-full max-w-lg rounded-3xl bg-white border border-slate-200 p-6 shadow-2xl text-slate-900"
+          >
+            <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+              <h3 className="text-base font-black text-slate-900">Edit Review</h3>
+              <button
+                type="button"
+                onClick={() => setEditingReview(null)}
+                className="p-1 rounded-xl text-slate-400 hover:text-slate-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3.5 py-4 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">Traveler Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingReview.guest_name}
+                    onChange={(e) => setEditingReview({ ...editingReview, guest_name: e.target.value })}
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">Country</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingReview.guest_country}
+                    onChange={(e) => setEditingReview({ ...editingReview, guest_country: e.target.value })}
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">Trip Route</label>
+                  <input
+                    type="text"
+                    value={editingReview.trip_route}
+                    onChange={(e) => setEditingReview({ ...editingReview, trip_route: e.target.value })}
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">Rating</label>
+                  <select
+                    value={editingReview.rating}
+                    onChange={(e) => setEditingReview({ ...editingReview, rating: Number(e.target.value) })}
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                  >
+                    <option value={5}>⭐⭐⭐⭐⭐ (5 Stars)</option>
+                    <option value={4}>⭐⭐⭐⭐ (4 Stars)</option>
+                    <option value={3}>⭐⭐⭐ (3 Stars)</option>
+                    <option value={2}>⭐⭐ (2 Stars)</option>
+                    <option value={1}>⭐ (1 Star)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">Review Comments</label>
+                <textarea
+                  rows={3}
+                  required
+                  value={editingReview.review_text}
+                  onChange={(e) => setEditingReview({ ...editingReview, review_text: e.target.value })}
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                />
+              </div>
+
+              <div className="flex items-center gap-2 pt-1">
+                <input
+                  type="checkbox"
+                  id="review-approved"
+                  checked={editingReview.is_approved}
+                  onChange={(e) => setEditingReview({ ...editingReview, is_approved: e.target.checked })}
+                  className="rounded border-slate-300 text-nile focus:ring-nile"
+                />
+                <label htmlFor="review-approved" className="text-xs font-bold text-slate-800">
+                  Approved & Visible on Website
+                </label>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-200">
+              <button
+                type="button"
+                onClick={() => setEditingReview(null)}
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="px-5 py-2 rounded-xl bg-nile hover:bg-ink text-white text-xs font-black shadow-md"
+              >
+                {saving ? 'Saving…' : 'Save Changes'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
   )
 }

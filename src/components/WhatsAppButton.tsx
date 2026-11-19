@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { MessageCircle, X } from 'lucide-react'
 import { useI18n } from '../context/I18nContext'
 
-// Default WhatsApp number for Captain Mostafa
+// Default WhatsApp number for Submarina Trips
 const DEFAULT_WHATSAPP_NUMBER = '201098459135'
 
 export default function WhatsAppButton({ phone = DEFAULT_WHATSAPP_NUMBER }: { phone?: string }) {
@@ -12,8 +12,8 @@ export default function WhatsAppButton({ phone = DEFAULT_WHATSAPP_NUMBER }: { ph
 
   const defaultMsg = encodeURIComponent(
     isRtl
-      ? 'مرحباً كابتن مصطفى! أود الاستفسار عن رحلة في الأقصر.'
-      : "Hello Captain Mostafa! I'm planning a trip in Luxor and have a question."
+      ? 'مرحباً شركة Submarina Trips! أود الاستفسار عن رحلة في مصر.'
+      : "Hello Submarina Trips! I'm planning a trip in Egypt and have a question."
   )
   const whatsappUrl = `https://wa.me/${cleanPhone}?text=${defaultMsg}`
 
@@ -22,7 +22,7 @@ export default function WhatsAppButton({ phone = DEFAULT_WHATSAPP_NUMBER }: { ph
       {showTooltip && (
         <div className="relative flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 shadow-xl border border-ink/10 text-xs font-medium text-ink transition-all animate-bounce">
           <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span>{t('whatsapp.chatWith')}</span>
+          <span>{t('chat.floatingBtn')}</span>
           <button
             type="button"
             onClick={() => setShowTooltip(false)}
@@ -39,7 +39,7 @@ export default function WhatsAppButton({ phone = DEFAULT_WHATSAPP_NUMBER }: { ph
         target="_blank"
         rel="noopener noreferrer"
         className="group relative flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-[#25D366]/30 transition-all duration-300 hover:scale-110 hover:shadow-xl hover:shadow-[#25D366]/40 focus:outline-none focus:ring-4 focus:ring-[#25D366]/30"
-        aria-label="Chat directly with Captain Mostafa on WhatsApp"
+        aria-label="Chat directly with Submarina Trips on WhatsApp"
       >
         <span className="absolute -top-1 -right-1 flex h-4 w-4">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-75"></span>

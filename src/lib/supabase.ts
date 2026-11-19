@@ -55,7 +55,12 @@ export type Booking = {
   dropoff_location: string
   pickup_at: string
   passengers: number
+  passengers_count?: number
   bags: number
+  luggage_count?: number
+  vehicle_type?: string | null
+  est_price_usd?: number | null
+  final_price_usd?: number | null
   notes: string | null
   est_price_egp: number | null
   final_price_egp: number | null

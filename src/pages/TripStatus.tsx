@@ -21,20 +21,20 @@ import {
 
 const STATUS_CONFIG = {
   pending: {
-    title: 'Waiting for Captain Mostafa',
-    desc: 'Mostafa has received your request and will review it shortly. Keep this link open or bookmark it.',
+    title: 'Waiting for Submarina Trips Confirmation',
+    desc: 'Our dispatch team and driver have received your reservation and will review it shortly. Keep this link open or bookmark it.',
     badgeClass: 'bg-amber-100 text-amber-800 border-amber-300',
     icon: Clock,
   },
   approved: {
-    title: 'Trip Approved by Captain Mostafa',
-    desc: 'Your private ride is confirmed! Mostafa will meet you at the requested pickup time and location.',
+    title: 'Trip Confirmed by Submarina Trips',
+    desc: 'Your private ride is confirmed! Your driver will meet you at the requested pickup time and location with a personalized welcome sign.',
     badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300',
     icon: CheckCircle2,
   },
   rejected: {
-    title: 'Captain Mostafa Is Unavailable',
-    desc: 'Unfortunately, Mostafa is already booked or unable to take this specific route at this time.',
+    title: 'Submarina Trips Is Fully Booked',
+    desc: 'Unfortunately, our fleet is fully booked or unable to take this specific route at this time.',
     badgeClass: 'bg-red-100 text-red-800 border-red-300',
     icon: XCircle,
   },
@@ -140,7 +140,7 @@ export default function TripStatus() {
   const rawCashPrice = t.final_price_egp ?? t.est_price_egp
   const whatsappUrl = driverPhone
     ? `https://wa.me/${driverPhone}?text=${encodeURIComponent(
-        `Hello Captain Mostafa! Inquiring about my booking (${t.pickup_location} to ${t.dropoff_location}) under the name ${t.guest_name}.`
+        `Hello Submarina Trips! Inquiring about my booking (${t.pickup_location} to ${t.dropoff_location}) under the name ${t.guest_name}.`
       )}`
     : null
 
@@ -149,14 +149,13 @@ export default function TripStatus() {
       <div className="mx-auto max-w-2xl">
         {/* Status Card */}
         <div className="overflow-hidden rounded-3xl bg-white p-5 sm:p-10 shadow-xl border border-ink/10">
-          {/* Top Bar with Badge & Currency */}
+          {/* Top Bar with Badge */}
           <div className="flex items-center justify-between pb-6 border-b border-ink/10">
             <div className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold uppercase tracking-wider border ${currentConfig.badgeClass}`}>
               <StatusIcon className="h-3.5 w-3.5" />
               <span>{t.status}</span>
             </div>
-
-            <CurrencySwitcher />
+            <span className="text-xs font-bold text-nile">Submarina Trips</span>
           </div>
 
           {/* Heading */}
@@ -169,11 +168,11 @@ export default function TripStatus() {
             </p>
           </div>
 
-          {/* Note from Mostafa if present */}
+          {/* Note from Dispatch if present */}
           {t.driver_note && (
             <div className="mt-6 rounded-2xl bg-sand/80 p-5 border border-ink/10">
               <span className="text-xs font-bold uppercase tracking-wider text-nile block mb-1">
-                Message from Captain Mostafa:
+                Message from Submarina Trips:
               </span>
               <p className="text-sm font-medium text-ink italic">"{t.driver_note}"</p>
             </div>
@@ -234,31 +233,24 @@ export default function TripStatus() {
               </span>
 
               {rawCashPrice ? (
-                <>
-                  <div className="mt-1 whitespace-nowrap text-[2rem] font-black leading-tight text-ink sm:text-4xl">
-                    {format(rawCashPrice)}
-                  </div>
-                  {currency !== 'EGP' && rates && (
-                    <div className="mt-0.5 whitespace-nowrap text-base font-semibold text-muted">
-                      {formatPrice(rawCashPrice, 'EGP')}
-                    </div>
-                  )}
-                </>
+                <div className="mt-1 whitespace-nowrap text-[2rem] font-black leading-tight text-ink sm:text-4xl">
+                  {format(rawCashPrice)} USD
+                </div>
               ) : (
                 <div className="mt-1 text-2xl font-black text-ink">To be confirmed</div>
               )}
 
               <p className="mt-3 text-sm text-muted">
-                Rates update daily. You pay Mostafa in cash in EGP at drop-off.
+                All rates in USD. You pay directly in cash in USD at drop-off.
               </p>
 
               <span className="mt-3 inline-flex max-w-full items-center whitespace-nowrap rounded-full bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-800">
-                💵 Pay Cash at Dropoff
+                💵 Pay Cash USD at Dropoff
               </span>
             </div>
           </div>
 
-          {/* Contact Mostafa Directly */}
+          {/* Contact Submarina Trips Directly */}
           <div className="mt-6 flex flex-col sm:flex-row items-center gap-3">
             {whatsappUrl && (
               <a
@@ -268,7 +260,7 @@ export default function TripStatus() {
                 className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-3 text-xs font-bold text-white shadow-md hover:bg-emerald-600 transition-all"
               >
                 <MessageCircle className="h-4 w-4 fill-white" />
-                <span>Chat with Mostafa on WhatsApp</span>
+                <span>Chat with Submarina Trips on WhatsApp</span>
               </a>
             )}
 

@@ -1,16 +1,13 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useEffect, useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, Destination } from '../lib/supabase'
-import { TripCard } from '../data/trips'
-import { useCurrency } from '../context/CurrencyContext'
+import { STATIC_TRIPS, TripCard, VehicleType, TripType } from '../data/trips'
+import { getLocalizedTrip } from '../data/tripTranslations'
 import { useI18n } from '../context/I18nContext'
-import { formatPrice } from '../lib/currency'
-import DestinationSelect from './DestinationSelect'
+import { sendDriverBookingEmail } from '../lib/email'
 import {
-  Check,
   ShieldAlert,
   Sparkles,
-  X,
   Users,
   Luggage,
   ArrowLeft,
@@ -18,11 +15,22 @@ import {
   Minus,
   Plus,
   UserCheck,
+  ShieldCheck,
+  Car,
+  Clock,
+  MapPin,
+  Check,
+  Mail,
+  Phone,
+  Calendar,
+  AlertCircle,
 } from 'lucide-react'
 
 interface BookingFormProps {
-  destinations: Destination[]
+  destinations?: Destination[]
   selectedTrip?: TripCard | null
+  initialVehicle?: VehicleType
+  initialTripType?: TripType
   onClearSelectedTrip?: () => void
 }
 
@@ -32,29 +40,49 @@ function toLocalInput(date: Date) {
 }
 
 export default function BookingForm({
-  destinations,
-  selectedTrip,
+  selectedTrip: propSelectedTrip,
+  initialVehicle = 'sedan',
+  initialTripType = 'one-way',
   onClearSelectedTrip,
 }: BookingFormProps) {
   const nav = useNavigate()
-  const { format, currency, rates } = useCurrency()
-  const { t, isRtl } = useI18n()
+  const { t, lang, isRtl } = useI18n()
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [user, setUser] = useState<any>(null)
   const [step, setStep] = useState<1 | 2>(1)
 
-  const [destinationId, setDestinationId] = useState<string>('')
-  const [pickup, setPickup] = useState<string>('Luxor')
-  const [dropoff, setDropoff] = useState<string>('')
+  // Active chosen trip
+  const [activeTrip, setActiveTrip] = useState<TripCard>(() => propSelectedTrip || STATIC_TRIPS[0])
+  const [vehicle, setVehicle] = useState<VehicleType>(initialVehicle)
+  const [tripType, setTripType] = useState<TripType>(initialTripType)
+
+  // Form Fields
+  const [pickup, setPickup] = useState<string>(activeTrip.pickup)
+  const [dropoff, setDropoff] = useState<string>(activeTrip.dropoff)
   const [when, setWhen] = useState<string>('')
+  const [passengers, setPassengers] = useState(2)
+  const [bags, setBags] = useState(1)
+
+  // Contact Info
   const [guestName, setGuestName] = useState<string>('')
   const [guestEmail, setGuestEmail] = useState<string>('')
   const [phone, setPhone] = useState<string>('')
   const [notes, setNotes] = useState<string>('')
-  const [passengers, setPassengers] = useState(2)
-  const [bags, setBags] = useState(0)
 
+  // Sync if propSelectedTrip changes externally
+  useEffect(() => {
+    if (propSelectedTrip) {
+      setActiveTrip(propSelectedTrip)
+      setPickup(propSelectedTrip.pickup)
+      setDropoff(propSelectedTrip.dropoff)
+      setVehicle('sedan')
+      setTripType(propSelectedTrip.allowRoundTrip ? initialTripType : 'one-way')
+      setStep(1)
+    }
+  }, [propSelectedTrip, initialTripType])
+
+  // Fetch logged in user details if available
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user: u } }) => {
       if (u) {
@@ -70,35 +98,60 @@ export default function BookingForm({
     })
   }, [])
 
-  // Sync with selected trip from cards if clicked
-  useEffect(() => {
-    if (selectedTrip) {
-      setPickup(selectedTrip.pickup)
-      setDropoff(selectedTrip.dropoff)
-      setStep(1)
-      const matched = destinations.find(
-        (d) => d.slug === selectedTrip.slug || d.name.toLowerCase().includes(selectedTrip.slug.toLowerCase())
-      )
-      if (matched) {
-        setDestinationId(matched.id)
-      } else {
-        setDestinationId('')
+  // Dynamic Price Calculation in USD
+  const calculatedPrice = useMemo(() => {
+    if (activeTrip.isPerPerson && activeTrip.perPersonRate) {
+      return activeTrip.perPersonRate * passengers
+    }
+
+    if (vehicle === 'luxury' && activeTrip.luxuryPrice) {
+      return tripType === 'round-trip' && activeTrip.allowRoundTrip && activeTrip.luxuryPrice.roundTrip
+        ? activeTrip.luxuryPrice.roundTrip
+        : activeTrip.luxuryPrice.oneWay
+    }
+
+    if (vehicle === 'hiace' && activeTrip.hiacePrice) {
+      return tripType === 'round-trip' && activeTrip.allowRoundTrip && activeTrip.hiacePrice.roundTrip
+        ? activeTrip.hiacePrice.roundTrip
+        : activeTrip.hiacePrice.oneWay
+    }
+
+    // Default Sedan
+    return tripType === 'round-trip' && activeTrip.allowRoundTrip && activeTrip.sedanPrice.roundTrip
+      ? activeTrip.sedanPrice.roundTrip
+      : activeTrip.sedanPrice.oneWay
+  }, [activeTrip, vehicle, tripType, passengers])
+
+  const minWhen = toLocalInput(new Date(Date.now() + 3 * 60 * 60 * 1000))
+
+  function handleSelectRoute(tripId: string) {
+    const found = STATIC_TRIPS.find((t) => t.id === tripId)
+    if (found) {
+      setActiveTrip(found)
+      setPickup(found.pickup)
+      setDropoff(found.dropoff)
+      // Reset vehicle if selected vehicle is not available on this route
+      if (vehicle === 'hiace' && !found.hiacePrice) {
+        setVehicle('sedan')
+      }
+      if (vehicle === 'luxury' && !found.luxuryPrice) {
+        setVehicle('sedan')
+      }
+      if (!found.allowRoundTrip) {
+        setTripType('one-way')
       }
     }
-  }, [selectedTrip, destinations])
-
-  const currentDest = destinations.find((d) => d.id === destinationId)
-  const estEgp = currentDest?.est_price_egp ?? selectedTrip?.est_price_egp ?? null
-  const minWhen = toLocalInput(new Date(Date.now() + 3 * 60 * 60 * 1000))
+  }
 
   function validateStep1(): string | null {
     if (!pickup.trim()) return 'Please enter a pickup location.'
     if (!dropoff.trim()) return 'Please enter a dropoff destination.'
     if (!when) return 'Please choose a pickup date and time.'
-    if (new Date(when).getTime() < Date.now() + 3 * 60 * 60 * 1000)
+    if (new Date(when).getTime() < Date.now() + 2.5 * 60 * 60 * 1000) {
       return 'Pickup must be at least 3 hours from now.'
-    if (passengers < 1 || passengers > 6) return 'Travelers must be between 1 and 6.'
-    if (bags < 0 || bags > 10) return 'Luggage bags must be between 0 and 10.'
+    }
+    if (passengers < 1 || passengers > 15) return 'Travelers must be between 1 and 15.'
+    if (bags < 0 || bags > 15) return 'Luggage bags must be between 0 and 15.'
     return null
   }
 
@@ -112,7 +165,7 @@ export default function BookingForm({
     setStep(2)
   }
 
-  async function submit(e: FormEvent<HTMLFormElement>) {
+  async function submitBooking(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setErr('')
 
@@ -123,7 +176,7 @@ export default function BookingForm({
       return
     }
     if (!guestName.trim()) {
-      setErr('Please enter the lead traveler name.')
+      setErr('Please enter the lead traveler full name.')
       return
     }
     if (phone.replace(/\D/g, '').length < 6) {
@@ -132,42 +185,63 @@ export default function BookingForm({
     }
 
     const f = new FormData(e.currentTarget)
-    if (f.get('website')) return // honeypot: bots fill this hidden field
+    if (f.get('website')) return // honeypot
 
     setBusy(true)
 
-    const notesVal = notes.trim() || null
-    const emailVal = guestEmail.trim() || null
+    // Format rich metadata into notes to ensure full backwards and forward compatibility
+    const structuredNotes = `[Vehicle: ${vehicle.toUpperCase()} | Trip: ${tripType.toUpperCase()} | Total: $${calculatedPrice} USD | Service: Meet & Greet Included] ${
+      notes.trim() ? `• Guest notes: ${notes.trim()}` : ''
+    }`.trim()
 
     const params: any = {
-      p_destination: destinationId || null,
-      p_pickup: pickup,
-      p_dropoff: dropoff,
+      p_destination: null,
+      p_pickup: pickup.trim(),
+      p_dropoff: dropoff.trim(),
       p_pickup_at: new Date(when).toISOString(),
       p_passengers: passengers,
       p_bags: bags,
       p_name: guestName.trim(),
       p_phone: phone.trim(),
-      p_email: emailVal,
-      p_notes: notesVal,
+      p_email: guestEmail.trim() || null,
+      p_notes: structuredNotes,
     }
 
-    let { data, error } = await supabase.rpc('create_booking', params)
+    const { data, error } = await supabase.rpc('create_booking', params)
 
-    setBusy(false)
-    if (error) return setErr(error.message)
+    if (error) {
+      setBusy(false)
+      return setErr(error.message)
+    }
 
     const token = data as string
-    void supabase.functions.invoke('booking-notify', { body: { token } }).catch(() => {})
 
+    // Dispatch email notification to driver / company
+    void sendDriverBookingEmail({
+      token,
+      guestName: guestName.trim(),
+      guestEmail: guestEmail.trim() || null,
+      guestPhone: phone.trim(),
+      pickupLocation: pickup.trim(),
+      dropoffLocation: dropoff.trim(),
+      pickupAt: new Date(when).toISOString(),
+      passengers,
+      bags,
+      vehicleType: vehicle,
+      tripType,
+      priceUsd: calculatedPrice,
+      notes: notes.trim() || null,
+    }).catch(() => {})
+
+    setBusy(false)
     nav(`/trip/${token}`)
   }
 
   return (
-    <div className="box-border w-full max-w-full overflow-x-hidden rounded-3xl bg-white p-4 sm:p-8 shadow-xl border border-ink/10">
-      {/* Signed-in traveler friendly banner (Image 1 fix) */}
+    <div className="w-full max-w-full overflow-hidden rounded-3xl bg-white p-5 sm:p-9 shadow-2xl border border-ink/10">
+      {/* Signed-in Traveler Alert */}
       {user && (
-        <div className="mb-5 flex items-center gap-2.5 rounded-2xl bg-emerald-50 px-4 py-3 text-xs sm:text-sm font-medium text-emerald-900 border border-emerald-200">
+        <div className="mb-6 flex items-center gap-2.5 rounded-2xl bg-emerald-50 px-4 py-3 text-xs sm:text-sm font-medium text-emerald-900 border border-emerald-200">
           <UserCheck className="h-4 w-4 shrink-0 text-emerald-600" />
           <span>
             {t('booking.signedInAs')}{' '}
@@ -180,375 +254,486 @@ export default function BookingForm({
       )}
 
       {/* Selected Route Banner */}
-      {selectedTrip && (
-        <div className="mb-6 flex min-w-0 items-center justify-between gap-3 rounded-2xl bg-sand/70 p-4 border border-ink/10">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-nile text-white">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs uppercase font-bold text-nile">{t('booking.selectedRoute')}</p>
-              <h4 className="truncate font-bold text-ink">{selectedTrip.title}</h4>
-            </div>
+      <div className="mb-6 flex items-center justify-between gap-3 rounded-2xl bg-sand/70 p-4 border border-ink/10">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-nile text-white shadow">
+            <Sparkles className="h-5 w-5" />
           </div>
-          {onClearSelectedTrip && (
-            <button
-              type="button"
-              onClick={onClearSelectedTrip}
-              className="shrink-0 rounded-full p-1.5 text-muted hover:bg-white hover:text-ink transition-colors"
-              title="Clear selected route"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
+          <div className="min-w-0">
+            <p className="text-[10px] uppercase font-bold tracking-wider text-nile">
+              {t('booking.selectedRoute')}
+            </p>
+            <h4 className="truncate font-black text-sm sm:text-base text-ink">
+              {getLocalizedTrip(activeTrip, lang).title}
+            </h4>
+          </div>
+        </div>
+        {onClearSelectedTrip && (
+          <button
+            type="button"
+            onClick={onClearSelectedTrip}
+            className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-bold text-muted hover:text-ink shadow-sm transition-colors"
+          >
+            {t('booking.changeRoute')}
+          </button>
+        )}
+      </div>
+
+      {/* Progress Steps Header */}
+      <div className="mb-8 flex items-center justify-between border-b border-ink/10 pb-4">
+        <div className="flex items-center gap-3">
+          <span
+            className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
+              step === 1 ? 'bg-nile text-white shadow-sm' : 'bg-emerald-600 text-white'
+            }`}
+          >
+            {step === 1 ? '1' : <Check className="h-4 w-4" />}
+          </span>
+          <span className={`text-xs sm:text-sm font-bold ${step === 1 ? 'text-ink' : 'text-muted'}`}>
+            {t('booking.step1')}
+          </span>
+        </div>
+
+        <div className="h-0.5 w-12 sm:w-20 bg-ink/10" />
+
+        <div className="flex items-center gap-3">
+          <span
+            className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
+              step === 2 ? 'bg-nile text-white shadow-sm' : 'bg-sand text-muted'
+            }`}
+          >
+            2
+          </span>
+          <span className={`text-xs sm:text-sm font-bold ${step === 2 ? 'text-ink' : 'text-muted'}`}>
+            {t('booking.step2')}
+          </span>
+        </div>
+      </div>
+
+      {/* Error Alert */}
+      {err && (
+        <div className="mb-6 flex items-start gap-3 rounded-2xl bg-red-50 p-4 text-xs font-semibold text-red-900 border border-red-200">
+          <ShieldAlert className="h-4 w-4 shrink-0 text-red-600 mt-0.5" />
+          <span>{err}</span>
         </div>
       )}
 
-      <form onSubmit={submit} className="w-full min-w-0 max-w-full">
-        {/* Step progress */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between text-xs font-bold">
-            <span className={step === 1 ? 'text-nile' : 'text-muted'}>{t('booking.step1')}</span>
-            <span className={step === 2 ? 'text-nile' : 'text-muted'}>{t('booking.step2')}</span>
-          </div>
-          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-sand">
-            <div
-              className={`h-full rounded-full bg-nile transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                step === 1 ? 'w-1/2' : 'w-full'
-              }`}
-            />
-          </div>
-        </div>
+      {/* Booking Form Body */}
+      <form onSubmit={submitBooking}>
+        <input type="text" name="website" className="hidden" tabIndex={-1} autoComplete="off" />
 
-        {/* Error message */}
-        {err && (
-          <div
-            role="alert"
-            className="mb-5 flex items-center gap-2 rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700 border border-red-200"
-          >
-            <ShieldAlert className="h-4 w-4 shrink-0" />
-            <span>{err}</span>
-          </div>
-        )}
-
-        {step === 1 ? (
-          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
-            {/* Destination selector */}
-            <div className="min-w-0 sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted">
-                {t('booking.destination')}
+        {/* ================= STEP 1: TRIP & VEHICLE SELECTION ================= */}
+        {step === 1 && (
+          <div className="space-y-6 animate-in fade-in duration-200">
+            {/* Route Selector Dropdown */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-2">
+                {t('booking.chooseRoute')}
               </label>
-              <DestinationSelect
-                destinations={destinations}
-                value={destinationId}
-                onChange={setDestinationId}
-              />
+              <select
+                value={activeTrip.id}
+                onChange={(e) => handleSelectRoute(e.target.value)}
+                className="w-full rounded-2xl border border-ink/20 bg-sand/30 p-3.5 text-xs sm:text-sm font-bold text-ink focus:border-nile focus:bg-white focus:outline-none focus:ring-2 focus:ring-nile/20"
+              >
+                {STATIC_TRIPS.map((st) => {
+                  const locSt = getLocalizedTrip(st, lang)
+                  return (
+                    <option key={st.id} value={st.id}>
+                      {locSt.title} — ${st.sedanPrice.oneWay} USD
+                    </option>
+                  )
+                })}
+              </select>
             </div>
 
-            {/* Pickup Location */}
-            <div className="min-w-0">
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted">
-                {t('booking.pickup')}
-              </label>
-              <input
-                name="pickup"
-                required
-                value={pickup}
-                onChange={(e) => setPickup(e.target.value)}
-                placeholder={t('booking.pickupPlaceholder')}
-                className="field"
-              />
+            {/* Vehicle Type Selection */}
+            {!activeTrip.isPerPerson && (
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-2.5">
+                  {t('booking.vehicleType')}
+                </label>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {/* Sedan Option */}
+                  <button
+                    type="button"
+                    onClick={() => setVehicle('sedan')}
+                    className={`flex flex-col items-start rounded-2xl p-3.5 border text-left transition-all ${
+                      vehicle === 'sedan'
+                        ? 'border-nile bg-nile/5 ring-2 ring-nile/30 shadow-sm'
+                        : 'border-ink/10 bg-white hover:bg-sand/40'
+                    }`}
+                  >
+                    <div className="flex w-full items-center justify-between mb-1.5">
+                      <span className="font-bold text-xs sm:text-sm text-ink flex items-center gap-1.5">
+                        <Car className="h-4 w-4 text-nile" />
+                        {t('booking.vehSedanTitle')}
+                      </span>
+                      <span className="text-xs font-black text-nile">
+                        ${tripType === 'round-trip' && activeTrip.allowRoundTrip && activeTrip.sedanPrice.roundTrip ? activeTrip.sedanPrice.roundTrip : activeTrip.sedanPrice.oneWay} USD
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-muted">{t('booking.vehSedanSub')}</p>
+                  </button>
+
+                  {/* Luxury Car Option */}
+                  {activeTrip.luxuryPrice ? (
+                    <button
+                      type="button"
+                      onClick={() => setVehicle('luxury')}
+                      className={`flex flex-col items-start rounded-2xl p-3.5 border text-left transition-all ${
+                        vehicle === 'luxury'
+                          ? 'border-nile bg-nile/5 ring-2 ring-nile/30 shadow-sm'
+                          : 'border-ink/10 bg-white hover:bg-sand/40'
+                      }`}
+                    >
+                      <div className="flex w-full items-center justify-between mb-1.5">
+                        <span className="font-bold text-xs sm:text-sm text-ink flex items-center gap-1.5">
+                          <Sparkles className="h-4 w-4 text-amber-500" />
+                          {t('booking.vehLuxuryTitle')}
+                        </span>
+                        <span className="text-xs font-black text-nile">
+                          ${tripType === 'round-trip' && activeTrip.allowRoundTrip && activeTrip.luxuryPrice.roundTrip ? activeTrip.luxuryPrice.roundTrip : activeTrip.luxuryPrice.oneWay} USD
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-muted">{t('booking.vehLuxurySub')}</p>
+                    </button>
+                  ) : (
+                    <div className="flex flex-col items-start rounded-2xl p-3.5 border border-dashed border-ink/15 bg-sand/20 opacity-50">
+                      <span className="font-bold text-xs text-muted">{t('booking.vehLuxuryTitle')}</span>
+                      <p className="text-[11px] text-muted">{t('booking.notOffered')}</p>
+                    </div>
+                  )}
+
+                  {/* HiAce Van Option */}
+                  {activeTrip.hiacePrice ? (
+                    <button
+                      type="button"
+                      onClick={() => setVehicle('hiace')}
+                      className={`flex flex-col items-start rounded-2xl p-3.5 border text-left transition-all ${
+                        vehicle === 'hiace'
+                          ? 'border-nile bg-nile/5 ring-2 ring-nile/30 shadow-sm'
+                          : 'border-ink/10 bg-white hover:bg-sand/40'
+                      }`}
+                    >
+                      <div className="flex w-full items-center justify-between mb-1.5">
+                        <span className="font-bold text-xs sm:text-sm text-ink flex items-center gap-1.5">
+                          <Users className="h-4 w-4 text-nile" />
+                          {t('booking.vehHiAceTitle')}
+                        </span>
+                        <span className="text-xs font-black text-nile">
+                          ${tripType === 'round-trip' && activeTrip.allowRoundTrip && activeTrip.hiacePrice.roundTrip ? activeTrip.hiacePrice.roundTrip : activeTrip.hiacePrice.oneWay} USD
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-muted">{t('booking.vehHiAceSub')}</p>
+                    </button>
+                  ) : (
+                    <div className="flex flex-col items-start rounded-2xl p-3.5 border border-dashed border-ink/15 bg-sand/20 opacity-50">
+                      <span className="font-bold text-xs text-muted">{t('booking.vehHiAceTitle')}</span>
+                      <p className="text-[11px] text-muted">{t('booking.notOffered')}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Trip Type (One-Way vs Round-Trip) */}
+            {activeTrip.allowRoundTrip && (
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-2">
+                  {t('booking.tripType')}
+                </label>
+                <div className="grid grid-cols-2 gap-3 max-w-md">
+                  <button
+                    type="button"
+                    onClick={() => setTripType('one-way')}
+                    className={`rounded-2xl py-2.5 px-4 text-xs font-bold border transition-all ${
+                      tripType === 'one-way'
+                        ? 'bg-ink text-white border-ink shadow-sm'
+                        : 'bg-white text-ink border-ink/20 hover:bg-sand/40'
+                    }`}
+                  >
+                    {t('booking.oneWay')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTripType('round-trip')}
+                    className={`rounded-2xl py-2.5 px-4 text-xs font-bold border transition-all ${
+                      tripType === 'round-trip'
+                        ? 'bg-ink text-white border-ink shadow-sm'
+                        : 'bg-white text-ink border-ink/20 hover:bg-sand/40'
+                    }`}
+                  >
+                    {t('booking.roundTrip')}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Pickup & Dropoff Input Fields */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
+                  {t('booking.pickup')}
+                </label>
+                <div className="relative">
+                  <MapPin className="absolute left-3.5 top-3.5 h-4 w-4 text-nile rtl:left-auto rtl:right-3.5" />
+                  <input
+                    type="text"
+                    required
+                    value={pickup}
+                    onChange={(e) => setPickup(e.target.value)}
+                    placeholder={t('booking.pickupPlaceholder')}
+                    className="w-full rounded-2xl border border-ink/20 bg-sand/20 py-3 pl-10 pr-4 text-xs sm:text-sm font-semibold text-ink focus:border-nile focus:bg-white focus:outline-none focus:ring-2 focus:ring-nile/20 rtl:pl-4 rtl:pr-10"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
+                  {t('booking.dropoff')}
+                </label>
+                <div className="relative">
+                  <MapPin className="absolute left-3.5 top-3.5 h-4 w-4 text-amber-600 rtl:left-auto rtl:right-3.5" />
+                  <input
+                    type="text"
+                    required
+                    value={dropoff}
+                    onChange={(e) => setDropoff(e.target.value)}
+                    placeholder={t('booking.dropoffPlaceholder')}
+                    className="w-full rounded-2xl border border-ink/20 bg-sand/20 py-3 pl-10 pr-4 text-xs sm:text-sm font-semibold text-ink focus:border-nile focus:bg-white focus:outline-none focus:ring-2 focus:ring-nile/20 rtl:pl-4 rtl:pr-10"
+                  />
+                </div>
+              </div>
             </div>
 
-            {/* Dropoff Location */}
-            <div className="min-w-0">
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted">
-                {t('booking.dropoff')}
-              </label>
-              <input
-                name="dropoff"
-                required
-                value={dropoff}
-                onChange={(e) => setDropoff(e.target.value)}
-                placeholder={t('booking.dropoffPlaceholder')}
-                className="field"
-              />
-            </div>
-
-            {/* Pickup Time */}
-            <div className="min-w-0 sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted">
+            {/* Date & Time Picker */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
                 {t('booking.when')}
               </label>
-              <input
-                name="when"
-                type="datetime-local"
-                required
-                min={minWhen}
-                value={when}
-                onChange={(e) => setWhen(e.target.value)}
-                className="field field-datetime box-border h-[52px] w-full min-w-0 max-w-full appearance-none"
-              />
+              <div className="relative">
+                <Calendar className="absolute left-3.5 top-3.5 h-4 w-4 text-muted rtl:left-auto rtl:right-3.5" />
+                <input
+                  type="datetime-local"
+                  required
+                  min={minWhen}
+                  value={when}
+                  onChange={(e) => setWhen(e.target.value)}
+                  className="w-full rounded-2xl border border-ink/20 bg-sand/20 py-3 pl-10 pr-4 text-xs sm:text-sm font-semibold text-ink focus:border-nile focus:bg-white focus:outline-none focus:ring-2 focus:ring-nile/20 rtl:pl-4 rtl:pr-10"
+                />
+              </div>
             </div>
 
-            {/* Travelers & Luggage Counter Controls (Image 2 Fix: Eliminates icon & number overlap) */}
-            <div className="min-w-0 sm:col-span-2">
-              <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted">
-                {t('booking.travelersGroup')}
-              </label>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {/* Passengers Counter */}
-                <div className="box-border flex items-center justify-between rounded-2xl border border-ink/15 bg-white p-3.5 shadow-xs transition-colors hover:border-nile/40">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sand text-nile">
-                      <Users className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <span className="block text-[11px] font-bold uppercase tracking-wider text-muted">
-                        {t('booking.passengers')}
-                      </span>
-                      <span className="text-sm font-extrabold text-ink">
-                        {passengers} {t('booking.guests')}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPassengers((p) => Math.max(1, p - 1))}
-                      disabled={passengers <= 1}
-                      className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/15 bg-sand font-bold text-ink transition-all hover:bg-ink hover:text-white disabled:opacity-30 disabled:pointer-events-none active:scale-95"
-                      aria-label="Decrease passengers"
-                    >
-                      <Minus className="h-3.5 w-3.5" />
-                    </button>
-                    <span className="w-6 text-center text-base font-black text-ink">{passengers}</span>
-                    <button
-                      type="button"
-                      onClick={() => setPassengers((p) => Math.min(6, p + 1))}
-                      disabled={passengers >= 6}
-                      className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/15 bg-sand font-bold text-ink transition-all hover:bg-ink hover:text-white disabled:opacity-30 disabled:pointer-events-none active:scale-95"
-                      aria-label="Increase passengers"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+            {/* Passengers & Luggage Counters */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              {/* Passengers */}
+              <div className="rounded-2xl border border-ink/10 bg-sand/30 p-3.5 flex items-center justify-between">
+                <div>
+                  <span className="text-xs font-bold text-ink block">{t('booking.passengers')}</span>
+                  <span className="text-[11px] text-muted">
+                    {passengers} {t('booking.guests')}
+                  </span>
                 </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPassengers((p) => Math.max(1, p - 1))}
+                    aria-label="Decrease passengers"
+                    className="flex h-8 w-8 items-center justify-center rounded-xl bg-white border border-ink/15 text-ink hover:bg-sand transition-colors"
+                  >
+                    <Minus className="h-3.5 w-3.5" />
+                  </button>
+                  <span className="w-6 text-center text-xs font-bold text-ink">{passengers}</span>
+                  <button
+                    type="button"
+                    onClick={() => setPassengers((p) => Math.min(15, p + 1))}
+                    aria-label="Increase passengers"
+                    className="flex h-8 w-8 items-center justify-center rounded-xl bg-white border border-ink/15 text-ink hover:bg-sand transition-colors"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
 
-                {/* Luggage Counter */}
-                <div className="box-border flex items-center justify-between rounded-2xl border border-ink/15 bg-white p-3.5 shadow-xs transition-colors hover:border-nile/40">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sand text-nile">
-                      <Luggage className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <span className="block text-[11px] font-bold uppercase tracking-wider text-muted">
-                        {t('booking.bags')}
-                      </span>
-                      <span className="text-sm font-extrabold text-ink">
-                        {bags} {t('booking.bagsLabel')}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setBags((b) => Math.max(0, b - 1))}
-                      disabled={bags <= 0}
-                      className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/15 bg-sand font-bold text-ink transition-all hover:bg-ink hover:text-white disabled:opacity-30 disabled:pointer-events-none active:scale-95"
-                      aria-label="Decrease luggage"
-                    >
-                      <Minus className="h-3.5 w-3.5" />
-                    </button>
-                    <span className="w-6 text-center text-base font-black text-ink">{bags}</span>
-                    <button
-                      type="button"
-                      onClick={() => setBags((b) => Math.min(10, b + 1))}
-                      disabled={bags >= 10}
-                      className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/15 bg-sand font-bold text-ink transition-all hover:bg-ink hover:text-white disabled:opacity-30 disabled:pointer-events-none active:scale-95"
-                      aria-label="Increase luggage"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+              {/* Luggage Bags */}
+              <div className="rounded-2xl border border-ink/10 bg-sand/30 p-3.5 flex items-center justify-between">
+                <div>
+                  <span className="text-xs font-bold text-ink block">{t('booking.bags')}</span>
+                  <span className="text-[11px] text-muted">
+                    {bags} {t('booking.bagsLabel')}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setBags((b) => Math.max(0, b - 1))}
+                    aria-label="Decrease luggage"
+                    className="flex h-8 w-8 items-center justify-center rounded-xl bg-white border border-ink/15 text-ink hover:bg-sand transition-colors"
+                  >
+                    <Minus className="h-3.5 w-3.5" />
+                  </button>
+                  <span className="w-6 text-center text-xs font-bold text-ink">{bags}</span>
+                  <button
+                    type="button"
+                    onClick={() => setBags((b) => Math.min(15, b + 1))}
+                    aria-label="Increase luggage"
+                    className="flex h-8 w-8 items-center justify-center rounded-xl bg-white border border-ink/15 text-ink hover:bg-sand transition-colors"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
                 </div>
               </div>
             </div>
 
-            {/* Price highlight */}
-            <div className="box-border flex min-w-0 w-full max-w-full flex-col justify-between gap-3 rounded-2xl border border-ink/10 bg-sand/50 p-4 sm:col-span-2 sm:flex-row sm:items-center">
-              <div className="min-w-0">
-                <span className="text-xs font-bold uppercase text-muted block">{t('booking.estPrice')}</span>
-                {estEgp ? (
-                  <>
-                    <span className="mt-0.5 block whitespace-nowrap text-[2rem] font-black leading-tight text-ink sm:text-4xl">
-                      {format(estEgp)}
-                    </span>
-                    {currency !== 'EGP' && rates && (
-                      <span className="mt-0.5 block whitespace-nowrap text-sm font-semibold text-muted">
-                        {formatPrice(estEgp, 'EGP')}
-                      </span>
-                    )}
-                    <p className="mt-2 text-sm text-muted">
-                      {t('booking.ratesNotice')}
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <span className="mt-0.5 block text-base font-bold text-ink">
-                      {t('booking.customRoute')}
-                    </span>
-                    <p className="mt-2 text-sm text-muted">
-                      {t('booking.ratesNotice')}
-                    </p>
-                  </>
-                )}
-              </div>
-              <div className="box-border flex min-w-0 max-w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-emerald-100/80 px-3 py-1.5 text-xs font-bold text-emerald-800">
-                <Check className="h-4 w-4 shrink-0 text-emerald-700" />
-                <span className="min-w-0">{t('booking.noCard')}</span>
+            {/* Price Summary Box (with Airport Meet & Greet Badge if airport route) */}
+            <div className="rounded-3xl bg-sand/80 p-5 border border-ink/10">
+              {activeTrip.category === 'airport' && (
+                <div className="flex items-center gap-2 text-xs font-bold text-amber-800 mb-2">
+                  <ShieldCheck className="h-4 w-4 text-amber-600 shrink-0" />
+                  <span>{t('booking.meetAndGreetNotice')}</span>
+                </div>
+              )}
+              <div className={`flex items-center justify-between ${activeTrip.category === 'airport' ? 'border-t border-ink/10 pt-3' : ''}`}>
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-muted block">
+                    {t('booking.estPrice')}
+                  </span>
+                  <p className="text-[11px] text-muted">{t('booking.ratesNotice')}</p>
+                </div>
+                <span className="text-3xl font-black text-ink">${calculatedPrice} USD</span>
               </div>
             </div>
 
+            {/* Step 1 Next Button */}
             <button
               type="button"
               onClick={goNext}
-              className="pill-nile box-border inline-flex w-full min-w-0 max-w-full items-center justify-center gap-2 text-base font-bold shadow-lg transition-all hover:shadow-xl sm:col-span-2"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-nile p-4 text-sm font-bold text-white shadow-xl hover:bg-ink transition-all duration-200"
             >
               <span>{t('booking.continue')}</span>
               <ArrowRight className="h-4 w-4 rtl:rotate-180" />
             </button>
           </div>
-        ) : (
-          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
-            {/* Trip summary */}
-            <div className="min-w-0 rounded-2xl bg-sand/50 p-4 border border-ink/10 text-sm space-y-2">
-              <div className="flex min-w-0 items-start justify-between gap-3">
-                <span className="shrink-0 text-muted">{t('booking.route')}</span>
-                <span className="min-w-0 break-words text-right font-bold text-ink">
-                  {pickup} → {dropoff}
-                </span>
-              </div>
-              <div className="flex min-w-0 items-start justify-between gap-3">
-                <span className="shrink-0 text-muted">{t('booking.when')}</span>
-                <span className="min-w-0 break-words text-right font-bold text-ink">
-                  {when
-                    ? new Date(when).toLocaleString(isRtl ? 'ar-EG' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' })
-                    : '—'}
-                </span>
-              </div>
-              <div className="flex min-w-0 items-center justify-between gap-3">
-                <span className="shrink-0 text-muted">{t('booking.passengers')}</span>
-                <span className="min-w-0 break-words text-right font-bold text-ink">
-                  {passengers} {t('booking.guests')} · {bags} {t('booking.bagsLabel')}
-                </span>
-              </div>
-              <div className="flex min-w-0 items-center justify-between gap-3 border-t border-ink/10 pt-2">
-                <span className="shrink-0 text-muted">{t('booking.estPrice')}</span>
-                <span className="min-w-0 whitespace-nowrap text-right font-black text-ink">
-                  {estEgp ? format(estEgp) : t('booking.quoteOnRequest')}
-                </span>
-              </div>
-              {estEgp && (
-                <p className="text-xs text-muted">
-                  {t('booking.ratesNotice')}
+        )}
+
+        {/* ================= STEP 2: TRAVELER CONTACT ================= */}
+        {step === 2 && (
+          <div className="space-y-6 animate-in fade-in duration-200">
+            {/* Quick Summary of Step 1 Selection */}
+            <div className="rounded-2xl bg-sand/60 p-4 border border-ink/10 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-bold text-ink">
+                  {activeTrip.title} ({vehicle.toUpperCase()} · {tripType.toUpperCase()})
                 </p>
-              )}
+                <p className="text-[11px] text-muted">
+                  {passengers} Guests · {bags} Bags · Total: ${calculatedPrice} USD
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="text-xs font-bold text-nile hover:underline"
+              >
+                Edit
+              </button>
             </div>
 
-            {/* Contact info */}
-            <div className="min-w-0">
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted">
-                {t('booking.name')}
+            {/* Full Name */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
+                {t('booking.fullName')}
               </label>
               <input
-                name="name"
+                type="text"
                 required
                 value={guestName}
                 onChange={(e) => setGuestName(e.target.value)}
-                placeholder={t('booking.namePlaceholder')}
-                className="field"
+                placeholder="e.g. John Smith"
+                className="w-full rounded-2xl border border-ink/20 bg-sand/20 p-3.5 text-xs sm:text-sm font-semibold text-ink focus:border-nile focus:bg-white focus:outline-none focus:ring-2 focus:ring-nile/20"
               />
             </div>
 
-            <div className="min-w-0">
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted">
-                {t('booking.phone')}
-              </label>
-              <input
-                name="phone"
-                required
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder={t('booking.phonePlaceholder')}
-                className="field"
-              />
-            </div>
-
-            <div className="min-w-0">
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted">
+            {/* Email Address */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
                 {t('booking.email')}
               </label>
-              <input
-                name="email"
-                type="email"
-                value={guestEmail}
-                onChange={(e) => setGuestEmail(e.target.value)}
-                placeholder="sarah@example.com"
-                className="field"
-              />
+              <div className="relative">
+                <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-muted rtl:left-auto rtl:right-3.5" />
+                <input
+                  type="email"
+                  required
+                  value={guestEmail}
+                  onChange={(e) => setGuestEmail(e.target.value)}
+                  placeholder="name@example.com"
+                  className="w-full rounded-2xl border border-ink/20 bg-sand/20 py-3.5 pl-10 pr-4 text-xs sm:text-sm font-semibold text-ink focus:border-nile focus:bg-white focus:outline-none focus:ring-2 focus:ring-nile/20 rtl:pl-4 rtl:pr-10"
+                />
+              </div>
+              <p className="mt-1 text-[11px] text-muted">
+                An instant booking email notification will also be dispatched directly to the driver team.
+              </p>
             </div>
 
-            <div className="min-w-0">
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted">
+            {/* Phone / WhatsApp */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
+                {t('booking.phone')}
+              </label>
+              <div className="relative">
+                <Phone className="absolute left-3.5 top-3.5 h-4 w-4 text-muted rtl:left-auto rtl:right-3.5" />
+                <input
+                  type="tel"
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+1 555 123 4567 / +44 7911..."
+                  className="w-full rounded-2xl border border-ink/20 bg-sand/20 py-3.5 pl-10 pr-4 text-xs sm:text-sm font-semibold text-ink focus:border-nile focus:bg-white focus:outline-none focus:ring-2 focus:ring-nile/20 rtl:pl-4 rtl:pr-10"
+                />
+              </div>
+            </div>
+
+            {/* Notes / Special Requests */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
                 {t('booking.notes')}
               </label>
               <textarea
-                name="notes"
-                rows={2}
-                maxLength={1000}
+                rows={3}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={t('booking.notesPlaceholder')}
-                className="field"
+                className="w-full rounded-2xl border border-ink/20 bg-sand/20 p-3.5 text-xs sm:text-sm font-semibold text-ink focus:border-nile focus:bg-white focus:outline-none focus:ring-2 focus:ring-nile/20"
               />
             </div>
 
-            {/* Honeypot field for bot protection */}
-            <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
-
-            <div className="flex min-w-0 flex-col items-stretch gap-3 sm:flex-row">
+            {/* Action Buttons */}
+            <div className="flex items-center gap-3 pt-2">
               <button
                 type="button"
-                onClick={() => {
-                  setErr('')
-                  setStep(1)
-                }}
-                className="pill-white box-border inline-flex w-full min-w-0 max-w-full items-center justify-center gap-2 border border-ink/15 text-sm font-bold sm:w-auto"
+                onClick={() => setStep(1)}
+                className="flex items-center gap-1.5 rounded-2xl border border-ink/20 px-5 py-3.5 text-xs font-bold text-ink hover:bg-sand transition-colors"
               >
                 <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
                 <span>{t('booking.back')}</span>
               </button>
+
               <button
+                type="submit"
                 disabled={busy}
-                className="pill-nile box-border inline-flex w-full min-w-0 max-w-full flex-1 items-center justify-center gap-2 text-base font-bold shadow-lg transition-all hover:shadow-xl"
+                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-nile p-4 text-sm font-bold text-white shadow-xl hover:bg-ink transition-all disabled:opacity-50"
               >
                 {busy ? (
-                  t('booking.submitting')
+                  <span>{t('booking.submitting')}</span>
                 ) : (
                   <>
-                    <span>{t('booking.sendRequest')}</span>
-                    <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+                    <span>{t('booking.submit')} (${calculatedPrice} USD)</span>
+                    <Check className="h-4 w-4" />
                   </>
                 )}
               </button>
             </div>
           </div>
         )}
-
-        <p className="mt-4 text-center text-xs text-muted">
-          {t('booking.recordedNotice')}
-        </p>
       </form>
     </div>
   )

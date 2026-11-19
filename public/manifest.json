@@ -1,7 +1,7 @@
 {
-  "name": "Ride Luxor - Private Chauffeur & Tours",
-  "short_name": "Ride Luxor",
-  "description": "Book private luxury chauffeur rides and excursions from Luxor to Aswan, Hurghada, and Cairo with Captain Mostafa.",
+  "name": "Submarina Trips - Private Transfers & Tours",
+  "short_name": "Submarina Trips",
+  "description": "Book private luxury chauffeur rides, VIP airport transfers, and day excursions with Submarina Trips (submarinatrips.com).",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait-primary",

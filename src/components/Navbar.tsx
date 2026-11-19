@@ -1,11 +1,9 @@
 import { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Menu, X, Car, UserCheck, User, ArrowRight, ShieldCheck, LogOut } from 'lucide-react'
-import CurrencySwitcher from './CurrencySwitcher'
+import { Menu, X, Car, UserCheck, User, ArrowRight, ShieldCheck, LogOut, Compass } from 'lucide-react'
 import LanguageSwitcher from './LanguageSwitcher'
 import { useI18n } from '../context/I18nContext'
 import { supabase } from '../lib/supabase'
-
 import InstallPwaButton from './InstallPwaButton'
 
 export default function Navbar() {
@@ -26,7 +24,6 @@ export default function Navbar() {
       const u = session?.user ?? null
       const currentId = u?.id ?? null
 
-      // Prevent redundant network roundtrips if user state didn't change
       if (lastUserId === currentId) return
       lastUserId = currentId
 
@@ -50,7 +47,6 @@ export default function Navbar() {
   }
 
   useEffect(() => {
-    // Throttle the scroll listener so it fires at most once per animation frame
     let ticking = false
     const handleScroll = () => {
       if (!ticking) {
@@ -65,7 +61,6 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  // Lock body scroll while the full-screen menu is open, and auto-close on desktop
   useEffect(() => {
     if (!mobileMenuOpen) return
     const original = document.body.style.overflow
@@ -97,262 +92,260 @@ export default function Navbar() {
 
   return (
     <>
-    <header
-      className={`fixed inset-x-0 top-0 z-30 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        scrolled
-          ? 'bg-paper/95 backdrop-blur-md shadow-md py-3 text-ink border-b border-ink/10'
-          : isLight
-          ? 'bg-gradient-to-b from-ink/80 via-ink/40 to-transparent py-4 text-white'
-          : 'bg-paper py-4 text-ink border-b border-ink/10'
-      }`}
-    >
-      <div className="mx-auto flex max-w-[1280px] items-center justify-between px-6">
-        {/* Brand: "Ride Luxor" (clicking scrolls to top / refreshes) */}
-        <Link
-          to="/"
-          onClick={handleBrandClick}
-          className="flex shrink-0 items-center gap-1.5 sm:gap-2.5 group cursor-pointer"
-          title="Ride Luxor - Home"
-        >
-          <div className="flex h-7 w-7 sm:h-9 sm:w-9 lg:h-8 lg:w-8 items-center justify-center rounded-lg sm:rounded-2xl overflow-hidden shadow-md transition-transform duration-300 group-hover:scale-105">
-            <img src="/favicon.svg" alt="Ride Luxor Logo" className="h-full w-full object-cover" />
-          </div>
-          <div>
-            <span className="whitespace-nowrap text-sm sm:text-lg lg:text-lg font-black tracking-tight leading-none block">
-              Ride Luxor
+      <header
+        className={`fixed inset-x-0 top-0 z-30 transition-all duration-300 ease-out ${
+          scrolled
+            ? 'bg-paper/95 backdrop-blur-md shadow-md py-3 text-ink border-b border-ink/10'
+            : isLight
+            ? 'bg-gradient-to-b from-black/80 via-black/40 to-transparent py-4 text-white'
+            : 'bg-paper py-4 text-ink border-b border-ink/10'
+        }`}
+      >
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between px-4 sm:px-6">
+          {/* Brand Logo & Name: Submarina Trips */}
+          <Link
+            to="/"
+            onClick={handleBrandClick}
+            className="flex shrink-0 items-center gap-2.5 group cursor-pointer"
+            title="Submarina Trips - Home"
+          >
+            <img
+              src="/logo.svg"
+              alt="Submarina Trips"
+              className="h-8 sm:h-9 w-auto max-w-[140px] sm:max-w-[160px] object-contain transition-transform duration-300 group-hover:scale-105"
+            />
+            <span className="whitespace-nowrap text-base sm:text-lg font-black tracking-tight leading-none block">
+              Submarina Trips
             </span>
-          </div>
-        </Link>
+          </Link>
 
-        {/* Desktop Navigation Links */}
-        <nav className="hidden lg:flex items-center gap-7 text-sm font-semibold">
-          <a href="/#trips" className="hover:opacity-75 transition-opacity">
-            {t('nav.trips')}
-          </a>
-          <a href="/#about" className="hover:opacity-75 transition-opacity">
-            {t('nav.about')}
-          </a>
-          <a href="/#reviews" className="hover:opacity-75 transition-opacity">
-            {t('nav.reviews')}
-          </a>
-        </nav>
+          {/* Desktop Navigation Links */}
+          <nav className="hidden lg:flex items-center gap-7 text-xs sm:text-sm font-semibold">
+            <a href="/#trips" className="hover:text-nile hover:opacity-100 transition-colors">
+              {t('nav.trips')}
+            </a>
+            <a href="/#fleet" className="hover:text-nile hover:opacity-100 transition-colors">
+              {t('nav.fleet')}
+            </a>
+            <a href="/#reviews" className="hover:text-nile hover:opacity-100 transition-colors">
+              {t('nav.reviews')}
+            </a>
+          </nav>
 
-        {/* Currency Switcher, Language & User Account */}
-        <div className="hidden md:flex items-center gap-3">
-          <LanguageSwitcher />
-          <CurrencySwitcher compact />
+          {/* Language Switcher & User Account (No currency coins per requirement!) */}
+          <div className="hidden md:flex items-center gap-3">
+            {/* Language Switcher with country flags */}
+            <LanguageSwitcher />
 
-          {/* Account status: Admin vs Tourist vs Guest */}
-          {isAdmin ? (
-            <div className="flex items-center gap-1.5">
+            {/* Account status: Admin vs Tourist vs Guest (Normal login for all) */}
+            {isAdmin ? (
+              <div className="flex items-center gap-1.5">
+                <Link
+                  to="/admin"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 text-amber-900 border border-amber-500/30 px-3 py-1.5 text-xs font-black hover:bg-amber-500 hover:text-white transition-all shadow-sm"
+                  title="Admin Dispatch Console"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 text-amber-600" />
+                  <span>{t('nav.admin')}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="rounded-full p-1.5 text-muted hover:text-ink hover:bg-sand transition-colors"
+                  title={t('nav.logout')}
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : user ? (
+              <div className="flex items-center gap-1.5">
+                <Link
+                  to="/my-trips"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-nile/10 text-nile px-3.5 py-1.5 text-xs font-bold hover:bg-nile hover:text-white transition-all shadow-sm"
+                  title="Traveler Dashboard"
+                >
+                  <UserCheck className="h-3.5 w-3.5" />
+                  <span>{t('nav.dashboard')}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="rounded-full p-1.5 text-muted hover:text-ink hover:bg-sand transition-colors"
+                  title={t('nav.logout')}
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : (
               <Link
-                to="/admin"
-                className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 text-amber-900 border border-amber-500/30 px-3 py-1.5 text-xs font-black hover:bg-amber-500 hover:text-white transition-all shadow-sm"
-                title="Captain Admin Console"
+                to="/login"
+                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold hover:opacity-80 transition-all border border-current/25"
               >
-                <ShieldCheck className="h-3.5 w-3.5 text-amber-600" />
-                <span>{t('nav.admin')}</span>
+                <User className="h-3.5 w-3.5" />
+                <span>{t('nav.signin')}</span>
               </Link>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="rounded-full p-1.5 text-muted hover:text-ink hover:bg-sand transition-colors"
-                title={t('nav.logout')}
-              >
-                <LogOut className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ) : user ? (
-            <div className="flex items-center gap-1.5">
-              <Link
-                to="/my-trips"
-                className="inline-flex items-center gap-1.5 rounded-full bg-nile/10 text-nile px-3.5 py-1.5 text-xs font-bold hover:bg-nile hover:text-white transition-all shadow-sm"
-                title="Traveler Dashboard"
-              >
-                <UserCheck className="h-3.5 w-3.5" />
-                <span>{t('nav.dashboard')}</span>
-              </Link>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="rounded-full p-1.5 text-muted hover:text-ink hover:bg-sand transition-colors"
-                title={t('nav.logout')}
-              >
-                <LogOut className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ) : (
-            <Link
-              to="/auth"
-              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold hover:opacity-80 transition-all border border-current/25"
+            )}
+
+            {/* Book Trip CTA */}
+            <a
+              href="/#book"
+              className="rounded-full bg-nile px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-ink transition-all duration-200"
             >
-              <User className="h-3.5 w-3.5" />
-              <span>{t('nav.signin')}</span>
-            </Link>
-          )}
+              {t('nav.bookNow')}
+            </a>
+          </div>
 
-          {/* Book Trip CTA */}
-          <a
-            href="/#book"
-            className={`rounded-full px-4 py-2 text-xs font-bold transition-all duration-300 shadow hover:shadow-lg ${
-              isLight
-                ? 'bg-blue-600 text-white hover:bg-blue-700'
-                : 'bg-blue-600 text-white hover:bg-blue-700'
-            }`}
-          >
-            {t('nav.bookNow')}
-          </a>
+          {/* Mobile menu trigger */}
+          <div className="flex md:hidden items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="p-2 rounded-xl text-current hover:bg-black/10 transition-colors"
+              aria-label="Toggle menu"
+            >
+              {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            </button>
+          </div>
         </div>
-
-        {/* Mobile menu trigger */}
-        <div className="flex md:hidden items-center">
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-1.5 rounded-xl hover:bg-black/10 transition-colors"
-            aria-label="Toggle menu"
-          >
-            {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-          </button>
-        </div>
-      </div>
-    </header>
+      </header>
 
       {/* Full-screen Mobile Menu */}
       {mobileMenuOpen && (
-          <div className="fixed inset-0 z-50 overflow-y-auto bg-paper text-ink md:hidden">
-            <div className="flex min-h-full flex-col">
-              {/* Top bar */}
-              <div className="flex items-center justify-between border-b border-ink/10 px-6 py-4">
-                <Link to="/" onClick={closeMenu} className="flex items-center gap-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl overflow-hidden shadow-md">
-                    <img src="/favicon.svg" alt="Ride Luxor Logo" className="h-full w-full object-cover" />
-                  </div>
-                  <span className="whitespace-nowrap text-base font-black tracking-tight">
-                    Ride Luxor
-                  </span>
-                </Link>
-                <div className="flex items-center gap-2">
-                  <InstallPwaButton />
-                  <button
-                    type="button"
-                    onClick={closeMenu}
-                    className="rounded-xl p-2 text-ink transition-colors hover:bg-sand"
-                    aria-label="Close menu"
-                  >
-                    <X className="h-6 w-6" />
-                  </button>
-                </div>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-paper text-ink md:hidden animate-in fade-in duration-200">
+          <div className="flex min-h-full flex-col">
+            {/* Top bar */}
+            <div className="flex items-center justify-between border-b border-ink/10 px-5 py-4">
+              <Link to="/" onClick={closeMenu} className="flex items-center gap-2.5">
+                <img
+                  src="/logo.svg"
+                  alt="Submarina Trips"
+                  className="h-8 w-auto max-w-[120px] object-contain"
+                />
+                <span className="whitespace-nowrap text-base font-black tracking-tight">
+                  Submarina Trips
+                </span>
+              </Link>
+              <div className="flex items-center gap-2">
+                <InstallPwaButton />
+                <button
+                  type="button"
+                  onClick={closeMenu}
+                  className="rounded-xl p-2 text-ink transition-colors hover:bg-sand"
+                  aria-label="Close menu"
+                >
+                  <X className="h-6 w-6" />
+                </button>
               </div>
+            </div>
 
-              {/* Links */}
-              <nav className="flex flex-1 flex-col px-6 py-6">
+            {/* Links & In-Menu Language Selection */}
+            <nav className="flex flex-1 flex-col px-5 py-5 space-y-4">
+              <div className="space-y-1">
                 <a
                   href="/#trips"
                   onClick={closeMenu}
-                  className="flex items-center justify-between border-b border-ink/10 py-4 text-xl font-bold"
+                  className="flex items-center justify-between rounded-2xl bg-sand/40 p-3.5 text-base font-bold text-ink hover:bg-sand transition-colors"
                 >
                   <span>{t('nav.trips')}</span>
-                  <ArrowRight className="h-5 w-5 text-nile rtl:rotate-180" />
+                  <ArrowRight className="h-4 w-4 text-nile rtl:rotate-180" />
                 </a>
                 <a
-                  href="/#about"
+                  href="/#fleet"
                   onClick={closeMenu}
-                  className="flex items-center justify-between border-b border-ink/10 py-4 text-xl font-bold"
+                  className="flex items-center justify-between rounded-2xl bg-sand/40 p-3.5 text-base font-bold text-ink hover:bg-sand transition-colors"
                 >
-                  <span>{t('nav.about')}</span>
-                  <ArrowRight className="h-5 w-5 text-nile rtl:rotate-180" />
+                  <span>{t('nav.fleet')}</span>
+                  <ArrowRight className="h-4 w-4 text-nile rtl:rotate-180" />
                 </a>
                 <a
                   href="/#reviews"
                   onClick={closeMenu}
-                  className="flex items-center justify-between border-b border-ink/10 py-4 text-xl font-bold"
+                  className="flex items-center justify-between rounded-2xl bg-sand/40 p-3.5 text-base font-bold text-ink hover:bg-sand transition-colors"
                 >
                   <span>{t('nav.reviews')}</span>
-                  <ArrowRight className="h-5 w-5 text-nile rtl:rotate-180" />
+                  <ArrowRight className="h-4 w-4 text-nile rtl:rotate-180" />
                 </a>
+              </div>
 
-                <div className="mt-6 flex items-center justify-between rounded-2xl bg-sand/60 p-3 border border-ink/10">
-                  <span className="text-xs font-bold uppercase tracking-wider text-muted">
-                    Language / اللغة
-                  </span>
-                  <LanguageSwitcher />
+              {/* Language Selector Inside Mobile Menu */}
+              <div className="rounded-2xl bg-sand/60 p-4 border border-ink/10">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted mb-3">
+                  <Compass className="h-3.5 w-3.5 text-nile" />
+                  <span>Choose Language / لغة الموقع</span>
                 </div>
-
-                <div className="mt-4">
-                  <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted">
-                    Currency
-                  </span>
-                  <CurrencySwitcher />
+                <div className="grid grid-cols-2 gap-2">
+                  <LanguageSwitcher className="w-full col-span-2" />
                 </div>
+              </div>
 
-                <div className="mt-6 space-y-2.5">
-                  {isAdmin ? (
-                    <div className="space-y-2">
-                      <Link
-                        to="/admin"
-                        onClick={closeMenu}
-                        className="flex items-center justify-center gap-2 rounded-xl bg-amber-500/15 border border-amber-500/30 p-3 text-sm font-black text-amber-900 shadow-sm"
-                      >
-                        <ShieldCheck className="h-4 w-4 text-amber-600" />
-                        <span>{t('nav.admin')}</span>
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          closeMenu()
-                          handleSignOut()
-                        }}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-sand p-2.5 text-xs font-bold text-muted hover:text-ink transition-colors"
-                      >
-                        <LogOut className="h-3.5 w-3.5" />
-                        <span>{t('nav.logout')}</span>
-                      </button>
-                    </div>
-                  ) : user ? (
-                    <div className="space-y-2">
-                      <Link
-                        to="/my-trips"
-                        onClick={closeMenu}
-                        className="flex items-center justify-center gap-2 rounded-xl bg-nile/10 p-3 text-sm font-bold text-nile shadow-sm"
-                      >
-                        <UserCheck className="h-4 w-4" />
-                        <span>{t('nav.dashboard')}</span>
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          closeMenu()
-                          handleSignOut()
-                        }}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-sand p-2.5 text-xs font-bold text-muted hover:text-ink transition-colors"
-                      >
-                        <LogOut className="h-3.5 w-3.5" />
-                        <span>{t('nav.logout')} ({user.email})</span>
-                      </button>
-                    </div>
-                  ) : (
+              {/* Account Section */}
+              <div className="mt-6 space-y-2.5">
+                {isAdmin ? (
+                  <div className="space-y-2">
                     <Link
-                      to="/auth"
+                      to="/admin"
                       onClick={closeMenu}
-                      className="flex items-center justify-center gap-2 rounded-xl bg-sand p-3 text-sm font-bold text-ink"
+                      className="flex items-center justify-center gap-2 rounded-xl bg-amber-500/15 border border-amber-500/30 p-3 text-sm font-black text-amber-900 shadow-sm"
                     >
-                      <User className="h-4 w-4" />
-                      <span>{t('nav.signin')}</span>
+                      <ShieldCheck className="h-4 w-4 text-amber-600" />
+                      <span>{t('nav.admin')}</span>
                     </Link>
-                  )}
-
-                  <a
-                    href="/#book"
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeMenu()
+                        handleSignOut()
+                      }}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-sand p-2.5 text-xs font-bold text-muted hover:text-ink transition-colors"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      <span>{t('nav.logout')}</span>
+                    </button>
+                  </div>
+                ) : user ? (
+                  <div className="space-y-2">
+                    <Link
+                      to="/my-trips"
+                      onClick={closeMenu}
+                      className="flex items-center justify-center gap-2 rounded-xl bg-nile/10 p-3 text-sm font-bold text-nile shadow-sm"
+                    >
+                      <UserCheck className="h-4 w-4" />
+                      <span>{t('nav.dashboard')}</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeMenu()
+                        handleSignOut()
+                      }}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-sand p-2.5 text-xs font-bold text-muted hover:text-ink transition-colors"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      <span>{t('nav.logout')} ({user.email})</span>
+                    </button>
+                  </div>
+                ) : (
+                  <Link
+                    to="/login"
                     onClick={closeMenu}
-                    className="block w-full rounded-full bg-blue-600 px-4 py-3 text-center text-sm font-bold text-white shadow-md transition-colors hover:bg-blue-700"
+                    className="flex items-center justify-center gap-2 rounded-xl bg-sand p-3 text-sm font-bold text-ink"
                   >
-                    {t('nav.bookPrivate')}
-                  </a>
-                </div>
-              </nav>
-            </div>
+                    <User className="h-4 w-4" />
+                    <span>{t('nav.signin')}</span>
+                  </Link>
+                )}
+
+                <a
+                  href="/#book"
+                  onClick={closeMenu}
+                  className="block w-full rounded-full bg-nile px-4 py-3 text-center text-sm font-bold text-white shadow-md hover:bg-ink transition-colors"
+                >
+                  {t('nav.bookPrivate')}
+                </a>
+              </div>
+            </nav>
           </div>
+        </div>
       )}
     </>
   )

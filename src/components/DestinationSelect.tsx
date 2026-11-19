@@ -52,7 +52,7 @@ const CUSTOM_OPTION: Destination = {
   id: '',
   slug: 'custom',
   name: 'Custom trip, any place in Egypt',
-  description: 'Mostafa will quote the price',
+  description: 'Submarina Trips will quote the price',
   image_url: null,
   est_price_egp: null,
 }
@@ -326,13 +326,11 @@ export default function DestinationSelect({ destinations, value, onChange }: Des
               </button>
             </div>
             {renderOptions('max-h-80 overflow-y-auto')}
-            {currency !== 'EGP' && rates && (
-              <div className="border-t border-ink/10 px-4 py-2">
-                <p className="text-xs text-muted">
-                  Rates update daily. You pay Mostafa in cash in EGP at drop-off.
-                </p>
-              </div>
-            )}
+            <div className="border-t border-ink/10 px-4 py-2">
+              <p className="text-xs text-muted">
+                All rates in USD. You pay directly in cash in USD at drop-off.
+              </p>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -387,13 +385,11 @@ export default function DestinationSelect({ destinations, value, onChange }: Des
             <div className="flex min-h-0 flex-1 flex-col pb-2">
               {renderOptions('min-h-0 flex-1 overflow-y-auto')}
             </div>
-            {currency !== 'EGP' && rates && (
-              <div className="border-t border-ink/10 px-4 py-2">
-                <p className="text-xs text-muted">
-                  Rates update daily. You pay Mostafa in cash in EGP at drop-off.
-                </p>
-              </div>
-            )}
+            <div className="border-t border-ink/10 px-4 py-2">
+              <p className="text-xs text-muted">
+                All rates in USD. You pay directly in cash in USD at drop-off.
+              </p>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
