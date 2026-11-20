@@ -84,7 +84,7 @@ export default function Navbar() {
   const closeMenu = () => setMobileMenuOpen(false)
 
   const handleSelectMobileLang = (newCode: Language) => {
-    setLang(newCode)
+    setLang(newCode, true)
     closeMenu()
     const targetUrl = getLocalizedPath(location.pathname, newCode, location.search, location.hash)
     navigate(targetUrl, { replace: true })

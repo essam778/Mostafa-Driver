@@ -21,7 +21,7 @@ export const LANGUAGES: LanguageOption[] = [
 
 export interface I18nContextType {
   lang: Language
-  setLang: (lang: Language) => void
+  setLang: (lang: Language, persist?: boolean) => void
   isRtl: boolean
   t: (key: string) => string
 }
@@ -1231,11 +1231,13 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     return 'en'
   })
 
-  const setLang = (next: Language) => {
+  const setLang = (next: Language, persist = false) => {
     setLangState(next)
-    try {
-      localStorage.setItem('submarina_lang', next)
-    } catch {}
+    if (persist) {
+      try {
+        localStorage.setItem('submarina_lang', next)
+      } catch {}
+    }
   }
 
   const isRtl = lang === 'ar'

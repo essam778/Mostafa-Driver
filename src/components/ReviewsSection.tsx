@@ -186,58 +186,76 @@ export default function ReviewsSection() {
               </p>
             </div>
           ) : (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {reviews.map((r) => (
-                <article
-                  key={r.id}
-                  className="flex flex-col justify-between rounded-3xl bg-sand/40 p-6 border border-ink/10 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-xl hover:bg-white hover:-translate-y-1"
-                >
-                  <div>
-                    {/* Rating & Flag */}
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center text-amber-500">
-                        {[...Array(5)].map((_, i) => (
-                          <Star
-                            key={i}
-                            className={`h-4 w-4 ${
-                              i < r.rating
-                                ? 'fill-amber-500 text-amber-500'
-                                : 'text-sand stroke-ink/20'
-                            }`}
-                          />
-                        ))}
+            <>
+              <div
+                className={`gap-6 ${
+                  reviews.length > 1
+                    ? 'flex overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-4 sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 lg:grid-cols-3'
+                    : 'grid sm:grid-cols-2 lg:grid-cols-3'
+                }`}
+              >
+                {reviews.map((r) => (
+                  <article
+                    key={r.id}
+                    className={`flex flex-col justify-between rounded-3xl bg-sand/40 p-6 border border-ink/10 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-xl hover:bg-white hover:-translate-y-1 ${
+                      reviews.length > 1
+                        ? 'w-[85vw] sm:w-auto max-w-[340px] sm:max-w-none shrink-0 sm:shrink snap-start'
+                        : ''
+                    }`}
+                  >
+                    <div>
+                      {/* Rating & Flag */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center text-amber-500">
+                          {[...Array(5)].map((_, i) => (
+                            <Star
+                              key={i}
+                              className={`h-4 w-4 ${
+                                i < r.rating
+                                  ? 'fill-amber-500 text-amber-500'
+                                  : 'text-sand stroke-ink/20'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                        <span className="text-xl" title={r.guest_country}>
+                          {r.guest_flag}
+                        </span>
                       </div>
-                      <span className="text-xl" title={r.guest_country}>
-                        {r.guest_flag}
+
+                      {/* Review Text */}
+                      <p className="mt-4 text-sm text-ink/80 leading-relaxed italic">
+                        "{r.review_text}"
+                      </p>
+                    </div>
+
+                    {/* Author & Route */}
+                    <div className="mt-6 pt-4 border-t border-ink/10">
+                      <div className="flex items-center gap-1.5">
+                        <h4 className="font-bold text-sm text-ink">{r.guest_name}</h4>
+                        {r.is_verified && (
+                          <span title="Verified Traveler" className="inline-flex">
+                            <CheckCircle className="h-3.5 w-3.5 text-nile shrink-0" />
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted font-medium">
+                        {r.guest_country} · {r.created_at ? new Date(r.created_at).toLocaleDateString() : 'Recent'}
+                      </p>
+                      <span className="mt-2 inline-block rounded-md bg-nile/10 px-2 py-0.5 text-[11px] font-semibold text-nile">
+                        {r.trip_route}
                       </span>
                     </div>
+                  </article>
+                ))}
+              </div>
 
-                    {/* Review Text */}
-                    <p className="mt-4 text-sm text-ink/80 leading-relaxed italic">
-                      "{r.review_text}"
-                    </p>
-                  </div>
-
-                  {/* Author & Route */}
-                  <div className="mt-6 pt-4 border-t border-ink/10">
-                    <div className="flex items-center gap-1.5">
-                      <h4 className="font-bold text-sm text-ink">{r.guest_name}</h4>
-                      {r.is_verified && (
-                        <span title="Verified Traveler" className="inline-flex">
-                          <CheckCircle className="h-3.5 w-3.5 text-nile shrink-0" />
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-muted font-medium">
-                      {r.guest_country} · {r.created_at ? new Date(r.created_at).toLocaleDateString() : 'Recent'}
-                    </p>
-                    <span className="mt-2 inline-block rounded-md bg-nile/10 px-2 py-0.5 text-[11px] font-semibold text-nile">
-                      {r.trip_route}
-                    </span>
-                  </div>
-                </article>
-              ))}
-            </div>
+              {reviews.length > 1 && (
+                <div className="mt-3 flex sm:hidden items-center justify-center gap-1 text-[11px] font-semibold text-muted">
+                  <span>↔ Swipe to view more reviews</span>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>

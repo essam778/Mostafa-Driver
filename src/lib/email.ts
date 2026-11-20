@@ -29,7 +29,7 @@ declare global {
  * when a tourist books any trip.
  */
 export async function sendDriverBookingEmail(payload: BookingEmailPayload): Promise<boolean> {
-  const driverEmail = 'info@submarinatrips.com'
+  const driverEmail = 'sumbrina.tours@gmail.com'
 
   const formattedDate = new Date(payload.pickupAt).toLocaleString('en-GB', {
     dateStyle: 'full',
@@ -74,31 +74,57 @@ Status Link: https://submarinatrips.com/trip/${payload.token}
 =============================================
   `.trim()
 
+  console.log(`[Submarina Trips Dispatch] Invoking booking notification for token: "${payload.token}"`)
+
   // 1. Invoke Supabase Edge Function `booking-notify`
   try {
-    const { error } = await supabase.functions.invoke('booking-notify', {
+    const { data, error } = await supabase.functions.invoke('booking-notify', {
       body: {
         token: payload.token,
+        driver_email: driverEmail,
+        booking: {
+          public_token: payload.token,
+          guest_name: payload.guestName,
+          guest_email: payload.guestEmail,
+          guest_phone: payload.guestPhone,
+          pickup_location: payload.pickupLocation,
+          dropoff_location: payload.dropoffLocation,
+          pickup_at: payload.pickupAt,
+          passengers: payload.passengers,
+          bags: payload.bags,
+          notes: payload.notes,
+        },
       },
     })
-    if (!error) {
-      return true
+
+    if (error) {
+      console.error('[Submarina Trips Dispatch] Edge function invocation error:', error)
+    } else {
+      console.log('[Submarina Trips Dispatch] Edge function response:', data)
+      if (data?.email_sent || data?.ok) {
+        return true
+      }
+      console.warn('[Submarina Trips Dispatch] Edge function completed but email was not confirmed sent:', data)
     }
   } catch (err) {
-    console.warn('[Submarina Trips Dispatch] Edge function notice:', err)
+    console.error('[Submarina Trips Dispatch] Network or invocation error calling booking-notify:', err)
   }
 
-  // 2. Direct Webhook / Mailer Fallback (simulated resilient transport)
+  // 2. Direct Webhook / Mailer Fallback (EmailJS if configured)
   try {
     if (typeof window !== 'undefined' && window.emailjs) {
+      console.log('[Submarina Trips Dispatch] Attempting EmailJS secondary notification...')
       await window.emailjs.send('default_service', 'booking_template', {
         to_email: driverEmail,
         subject: emailSubject,
         message: emailBodyText,
       })
+      console.log('[Submarina Trips Dispatch] EmailJS notification delivered successfully.')
       return true
     }
-  } catch {}
+  } catch (emailJsErr) {
+    console.warn('[Submarina Trips Dispatch] EmailJS fallback failed:', emailJsErr)
+  }
 
   return false
 }

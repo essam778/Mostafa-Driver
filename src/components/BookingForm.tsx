@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState, useMemo } from 'react'
+import { FormEvent, useEffect, useState, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { STATIC_TRIPS, TripCard, VehicleType, TripType } from '../data/trips'
@@ -24,6 +24,10 @@ import {
   Phone,
   Calendar,
   AlertCircle,
+  ChevronDown,
+  Plane,
+  Sparkles,
+  Search,
 } from 'lucide-react'
 
 interface BookingFormProps {
@@ -68,6 +72,25 @@ export default function BookingForm({
   const [guestEmail, setGuestEmail] = useState<string>('')
   const [phone, setPhone] = useState<string>('')
   const [notes, setNotes] = useState<string>('')
+
+  // Route Picker UI State
+  const routeDropdownRef = useRef<HTMLDivElement>(null)
+  const [routePickerOpen, setRoutePickerOpen] = useState(false)
+  const [routeCategoryFilter, setRouteCategoryFilter] = useState<'all' | 'intercity' | 'airport' | 'excursion'>('all')
+  const [routeSearchQuery, setRouteSearchQuery] = useState('')
+
+  // Close route picker when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (routeDropdownRef.current && !routeDropdownRef.current.contains(event.target as Node)) {
+        setRoutePickerOpen(false)
+      }
+    }
+    if (routePickerOpen) {
+      document.addEventListener('mousedown', handleClickOutside)
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [routePickerOpen])
 
   // Sync if propSelectedTrip changes externally
   useEffect(() => {
@@ -121,7 +144,8 @@ export default function BookingForm({
       : activeTrip.sedanPrice.oneWay
   }, [activeTrip, vehicle, tripType, passengers])
 
-  const minWhen = toLocalInput(new Date(Date.now() + 3 * 60 * 60 * 1000))
+  // Allow same-day / immediate pickups without arbitrary time barriers
+  const minWhen = toLocalInput(new Date(Date.now() - 10 * 60 * 1000))
 
   function handleSelectRoute(tripId: string) {
     const found = STATIC_TRIPS.find((t) => t.id === tripId)
@@ -146,8 +170,8 @@ export default function BookingForm({
     if (!pickup.trim()) return 'Please enter a pickup location.'
     if (!dropoff.trim()) return 'Please enter a dropoff destination.'
     if (!when) return 'Please choose a pickup date and time.'
-    if (new Date(when).getTime() < Date.now() + 2.5 * 60 * 60 * 1000) {
-      return 'Pickup must be at least 3 hours from now.'
+    if (new Date(when).getTime() < Date.now() - 30 * 60 * 1000) {
+      return 'Pickup date and time cannot be in the past.'
     }
     if (passengers < 1 || passengers > 15) return 'Travelers must be between 1 and 15.'
     if (bags < 0 || bags > 15) return 'Luggage bags must be between 0 and 15.'
@@ -335,25 +359,209 @@ export default function BookingForm({
         {/* ================= STEP 1: TRIP & VEHICLE SELECTION ================= */}
         {step === 1 && (
           <div className="space-y-6 animate-in fade-in duration-200">
-            {/* Route Selector Dropdown */}
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-2">
-                {t('booking.chooseRoute')}
-              </label>
-              <select
-                value={activeTrip.id}
-                onChange={(e) => handleSelectRoute(e.target.value)}
-                className="w-full rounded-2xl border border-ink/20 bg-sand/30 p-3.5 text-xs sm:text-sm font-bold text-ink focus:border-nile focus:bg-white focus:outline-none focus:ring-2 focus:ring-nile/20"
+            {/* Custom Route Selector Dropdown */}
+            <div className="relative" ref={routeDropdownRef}>
+              <div className="flex items-center justify-between mb-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-muted">
+                  {t('booking.chooseRoute')}
+                </label>
+                <span className="text-[11px] font-semibold text-nile">
+                  {STATIC_TRIPS.length} Routes &amp; Excursions
+                </span>
+              </div>
+
+              {/* Main Selector Trigger Button */}
+              <button
+                type="button"
+                onClick={() => setRoutePickerOpen((prev) => !prev)}
+                className={`w-full rounded-2xl border-2 transition-all p-3 sm:p-4 text-left flex items-center justify-between gap-3 shadow-xs ${
+                  routePickerOpen
+                    ? 'border-nile ring-4 ring-nile/10 bg-white'
+                    : 'border-ink/15 bg-sand/30 hover:bg-white hover:border-nile/50'
+                }`}
+                aria-expanded={routePickerOpen}
               >
-                {STATIC_TRIPS.map((st) => {
-                  const locSt = getLocalizedTrip(st, lang)
-                  return (
-                    <option key={st.id} value={st.id}>
-                      {locSt.title} — ${st.sedanPrice.oneWay} USD
-                    </option>
-                  )
-                })}
-              </select>
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-xs ${
+                      activeTrip.category === 'airport'
+                        ? 'bg-blue-600'
+                        : activeTrip.category === 'excursion'
+                        ? 'bg-amber-600'
+                        : 'bg-nile'
+                    }`}
+                  >
+                    {activeTrip.category === 'airport' ? (
+                      <Plane className="h-5 w-5" />
+                    ) : activeTrip.category === 'excursion' ? (
+                      <Sparkles className="h-5 w-5" />
+                    ) : (
+                      <Car className="h-5 w-5" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-black text-xs sm:text-sm text-ink truncate block">
+                        {getLocalizedTrip(activeTrip, lang).title}
+                      </span>
+                      {activeTrip.badge && (
+                        <span className="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-sand text-ink/70 shrink-0">
+                          {activeTrip.badge}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-muted truncate mt-0.5">
+                      {activeTrip.pickup} → {activeTrip.dropoff}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="text-right">
+                    <span className="block text-xs sm:text-sm font-black text-nile">
+                      {activeTrip.isPerPerson
+                        ? `$${activeTrip.perPersonRate} USD`
+                        : `$${activeTrip.sedanPrice.oneWay} USD`}
+                    </span>
+                    <span className="block text-[10px] text-muted">
+                      {activeTrip.isPerPerson ? '/ person' : 'One-way'}
+                    </span>
+                  </div>
+                  <div
+                    className={`p-1.5 rounded-lg bg-sand/60 transition-transform duration-200 ${
+                      routePickerOpen ? 'rotate-180 bg-nile/10 text-nile' : 'text-ink/60'
+                    }`}
+                  >
+                    <ChevronDown className="h-4 w-4" />
+                  </div>
+                </div>
+              </button>
+
+              {/* Dropdown Menu */}
+              {routePickerOpen && (
+                <div className="absolute left-0 right-0 top-full mt-2 z-40 rounded-2xl bg-white border border-ink/15 shadow-2xl p-3 space-y-2.5 animate-in fade-in zoom-in-95 duration-150 max-w-full">
+                  {/* Category Filter Tabs */}
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setRouteCategoryFilter('all')}
+                      className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all ${
+                        routeCategoryFilter === 'all'
+                          ? 'bg-nile text-white shadow-xs'
+                          : 'bg-sand/60 text-ink/70 hover:bg-sand'
+                      }`}
+                    >
+                      All ({STATIC_TRIPS.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRouteCategoryFilter('intercity')}
+                      className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all flex items-center gap-1 ${
+                        routeCategoryFilter === 'intercity'
+                          ? 'bg-nile text-white shadow-xs'
+                          : 'bg-sand/60 text-ink/70 hover:bg-sand'
+                      }`}
+                    >
+                      <Car className="h-3.5 w-3.5" />
+                      <span>Intercity</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRouteCategoryFilter('airport')}
+                      className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all flex items-center gap-1 ${
+                        routeCategoryFilter === 'airport'
+                          ? 'bg-blue-600 text-white shadow-xs'
+                          : 'bg-sand/60 text-ink/70 hover:bg-sand'
+                      }`}
+                    >
+                      <Plane className="h-3.5 w-3.5" />
+                      <span>Airports</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRouteCategoryFilter('excursion')}
+                      className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all flex items-center gap-1 ${
+                        routeCategoryFilter === 'excursion'
+                          ? 'bg-amber-600 text-white shadow-xs'
+                          : 'bg-sand/60 text-ink/70 hover:bg-sand'
+                      }`}
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>Excursions</span>
+                    </button>
+                  </div>
+
+                  {/* Search Filter Input */}
+                  <div className="relative">
+                    <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-muted" />
+                    <input
+                      type="text"
+                      value={routeSearchQuery}
+                      onChange={(e) => setRouteSearchQuery(e.target.value)}
+                      placeholder="Search routes by city, airport, temple..."
+                      className="w-full rounded-xl border border-ink/15 bg-sand/30 pl-8 pr-3 py-1.5 text-xs text-ink placeholder:text-muted focus:border-nile focus:bg-white focus:outline-none"
+                    />
+                  </div>
+
+                  {/* Scrollable List of Routes */}
+                  <div className="max-h-64 sm:max-h-72 overflow-y-auto space-y-1.5 pr-1 divide-y divide-ink/5">
+                    {STATIC_TRIPS.filter((st) => {
+                      if (routeCategoryFilter !== 'all' && st.category !== routeCategoryFilter) return false
+                      if (routeSearchQuery.trim()) {
+                        const q = routeSearchQuery.toLowerCase()
+                        const loc = getLocalizedTrip(st, lang)
+                        return (
+                          st.title.toLowerCase().includes(q) ||
+                          loc.title.toLowerCase().includes(q) ||
+                          st.pickup.toLowerCase().includes(q) ||
+                          st.dropoff.toLowerCase().includes(q)
+                        )
+                      }
+                      return true
+                    }).map((st) => {
+                      const locSt = getLocalizedTrip(st, lang)
+                      const isSelected = activeTrip.id === st.id
+                      return (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => {
+                            handleSelectRoute(st.id)
+                            setRoutePickerOpen(false)
+                          }}
+                          className={`w-full rounded-xl p-2.5 text-left transition-all flex items-center justify-between gap-3 ${
+                            isSelected
+                              ? 'bg-nile/10 text-nile ring-1 ring-nile/30 font-bold'
+                              : 'hover:bg-sand/50 text-ink'
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xs sm:text-sm font-bold truncate">
+                                {locSt.title}
+                              </span>
+                              {st.badge && (
+                                <span className="text-[9px] font-semibold px-1.5 py-0.2 rounded bg-sand text-ink/70 shrink-0">
+                                  {st.badge}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-muted truncate mt-0.5">
+                              {st.pickup} → {st.dropoff}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-xs font-black text-nile">
+                              ${st.isPerPerson ? st.perPersonRate : st.sedanPrice.oneWay} USD
+                            </span>
+                            {isSelected && <Check className="h-4 w-4 text-nile" />}
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Vehicle Type Selection */}

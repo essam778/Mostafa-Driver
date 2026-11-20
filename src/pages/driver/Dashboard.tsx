@@ -93,7 +93,7 @@ function sendBrowserNotification(title: string, body: string) {
     if ('Notification' in window && Notification.permission === 'granted') {
       new Notification(title, {
         body,
-        icon: '/logo.svg',
+        icon: '/logo.webp',
         tag: 'submarina-booking',
       })
     }
@@ -161,6 +161,25 @@ function renderFormattedNotes(rawNotes?: string | null) {
   )
 }
 
+// Robust price resolution: checks positive database rates, then parsed metadata
+function extractBookingPrice(b: {
+  final_price_egp?: number | null
+  est_price_usd?: number | null
+  est_price_egp?: number | null
+  price_usd?: number | null
+  notes?: string | null
+}): number {
+  if (b.final_price_egp != null && Number(b.final_price_egp) > 0) return Number(b.final_price_egp)
+  if (b.est_price_usd != null && Number(b.est_price_usd) > 0) return Number(b.est_price_usd)
+  if (b.est_price_egp != null && Number(b.est_price_egp) > 0) return Number(b.est_price_egp)
+  if ((b as any).price_usd != null && Number((b as any).price_usd) > 0) return Number((b as any).price_usd)
+  if (b.notes) {
+    const match = b.notes.match(/Total:\s*\$([0-9]+(?:\.[0-9]+)?)\s*USD/i) || b.notes.match(/\$([0-9]+(?:\.[0-9]+)?)\s*USD/i)
+    if (match) return Number(match[1]) || 0
+  }
+  return 0
+}
+
 export interface ReviewItem {
   id: string
   guest_name: string
@@ -226,6 +245,7 @@ export default function Dashboard() {
   const [finalPrice, setFinalPrice] = useState<string>('')
   const [driverNote, setDriverNote] = useState<string>('')
   const [saving, setSaving] = useState(false)
+  const [modalErr, setModalErr] = useState('')
 
   // Route Editor Modal
   const [editingTrip, setEditingTrip] = useState<Partial<Destination> | null>(null)
@@ -233,6 +253,7 @@ export default function Dashboard() {
 
   // Tourist & Cars Gallery Photos Modal
   const [newGalleryModal, setNewGalleryModal] = useState(false)
+  const [editingGalleryPhoto, setEditingGalleryPhoto] = useState<Destination | null>(null)
   const [newGalleryData, setNewGalleryData] = useState({
     title: '',
     tag: 'VIP Chauffeur & Excursion',
@@ -240,7 +261,7 @@ export default function Dashboard() {
   })
 
   // Platform & Dispatch Settings
-  const [driverEmailSetting, setDriverEmailSetting] = useState('info@submarinatrips.com')
+  const [driverEmailSetting, setDriverEmailSetting] = useState('sumbrina.tours@gmail.com')
   const [driverPhoneSetting, setDriverPhoneSetting] = useState('+201098459135')
   const [savingSettings, setSavingSettings] = useState(false)
 
@@ -357,18 +378,12 @@ export default function Dashboard() {
   function openBookingModal(b: Booking, mode: DecisionType) {
     setActiveBooking(b)
     setModalMode(mode)
-    setFinalPrice(
-      b.final_price_egp != null
-        ? String(b.final_price_egp)
-        : b.est_price_usd != null
-        ? String(b.est_price_usd)
-        : b.est_price_egp != null
-        ? String(b.est_price_egp)
-        : '53'
-    )
+    setModalErr('')
+    const resolvedPrice = extractBookingPrice(b) || 53
+    setFinalPrice(String(resolvedPrice))
     setDriverNote(
       mode === 'approved'
-        ? `Hello ${b.guest_name}! Your private journey with Submarina Trips has been confirmed. Fixed cash rate: $${b.est_price_egp || 53} USD on drop-off. Our executive chauffeur will meet you at ${b.pickup_location}.`
+        ? `Hello ${b.guest_name}! Your private journey with Submarina Trips has been confirmed. Fixed cash rate: $${resolvedPrice} USD on drop-off. Our executive chauffeur will meet you at ${b.pickup_location}.`
         : 'Unfortunately we cannot accommodate this trip schedule at this time.'
     )
   }
@@ -378,31 +393,59 @@ export default function Dashboard() {
     setModalMode(null)
     setFinalPrice('')
     setDriverNote('')
+    setModalErr('')
   }
 
   async function handleConfirmDecision(openWhatsApp = false) {
     if (!activeBooking || !modalMode) return
     setSaving(true)
     setErr('')
+    setModalErr('')
 
     const parsedPrice = modalMode === 'approved' && finalPrice ? Number(finalPrice) : null
 
-    const { error: updErr } = await supabase
-      .from('bookings')
-      .update({
-        status: modalMode,
-        final_price_egp: parsedPrice,
-        driver_notes: driverNote.trim() || null,
-        confirmed_at: new Date().toISOString(),
+    // 1. Try official RPC decide_booking
+    let updateSuccess = false
+    try {
+      const { error: rpcErr } = await supabase.rpc('decide_booking', {
+        p_id: activeBooking.id,
+        p_decision: modalMode,
+        p_final_price: parsedPrice,
+        p_note: driverNote.trim() || null,
       })
-      .eq('id', activeBooking.id)
+      if (!rpcErr) {
+        updateSuccess = true
+      } else {
+        console.warn('RPC decide_booking returned notice, trying direct update fallback:', rpcErr)
+      }
+    } catch (e) {
+      console.warn('RPC decide_booking call exception:', e)
+    }
+
+    // 2. Direct update fallback with exact schema columns (driver_note, decided_at)
+    if (!updateSuccess) {
+      const { error: updErr } = await supabase
+        .from('bookings')
+        .update({
+          status: modalMode,
+          final_price_egp: parsedPrice,
+          driver_note: driverNote.trim() || null,
+          decided_at: new Date().toISOString(),
+        })
+        .eq('id', activeBooking.id)
+
+      if (!updErr) {
+        updateSuccess = true
+      } else {
+        setSaving(false)
+        const errMsg = updErr.message || 'Failed to update booking status. Please try again.'
+        setModalErr(errMsg)
+        setErr(errMsg)
+        return
+      }
+    }
 
     setSaving(false)
-
-    if (updErr) {
-      setErr(updErr.message)
-      return
-    }
 
     showNotification(
       modalMode === 'approved'
@@ -446,6 +489,7 @@ export default function Dashboard() {
       duration: '3.5 - 4 hrs',
       distance: '235 km',
       badge: 'Popular Route',
+      category: 'intercity',
       image_url: 'https://images.unsplash.com/photo-1506197603052-3cc9c3a201bd?auto=format&fit=crop&w=800&q=75',
       is_active: true,
     })
@@ -453,14 +497,14 @@ export default function Dashboard() {
   }
 
   function handleOpenEditTrip(dest: Destination) {
-    setEditingTrip({ ...dest })
+    setEditingTrip({ ...dest, category: dest.category || 'intercity' })
     setIsNewTrip(false)
   }
 
   function handleOpenEditStaticTrip(tr: typeof STATIC_TRIPS[0]) {
     const override = destinations.find((d) => d.slug === tr.id)
     if (override) {
-      setEditingTrip({ ...override })
+      setEditingTrip({ ...override, category: override.category || tr.category })
     } else {
       setEditingTrip({
         name: tr.title,
@@ -472,6 +516,7 @@ export default function Dashboard() {
         duration: tr.duration,
         distance: tr.distance || '',
         badge: tr.badge || (tr.category === 'excursion' ? 'VIP Excursion' : 'Popular Route'),
+        category: tr.category,
         image_url: tr.imageUrl,
         is_active: true,
       })
@@ -508,6 +553,7 @@ export default function Dashboard() {
       duration: editingTrip.duration,
       distance: editingTrip.distance,
       badge: editingTrip.badge,
+      category: editingTrip.category || 'intercity',
       is_active: editingTrip.is_active ?? true,
     }
 
@@ -535,6 +581,22 @@ export default function Dashboard() {
   }
 
   // Gallery Photos Handlers
+  function handleOpenCreateGallery() {
+    setEditingGalleryPhoto(null)
+    setNewGalleryData({ title: '', tag: 'VIP Chauffeur & Excursion', image_url: '' })
+    setNewGalleryModal(true)
+  }
+
+  function handleOpenEditGallery(item: Destination) {
+    setEditingGalleryPhoto(item)
+    setNewGalleryData({
+      title: item.name || '',
+      tag: item.badge || 'VIP Chauffeur & Excursion',
+      image_url: item.image_url || '',
+    })
+    setNewGalleryModal(true)
+  }
+
   async function handleSaveGalleryPhoto(e: FormEvent) {
     e.preventDefault()
     if (!newGalleryData.image_url) {
@@ -543,25 +605,50 @@ export default function Dashboard() {
     }
     setSaving(true)
     setErr('')
-    const uniqueSlug = `tourist-photo-${Date.now()}`
-    const { error } = await supabase.from('destinations').insert([
-      {
-        name: newGalleryData.title.trim() || 'Submarina Trips Experience',
-        slug: uniqueSlug,
-        badge: newGalleryData.tag.trim() || 'VIP Chauffeur & Excursion',
-        image_url: newGalleryData.image_url,
-        description: newGalleryData.title.trim() || 'Happy travelers enjoying Luxor & Egypt private tours',
-        is_active: true,
-      },
-    ])
-    setSaving(false)
-    if (error) {
-      setErr(error.message)
+
+    if (editingGalleryPhoto?.id) {
+      const { error } = await supabase
+        .from('destinations')
+        .update({
+          name: newGalleryData.title.trim() || 'Submarina Trips Experience',
+          badge: newGalleryData.tag.trim() || 'VIP Chauffeur & Excursion',
+          image_url: newGalleryData.image_url,
+          description: newGalleryData.title.trim() || 'Happy travelers enjoying Luxor & Egypt private tours',
+        })
+        .eq('id', editingGalleryPhoto.id)
+
+      setSaving(false)
+      if (error) {
+        setErr(error.message)
+      } else {
+        showNotification('Tourist photo updated in database successfully!')
+        setNewGalleryModal(false)
+        setEditingGalleryPhoto(null)
+        setNewGalleryData({ title: '', tag: 'VIP Chauffeur & Excursion', image_url: '' })
+        loadData()
+      }
     } else {
-      showNotification('Tourist photo added to gallery successfully!')
-      setNewGalleryModal(false)
-      setNewGalleryData({ title: '', tag: 'VIP Chauffeur & Excursion', image_url: '' })
-      loadData()
+      const uniqueSlug = `tourist-photo-${Date.now()}`
+      const { error } = await supabase.from('destinations').insert([
+        {
+          name: newGalleryData.title.trim() || 'Submarina Trips Experience',
+          slug: uniqueSlug,
+          badge: newGalleryData.tag.trim() || 'VIP Chauffeur & Excursion',
+          image_url: newGalleryData.image_url,
+          description: newGalleryData.title.trim() || 'Happy travelers enjoying Luxor & Egypt private tours',
+          is_active: true,
+        },
+      ])
+      setSaving(false)
+      if (error) {
+        setErr(error.message)
+      } else {
+        showNotification('Tourist photo added to database gallery successfully!')
+        setNewGalleryModal(false)
+        setEditingGalleryPhoto(null)
+        setNewGalleryData({ title: '', tag: 'VIP Chauffeur & Excursion', image_url: '' })
+        loadData()
+      }
     }
   }
 
@@ -730,7 +817,7 @@ export default function Dashboard() {
   const rejectedCount = rows.filter((r) => r.status === 'rejected').length
   const totalUSDRevenue = rows
     .filter((r) => r.status === 'approved')
-    .reduce((sum, r) => sum + (Number(r.final_price_egp || r.est_price_usd || r.est_price_egp) || 0), 0)
+    .reduce((sum, r) => sum + extractBookingPrice(r), 0)
 
   const approvedReviewsCount = reviews.filter((r) => r.is_approved).length
   const pendingReviewsCount = reviews.filter((r) => !r.is_approved).length
@@ -785,7 +872,7 @@ export default function Dashboard() {
         <div className="p-5 space-y-6">
           {/* Brand Logo & Name */}
           <div className="flex items-center gap-3 pb-4 border-b border-slate-200">
-            <img src="/logo.svg" alt="Submarina Trips" className="h-9 w-auto object-contain shrink-0" />
+            <img src="/logo.webp" alt="Submarina Trips" className="h-9 w-auto object-contain shrink-0" />
             <div>
               <div className="text-sm font-black tracking-tight text-slate-900 flex items-center gap-1.5">
                 <span>SUBMARINA</span>
@@ -964,7 +1051,7 @@ export default function Dashboard() {
             <Menu className="h-6 w-6" />
           </button>
           <div className="flex items-center gap-2">
-            <img src="/logo.svg" alt="Submarina Trips" className="h-7 w-auto object-contain" />
+            <img src="/logo.webp" alt="Submarina Trips" className="h-7 w-auto object-contain" />
             <span className="text-xs font-black tracking-tight text-slate-900">DISPATCH</span>
           </div>
         </div>
@@ -1001,7 +1088,7 @@ export default function Dashboard() {
             <div className="space-y-6">
               <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                 <div className="flex items-center gap-2.5">
-                  <img src="/logo.svg" alt="Submarina" className="h-8 w-auto" />
+                  <img src="/logo.webp" alt="Submarina" className="h-8 w-auto" />
                   <div>
                     <h3 className="text-sm font-black text-slate-900">SUBMARINA</h3>
                     <p className="text-[10px] text-slate-500 font-mono">Control Center v3.0</p>
@@ -1254,7 +1341,7 @@ export default function Dashboard() {
         )}
 
         {/* Workspace Views */}
-        <div className="p-6 space-y-6">
+        <div className="p-3 sm:p-6 space-y-4 sm:space-y-6 min-w-0 max-w-full">
           {/* ========================================================================= */}
           {/* VIEW 1: DISPATCH & RIDES */}
           {/* ========================================================================= */}
@@ -1386,19 +1473,13 @@ export default function Dashboard() {
                     const isPending = b.status === 'pending'
                     const isApproved = b.status === 'approved'
 
-                    const priceDisplay =
-                      b.final_price_egp != null
-                        ? `$${b.final_price_egp} USD`
-                        : b.est_price_usd != null
-                        ? `$${b.est_price_usd} USD`
-                        : b.est_price_egp != null
-                        ? `$${b.est_price_egp} USD`
-                        : 'Quote on request'
+                    const resolvedPrice = extractBookingPrice(b)
+                    const priceDisplay = resolvedPrice > 0 ? `$${resolvedPrice} USD` : 'Quote on request'
 
                     return (
                       <div
                         key={b.id}
-                        className={`rounded-2xl border p-5 transition-all shadow-sm ${
+                        className={`rounded-2xl border p-3.5 sm:p-5 transition-all shadow-sm max-w-full overflow-hidden ${
                           isPending
                             ? 'bg-white border-amber-300 ring-2 ring-amber-100 hover:border-amber-400'
                             : isApproved
@@ -1408,7 +1489,7 @@ export default function Dashboard() {
                       >
                         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                           {/* Traveler & Route Info */}
-                          <div className="space-y-2 min-w-0 flex-1">
+                          <div className="space-y-2 min-w-0 flex-1 w-full overflow-hidden">
                             {/* Status & Timing Bar */}
                             <div className="flex flex-wrap items-center gap-2 text-xs">
                               <span
@@ -1445,20 +1526,20 @@ export default function Dashboard() {
                             </div>
 
                             {/* Guest Name & Route */}
-                            <div>
-                              <h3 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
-                                <span>{b.guest_name}</span>
+                            <div className="min-w-0 max-w-full">
+                              <h3 className="text-base sm:text-lg font-black text-slate-900 truncate">
+                                {b.guest_name}
                               </h3>
-                              <p className="text-sm font-bold text-nile mt-0.5 flex items-center gap-1.5">
+                              <p className="text-xs sm:text-sm font-bold text-nile mt-0.5 flex items-center gap-1.5 min-w-0">
                                 <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                                <span className="truncate">
+                                <span className="truncate block min-w-0">
                                   {b.pickup_location} → {b.dropoff_location}
                                 </span>
                               </p>
                             </div>
 
                             {/* Trip Specs */}
-                            <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-600 pt-1">
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 pt-1">
                               <span className="flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 font-semibold text-slate-800">
                                 <Car className="h-3.5 w-3.5 text-nile" />
                                 <span>{b.vehicle_type ? b.vehicle_type.toUpperCase() : 'SEDAN'}</span>
@@ -1479,7 +1560,7 @@ export default function Dashboard() {
                           </div>
 
                           {/* Price Tag & Action Center */}
-                          <div className="flex flex-col sm:flex-row lg:flex-col items-start lg:items-end justify-between gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-200">
+                          <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-200 w-full lg:w-auto">
                             {/* Price */}
                             <div className="text-left lg:text-right">
                               <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">
@@ -1488,8 +1569,8 @@ export default function Dashboard() {
                               <span className="text-xl font-black text-slate-900">{priceDisplay}</span>
                             </div>
 
-                            {/* Direct Communication Buttons */}
-                            <div className="flex items-center gap-2">
+                            {/* Direct Communication & Decision Buttons */}
+                            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto pt-1 sm:pt-0">
                               {cleanPhone && (
                                 <>
                                   <a
@@ -1978,7 +2059,7 @@ export default function Dashboard() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setNewGalleryModal(true)}
+                  onClick={handleOpenCreateGallery}
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-nile hover:bg-ink text-white text-xs font-bold transition-all shadow-md"
                 >
                   <Upload className="h-4 w-4" />
@@ -2024,14 +2105,24 @@ export default function Dashboard() {
                           <span className="text-[11px] font-semibold text-emerald-600 flex items-center gap-1">
                             <Check className="h-3 w-3" /> Live on Website
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteGalleryPhoto(p.id)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                            title="Delete Photo"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditGallery(p)}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-nile hover:bg-slate-100 transition-colors"
+                              title="Edit Photo Details"
+                            >
+                              <Edit2 className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteGalleryPhoto(p.id)}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                              title="Delete Photo"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -2064,7 +2155,7 @@ export default function Dashboard() {
                     required
                     value={driverEmailSetting}
                     onChange={(e) => setDriverEmailSetting(e.target.value)}
-                    placeholder="e.g. info@submarinatrips.com"
+                    placeholder="e.g. sumbrina.tours@gmail.com"
                     className="w-full rounded-xl bg-slate-50 border border-slate-300 p-3 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
                   />
                   <p className="text-[11px] text-slate-500 mt-1">
@@ -2109,9 +2200,9 @@ export default function Dashboard() {
       {/* 3. BOOKING DECISION MODAL */}
       {/* ========================================================================= */}
       {activeBooking && modalMode && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in">
-          <div className="w-full max-w-lg rounded-3xl bg-white border border-slate-200 p-6 shadow-2xl text-slate-900">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm p-3 sm:p-4 flex min-h-full items-center justify-center animate-in fade-in">
+          <div className="relative w-full max-w-lg max-h-[calc(100dvh-2rem)] flex flex-col rounded-3xl bg-white border border-slate-200 shadow-2xl text-slate-900 overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0">
               <div className="flex items-center gap-2">
                 <div
                   className={`size-8 rounded-xl flex items-center justify-center font-bold ${
@@ -2136,7 +2227,14 @@ export default function Dashboard() {
               </button>
             </div>
 
-            <div className="space-y-4 py-4 text-xs">
+            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 text-xs">
+              {modalErr && (
+                <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-rose-700 text-xs font-semibold flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-500" />
+                  <span>{modalErr}</span>
+                </div>
+              )}
+
               <div className="rounded-xl bg-slate-50 p-3 border border-slate-200 space-y-1">
                 <div className="text-slate-500 font-medium">Route:</div>
                 <div className="font-bold text-nile text-sm">
@@ -2178,11 +2276,11 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-center justify-end gap-2.5 pt-4 border-t border-slate-200">
+            <div className="flex flex-col sm:flex-row items-center justify-end gap-2.5 px-6 py-3.5 border-t border-slate-200 bg-slate-50 shrink-0">
               <button
                 type="button"
                 onClick={closeBookingModal}
-                className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition-colors"
               >
                 Cancel
               </button>
@@ -2190,7 +2288,7 @@ export default function Dashboard() {
                 type="button"
                 disabled={saving}
                 onClick={() => handleConfirmDecision(false)}
-                className={`w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-black transition-all ${
+                className={`w-full sm:w-auto px-5 py-2 rounded-xl text-xs font-black transition-all ${
                   modalMode === 'approved'
                     ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-md'
                     : 'bg-rose-600 hover:bg-rose-700 text-white'
@@ -2203,7 +2301,7 @@ export default function Dashboard() {
                   type="button"
                   disabled={saving}
                   onClick={() => handleConfirmDecision(true)}
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-all flex items-center justify-center gap-1.5 shadow-md"
+                  className="w-full sm:w-auto px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-all flex items-center justify-center gap-1.5 shadow-md"
                 >
                   <MessageCircle className="h-4 w-4" />
                   <span>Confirm & Open WhatsApp</span>
@@ -2218,25 +2316,33 @@ export default function Dashboard() {
       {/* 4. TRIP / DESTINATION EDITOR MODAL (WITH PHOTO URL INPUT) */}
       {/* ========================================================================= */}
       {editingTrip && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm p-3 sm:p-4 flex min-h-full items-center justify-center animate-in fade-in">
           <form
             onSubmit={handleSaveTrip}
-            className="w-full max-w-lg rounded-3xl bg-white border border-slate-200 p-6 shadow-2xl text-slate-900"
+            className="relative w-full max-w-lg max-h-[calc(100dvh-2rem)] flex flex-col rounded-3xl bg-white border border-slate-200 shadow-2xl text-slate-900 overflow-hidden"
           >
-            <div className="flex items-center justify-between pb-4 border-b border-slate-200">
-              <h3 className="text-base font-black text-slate-900">
-                {isNewTrip ? 'Create New Custom Route' : 'Edit Route Details'}
-              </h3>
+            {/* Sticky Header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0">
+              <div>
+                <h3 className="text-base font-black text-slate-900">
+                  {isNewTrip ? 'Create New Custom Route' : 'Edit Route Details'}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {isNewTrip ? 'Add a new trip or excursion to the website' : 'Customize route rates, photo, and details'}
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setEditingTrip(null)}
-                className="p-1 rounded-xl text-slate-400 hover:text-slate-700"
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                title="Close"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="space-y-3 py-4 text-xs">
+            {/* Scrollable Form Body */}
+            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 text-xs">
               <div>
                 <label className="block text-slate-700 font-bold mb-1">Route Name</label>
                 <input
@@ -2246,6 +2352,82 @@ export default function Dashboard() {
                   onChange={(e) => setEditingTrip({ ...editingTrip, name: e.target.value })}
                   placeholder="e.g. Luxor to Dendera Temple"
                   className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                />
+              </div>
+
+              {/* Trip Category Selector (Clean English, No Icons, No Arabic) */}
+              <div className="space-y-1.5">
+                <label className="block text-slate-700 font-bold">
+                  Trip Category
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingTrip({
+                        ...editingTrip,
+                        category: 'intercity',
+                        badge: editingTrip.badge || 'Popular Route',
+                      })
+                    }
+                    className={`py-3 px-3 rounded-xl border text-center transition-all text-xs font-bold shadow-xs ${
+                      editingTrip.category === 'intercity' || !editingTrip.category
+                        ? 'bg-nile text-white border-nile ring-2 ring-nile/25'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300'
+                    }`}
+                  >
+                    Intercity Route
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingTrip({
+                        ...editingTrip,
+                        category: 'airport',
+                        badge: 'Airport Transfer',
+                      })
+                    }
+                    className={`py-3 px-3 rounded-xl border text-center transition-all text-xs font-bold shadow-xs ${
+                      editingTrip.category === 'airport'
+                        ? 'bg-nile text-white border-nile ring-2 ring-nile/25'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300'
+                    }`}
+                  >
+                    Airport Transfer
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingTrip({
+                        ...editingTrip,
+                        category: 'excursion',
+                        badge: 'VIP Excursion',
+                      })
+                    }
+                    className={`py-3 px-3 rounded-xl border text-center transition-all text-xs font-bold shadow-xs ${
+                      editingTrip.category === 'excursion'
+                        ? 'bg-nile text-white border-nile ring-2 ring-nile/25'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300'
+                    }`}
+                  >
+                    Day Excursion
+                  </button>
+                </div>
+              </div>
+
+              {/* Badge Label */}
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">
+                  Badge Label
+                </label>
+                <input
+                  type="text"
+                  value={editingTrip.badge || ''}
+                  onChange={(e) => setEditingTrip({ ...editingTrip, badge: e.target.value })}
+                  placeholder="e.g. Popular Route, VIP Excursion, Airport Transfer"
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-nile focus:bg-white focus:ring-2 focus:ring-nile/20"
                 />
               </div>
 
@@ -2323,28 +2505,31 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-4 border-t border-slate-200">
-              {!isNewTrip && editingTrip.id && (
+            {/* Sticky Footer Actions */}
+            <div className="flex items-center justify-between px-6 py-3.5 border-t border-slate-200 bg-slate-50 shrink-0">
+              {!isNewTrip && editingTrip.id ? (
                 <button
                   type="button"
                   onClick={() => handleDeleteTrip(editingTrip.id!)}
-                  className="text-xs text-rose-600 hover:text-rose-700 font-bold"
+                  className="text-xs text-rose-600 hover:text-rose-700 font-bold px-2 py-1 rounded-lg hover:bg-rose-50 transition-colors"
                 >
                   Delete Route
                 </button>
+              ) : (
+                <div />
               )}
-              <div className="flex items-center gap-2 ml-auto">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setEditingTrip(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+                  className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 rounded-xl bg-nile hover:bg-ink text-white text-xs font-black shadow-md"
+                  className="px-5 py-2 rounded-xl bg-nile hover:bg-ink text-white text-xs font-black shadow-md transition-colors"
                 >
                   {saving ? 'Saving…' : 'Save Route'}
                 </button>
@@ -2358,12 +2543,12 @@ export default function Dashboard() {
       {/* 5. ADD TEST REVIEW MODAL */}
       {/* ========================================================================= */}
       {newReviewModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm p-3 sm:p-4 flex min-h-full items-center justify-center animate-in fade-in">
           <form
             onSubmit={handleCreateTestReview}
-            className="w-full max-w-lg rounded-3xl bg-white border border-slate-200 p-6 shadow-2xl text-slate-900"
+            className="relative w-full max-w-lg max-h-[calc(100dvh-2rem)] flex flex-col rounded-3xl bg-white border border-slate-200 shadow-2xl text-slate-900 overflow-hidden"
           >
-            <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0">
               <h3 className="text-base font-black text-slate-900">Add Test Review</h3>
               <button
                 type="button"
@@ -2374,7 +2559,7 @@ export default function Dashboard() {
               </button>
             </div>
 
-            <div className="space-y-3.5 py-4 text-xs">
+            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3.5 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">Traveler Name</label>
@@ -2406,7 +2591,7 @@ export default function Dashboard() {
                   <select
                     value={newReviewData.trip_route}
                     onChange={(e) => setNewReviewData({ ...newReviewData, trip_route: e.target.value })}
-                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-slate-900 font-bold focus:outline-none focus:border-nile focus:bg-white focus:ring-2 focus:ring-nile/20 cursor-pointer shadow-xs"
                   >
                     <option value="Luxor ↔ Aswan">Luxor ↔ Aswan</option>
                     <option value="Luxor ↔ Hurghada">Luxor ↔ Hurghada</option>
@@ -2421,7 +2606,7 @@ export default function Dashboard() {
                   <select
                     value={newReviewData.rating}
                     onChange={(e) => setNewReviewData({ ...newReviewData, rating: Number(e.target.value) })}
-                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-slate-900 font-bold focus:outline-none focus:border-nile focus:bg-white focus:ring-2 focus:ring-nile/20 cursor-pointer shadow-xs"
                   >
                     <option value={5}>⭐⭐⭐⭐⭐ (5 Stars)</option>
                     <option value={4}>⭐⭐⭐⭐ (4 Stars)</option>
@@ -2443,18 +2628,18 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-200">
+            <div className="flex items-center justify-end gap-2.5 px-6 py-3.5 border-t border-slate-200 bg-slate-50 shrink-0">
               <button
                 type="button"
                 onClick={() => setNewReviewModal(false)}
-                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+                className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2 rounded-xl bg-nile hover:bg-ink text-white text-xs font-black shadow-md"
+                className="px-5 py-2 rounded-xl bg-nile hover:bg-ink text-white text-xs font-black shadow-md transition-colors"
               >
                 {saving ? 'Publishing…' : 'Publish Review'}
               </button>
@@ -2467,12 +2652,12 @@ export default function Dashboard() {
       {/* 6. EDIT EXISTING REVIEW MODAL */}
       {/* ========================================================================= */}
       {editingReview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm p-3 sm:p-4 flex min-h-full items-center justify-center animate-in fade-in">
           <form
             onSubmit={handleSaveReview}
-            className="w-full max-w-lg rounded-3xl bg-white border border-slate-200 p-6 shadow-2xl text-slate-900"
+            className="relative w-full max-w-lg max-h-[calc(100dvh-2rem)] flex flex-col rounded-3xl bg-white border border-slate-200 shadow-2xl text-slate-900 overflow-hidden"
           >
-            <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0">
               <h3 className="text-base font-black text-slate-900">Edit Review</h3>
               <button
                 type="button"
@@ -2483,7 +2668,7 @@ export default function Dashboard() {
               </button>
             </div>
 
-            <div className="space-y-3.5 py-4 text-xs">
+            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3.5 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">Traveler Name</label>
@@ -2522,7 +2707,7 @@ export default function Dashboard() {
                   <select
                     value={editingReview.rating}
                     onChange={(e) => setEditingReview({ ...editingReview, rating: Number(e.target.value) })}
-                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-slate-900 font-bold focus:outline-none focus:border-nile focus:bg-white focus:ring-2 focus:ring-nile/20 cursor-pointer shadow-xs"
                   >
                     <option value={5}>⭐⭐⭐⭐⭐ (5 Stars)</option>
                     <option value={4}>⭐⭐⭐⭐ (4 Stars)</option>
@@ -2558,18 +2743,18 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-200">
+            <div className="flex items-center justify-end gap-2.5 px-6 py-3.5 border-t border-slate-200 bg-slate-50 shrink-0">
               <button
                 type="button"
                 onClick={() => setEditingReview(null)}
-                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+                className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2 rounded-xl bg-nile hover:bg-ink text-white text-xs font-black shadow-md"
+                className="px-5 py-2 rounded-xl bg-nile hover:bg-ink text-white text-xs font-black shadow-md transition-colors"
               >
                 {saving ? 'Saving…' : 'Save Changes'}
               </button>
@@ -2579,34 +2764,43 @@ export default function Dashboard() {
       )}
 
       {/* ========================================================================= */}
-      {/* 7. UPLOAD TOURIST / FLEET PHOTO MODAL */}
+      {/* 7. UPLOAD / EDIT TOURIST / FLEET PHOTO MODAL */}
       {/* ========================================================================= */}
       {newGalleryModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm p-3 sm:p-4 flex min-h-full items-center justify-center animate-in fade-in">
           <form
             onSubmit={handleSaveGalleryPhoto}
-            className="w-full max-w-lg rounded-3xl bg-white border border-slate-200 p-6 shadow-2xl text-slate-900"
+            className="relative w-full max-w-lg max-h-[calc(100dvh-2rem)] flex flex-col rounded-3xl bg-white border border-slate-200 shadow-2xl text-slate-900 overflow-hidden"
           >
-            <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0">
               <div className="flex items-center gap-2">
                 <div className="p-2 rounded-xl bg-nile/10 text-nile">
                   <Camera className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-black text-slate-900">Upload Tourist Photo</h3>
-                  <p className="text-xs text-slate-500">Showcase happy travelers and vehicles on website</p>
+                  <h3 className="text-base font-black text-slate-900">
+                    {editingGalleryPhoto ? 'Edit Tourist & Fleet Photo' : 'Upload Tourist Photo'}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {editingGalleryPhoto
+                      ? 'Update caption, badge, or image in website showcase'
+                      : 'Showcase happy travelers and vehicles on website'}
+                  </p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => setNewGalleryModal(false)}
+                onClick={() => {
+                  setNewGalleryModal(false)
+                  setEditingGalleryPhoto(null)
+                }}
                 className="p-1 rounded-xl text-slate-400 hover:text-slate-700"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="space-y-4 py-4 text-xs">
+            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 text-xs">
               <div>
                 <label className="block text-slate-700 font-bold mb-1">Photo Caption / Description</label>
                 <input
@@ -2624,7 +2818,7 @@ export default function Dashboard() {
                 <select
                   value={newGalleryData.tag}
                   onChange={(e) => setNewGalleryData({ ...newGalleryData, tag: e.target.value })}
-                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-slate-900 font-bold focus:outline-none focus:border-nile focus:bg-white focus:ring-2 focus:ring-nile/20 cursor-pointer shadow-xs"
                 >
                   <option value="VIP Chauffeur & Excursion">VIP Chauffeur & Excursion</option>
                   <option value="Meet & Greet VIP">Meet & Greet VIP</option>
@@ -2644,20 +2838,27 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-200">
+            <div className="flex items-center justify-end gap-2.5 px-6 py-3.5 border-t border-slate-200 bg-slate-50 shrink-0">
               <button
                 type="button"
-                onClick={() => setNewGalleryModal(false)}
-                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+                onClick={() => {
+                  setNewGalleryModal(false)
+                  setEditingGalleryPhoto(null)
+                }}
+                className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving || !newGalleryData.image_url}
-                className="px-5 py-2 rounded-xl bg-nile hover:bg-ink text-white text-xs font-black shadow-md disabled:opacity-50"
+                className="px-5 py-2 rounded-xl bg-nile hover:bg-ink text-white text-xs font-black shadow-md disabled:opacity-50 transition-colors"
               >
-                {saving ? 'Publishing…' : 'Publish to Website'}
+                {saving
+                  ? 'Saving…'
+                  : editingGalleryPhoto
+                  ? 'Save Changes'
+                  : 'Publish to Website'}
               </button>
             </div>
           </form>

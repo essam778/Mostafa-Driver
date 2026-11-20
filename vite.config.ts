@@ -1,9 +1,30 @@
 /// <reference types="vitest" />
-import { defineConfig } from 'vite'
+import { defineConfig, Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
+function devGeoPlugin(): Plugin {
+  const handler = (req: any, res: any) => {
+    const url = new URL(req.url || '', `http://${req.headers.host || 'localhost'}`)
+    const queryCountry = url.searchParams.get('country')
+    const country = (queryCountry || (req.headers['x-vercel-ip-country'] as string) || '').trim().toUpperCase()
+    res.setHeader('Content-Type', 'application/json')
+    res.setHeader('Access-Control-Allow-Origin', '*')
+    res.end(JSON.stringify({ country }))
+  }
+
+  return {
+    name: 'dev-geo-api',
+    configureServer(server) {
+      server.middlewares.use('/api/geo', handler)
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use('/api/geo', handler)
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), devGeoPlugin()],
   test: {
     globals: true,
     environment: 'jsdom',

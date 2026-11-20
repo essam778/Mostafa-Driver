@@ -3,7 +3,7 @@ const CACHE_NAME = 'ride-luxor-v1'
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(['/', '/logo.svg', '/favicon.svg', '/manifest.json'])
+      return cache.addAll(['/', '/logo.webp', '/favicon.ico', '/manifest.json'])
     }).catch(() => {})
   )
   self.skipWaiting()
@@ -30,7 +30,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Cache static assets
-  if (event.request.url.includes('/assets/') || event.request.url.includes('/logo.svg')) {
+  if (event.request.url.includes('/assets/') || event.request.url.includes('/logo.webp')) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
         return cached || fetch(event.request).then((res) => {

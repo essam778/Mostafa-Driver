@@ -15,10 +15,14 @@ export default function Footer({ phone }: { phone?: string | null }) {
           
           {/* Brand & Mission */}
           <div className="col-span-2 lg:col-span-1 space-y-3">
-            <Link to="/" className="inline-flex items-center gap-2">
-              <div className="flex h-8 sm:h-9 w-8 sm:w-9 items-center justify-center rounded-xl bg-nile text-white shadow-md">
-                <Compass className="h-4 sm:h-5 w-4 sm:w-5 text-amber-300" />
-              </div>
+            <Link to="/" className="inline-flex items-center gap-2.5">
+              <img
+                src="/logo.webp"
+                alt="Submarina Trips"
+                width="36"
+                height="36"
+                className="h-8 sm:h-9 w-auto object-contain rounded-lg"
+              />
               <div>
                 <span className="text-lg sm:text-xl font-black text-white tracking-tight block leading-none">
                   Submarina Trips
@@ -83,8 +87,8 @@ export default function Footer({ phone }: { phone?: string | null }) {
               </li>
               <li className="flex items-center gap-1.5">
                 <Mail className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                <a href="mailto:info@submarinatrips.com" className="hover:text-white transition-colors truncate">
-                  Email
+                <a href="mailto:sumbrina.tours@gmail.com" className="hover:text-white transition-colors truncate">
+                  sumbrina.tours@gmail.com
                 </a>
               </li>
               <li className="text-[10px] sm:text-[11px] text-sand/60">

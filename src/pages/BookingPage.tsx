@@ -61,7 +61,7 @@ export default function BookingPage() {
             </span>
             <span className="flex items-center gap-1 bg-white px-3 py-1 rounded-full border border-ink/10 shadow-xs">
               <Clock className="h-3.5 w-3.5 text-blue-600" />
-              <span>3-Hour Advance Pickup</span>
+              <span>Instant Confirmation</span>
             </span>
             <span className="flex items-center gap-1 bg-white px-3 py-1 rounded-full border border-ink/10 shadow-xs">
               <CheckCircle className="h-3.5 w-3.5 text-amber-600" />

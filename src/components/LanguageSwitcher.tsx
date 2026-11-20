@@ -26,7 +26,7 @@ export default function LanguageSwitcher({ className = '' }: { className?: strin
   }, [open])
 
   const handleSelectLanguage = (newCode: Language) => {
-    setLang(newCode)
+    setLang(newCode, true)
     setOpen(false)
     const targetUrl = getLocalizedPath(location.pathname, newCode, location.search, location.hash)
     navigate(targetUrl, { replace: true })

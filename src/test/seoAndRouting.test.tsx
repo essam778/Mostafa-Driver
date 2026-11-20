@@ -87,14 +87,14 @@ describe('SEO & Dedicated Trip Landing Pages', () => {
         description="Buchen Sie einen privaten Transfer"
         lang="de"
         path="trips/luxor-aswan"
-        imageUrl="/link_photo.jpg"
+        imageUrl="/Link_logo.jpeg"
       />
     )
 
     expect(document.documentElement.lang).toBe('de')
     expect(document.documentElement.dir).toBe('ltr')
     expect(document.title).toBe('Privater Transfer Luxor nach Assuan')
-    expect(document.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe('https://submarinatrips.com/link_photo.jpg')
+    expect(document.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe('https://submarinatrips.com/Link_logo.jpeg')
   })
 
   it('verifies 98 URLs: 7 homepages + 91 excursion pages across all 7 languages', () => {

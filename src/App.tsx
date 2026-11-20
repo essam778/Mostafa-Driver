@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Route, Routes, Navigate, useParams, Outlet } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import { CurrencyProvider } from './context/CurrencyContext'
 import { I18nProvider, useI18n, Language, LANGUAGES } from './context/I18nContext'
+import { detectGeoLanguage, getBrowserLanguage } from './lib/geo'
 
 const Home = lazy(() => import('./pages/Home'))
 const TripDetailPage = lazy(() => import('./pages/TripDetailPage'))
@@ -12,7 +13,7 @@ const TouristAuth = lazy(() => import('./pages/auth/TouristAuth'))
 const UserDashboard = lazy(() => import('./pages/UserDashboard'))
 const BookingPage = lazy(() => import('./pages/BookingPage'))
 
-// Language Route Wrapper: Validates :lang param, syncs with I18nContext
+// Language Route Wrapper: Validates :lang param, syncs with I18nContext without forcing persistent storage
 function LanguageRouteWrapper() {
   const { lang: paramLang } = useParams<{ lang: string }>()
   const { lang, setLang } = useI18n()
@@ -20,7 +21,7 @@ function LanguageRouteWrapper() {
 
   useEffect(() => {
     if (paramLang && validCodes.includes(paramLang as Language) && paramLang !== lang) {
-      setLang(paramLang as Language)
+      setLang(paramLang as Language, false)
     }
   }, [paramLang, lang, setLang, validCodes])
 
@@ -31,10 +32,52 @@ function LanguageRouteWrapper() {
   return <Outlet />
 }
 
-// Root redirect component: detects browser language or saved language
+// Root redirect component: Geo-routes first-time visitors by country / IP, or respects saved manual language
 function RootRedirect() {
-  const { lang } = useI18n()
-  return <Navigate to={`/${lang}`} replace />
+  const [targetLang, setTargetLang] = useState<Language | null>(() => {
+    try {
+      const saved = localStorage.getItem('submarina_lang') as Language
+      if (saved && LANGUAGES.some((l) => l.code === saved)) {
+        return saved
+      }
+    } catch {}
+    return null
+  })
+
+  useEffect(() => {
+    if (targetLang) return
+
+    let isMounted = true
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 1200)
+
+    detectGeoLanguage(controller.signal)
+      .then((detected) => {
+        if (isMounted) {
+          setTargetLang(detected)
+        }
+      })
+      .catch(() => {
+        if (isMounted) {
+          setTargetLang(getBrowserLanguage())
+        }
+      })
+      .finally(() => {
+        clearTimeout(timer)
+      })
+
+    return () => {
+      isMounted = false
+      controller.abort()
+      clearTimeout(timer)
+    }
+  }, [targetLang])
+
+  if (!targetLang) {
+    return <main className="min-h-screen bg-paper" aria-busy="true" />
+  }
+
+  return <Navigate to={`/${targetLang}`} replace />
 }
 
 // Trip redirect component: handles unlocalized /trips/:slug -> /:lang/trips/:slug
