@@ -74,8 +74,6 @@ BEGIN
     END;
   END IF;
 
-  v_token := gen_random_uuid();
-
   INSERT INTO bookings (
     destination_id,
     pickup_location,
@@ -88,7 +86,6 @@ BEGIN
     guest_email,
     notes,
     est_price_egp,
-    confirmation_token,
     user_id
   ) VALUES (
     p_destination,
@@ -96,15 +93,15 @@ BEGIN
     trim(p_dropoff),
     p_pickup_at,
     p_passengers,
-    p_bags,
+    coalesce(p_bags, 0),
     trim(p_name),
     trim(p_phone),
-    trim(p_email),
-    trim(p_notes),
+    nullif(trim(p_email), ''),
+    nullif(trim(p_notes), ''),
     v_price,
-    v_token,
     v_effective_user
-  );
+  )
+  RETURNING public_token INTO v_token;
 
   RETURN v_token;
 END;

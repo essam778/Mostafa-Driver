@@ -29,7 +29,17 @@ declare global {
  * when a tourist books any trip.
  */
 export async function sendDriverBookingEmail(payload: BookingEmailPayload): Promise<boolean> {
-  const driverEmail = 'sumbrina.tours@gmail.com'
+  let driverEmail = 'sumbrina.tours@gmail.com'
+
+  // Read configured dispatch notification email dynamically from database
+  try {
+    const { data: prof } = await supabase.from('driver_profile').select('email').limit(1).maybeSingle()
+    if (prof?.email?.trim()) {
+      driverEmail = prof.email.trim()
+    }
+  } catch (e) {
+    console.warn('[Submarina Trips Dispatch] Could not fetch driver_profile email, using fallback:', e)
+  }
 
   const formattedDate = new Date(payload.pickupAt).toLocaleString('en-GB', {
     dateStyle: 'full',
