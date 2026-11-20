@@ -24,6 +24,7 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
       .from('destinations')
       .select('id, slug, name, description, image_url, badge, est_price_egp, price_usd, roundtrip_price_usd, luxury_price_usd, hiace_price_usd, is_active')
       .not('slug', 'ilike', 'tourist-photo-%')
+      .not('slug', 'ilike', 'fleet-photo-%')
       .then(
         ({ data }) => {
           if (data && data.length > 0) setDbTrips(data as Destination[])

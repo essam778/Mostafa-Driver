@@ -174,8 +174,26 @@ export default function ReviewsSection() {
         {/* Real Reviews Grid */}
         <div className="mt-12">
           {loading ? (
-            <div className="py-12 text-center text-sm text-muted">
-              {t('reviews.loading')}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3].map((n) => (
+                <div key={n} className="rounded-3xl bg-white p-6 border border-ink/10 shadow-xs animate-pulse space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="size-10 rounded-full bg-sand/80" />
+                      <div className="space-y-1.5">
+                        <div className="h-3.5 w-24 bg-sand/80 rounded" />
+                        <div className="h-2.5 w-16 bg-sand/60 rounded" />
+                      </div>
+                    </div>
+                    <div className="h-4 w-16 bg-sand/80 rounded" />
+                  </div>
+                  <div className="space-y-2 pt-2">
+                    <div className="h-3 w-full bg-sand/60 rounded" />
+                    <div className="h-3 w-4/5 bg-sand/60 rounded" />
+                    <div className="h-3 w-2/3 bg-sand/60 rounded" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : reviews.length === 0 ? (
             <div className="rounded-3xl bg-sand/30 p-12 text-center border border-ink/10">

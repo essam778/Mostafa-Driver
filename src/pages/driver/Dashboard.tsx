@@ -163,6 +163,8 @@ function renderFormattedNotes(rawNotes?: string | null) {
 
 // Robust price resolution: checks positive database rates, then parsed metadata
 function extractBookingPrice(b: {
+  pickup_location?: string
+  dropoff_location?: string
   final_price_egp?: number | null
   est_price_usd?: number | null
   est_price_egp?: number | null
@@ -174,8 +176,22 @@ function extractBookingPrice(b: {
   if (b.est_price_egp != null && Number(b.est_price_egp) > 0) return Number(b.est_price_egp)
   if ((b as any).price_usd != null && Number((b as any).price_usd) > 0) return Number((b as any).price_usd)
   if (b.notes) {
-    const match = b.notes.match(/Total:\s*\$([0-9]+(?:\.[0-9]+)?)\s*USD/i) || b.notes.match(/\$([0-9]+(?:\.[0-9]+)?)\s*USD/i)
-    if (match) return Number(match[1]) || 0
+    const match =
+      b.notes.match(/Total:\s*\$([0-9]+(?:\.[0-9]+)?)\s*USD/i) ||
+      b.notes.match(/\$([0-9]+(?:\.[0-9]+)?)\s*USD/i) ||
+      b.notes.match(/Total:\s*([0-9]+(?:\.[0-9]+)?)/i)
+    if (match && Number(match[1]) > 0) return Number(match[1])
+  }
+  // Fallback to match static trips if available
+  if (b.pickup_location && b.dropoff_location) {
+    const p = b.pickup_location.toLowerCase()
+    const d = b.dropoff_location.toLowerCase()
+    const found = STATIC_TRIPS.find(
+      (st) =>
+        (p.includes(st.pickup.toLowerCase().slice(0, 5)) && d.includes(st.dropoff.toLowerCase().slice(0, 5))) ||
+        (d.includes(st.pickup.toLowerCase().slice(0, 5)) && p.includes(st.dropoff.toLowerCase().slice(0, 5)))
+    )
+    if (found) return found.sedanPrice.oneWay
   }
   return 0
 }
@@ -254,11 +270,18 @@ export default function Dashboard() {
   // Tourist & Cars Gallery Photos Modal
   const [newGalleryModal, setNewGalleryModal] = useState(false)
   const [editingGalleryPhoto, setEditingGalleryPhoto] = useState<Destination | null>(null)
-  const [newGalleryData, setNewGalleryData] = useState({
+  const [newGalleryData, setNewGalleryData] = useState<{
+    title: string
+    tag: string
+    image_url: string
+    section: 'tourists' | 'fleet'
+  }>({
     title: '',
-    tag: 'VIP Chauffeur & Excursion',
+    tag: 'Meet & Greet VIP',
     image_url: '',
+    section: 'tourists',
   })
+  const [galleryFilter, setGalleryFilter] = useState<'all' | 'tourists' | 'fleet'>('all')
 
   // Platform & Dispatch Settings
   const [driverEmailSetting, setDriverEmailSetting] = useState('sumbrina.tours@gmail.com')
@@ -311,8 +334,8 @@ export default function Dashboard() {
       .select('*')
       .order('name')
     if (dData) {
-      const gallery = dData.filter((d) => d.slug?.startsWith('tourist-photo-'))
-      const routes = dData.filter((d) => !d.slug?.startsWith('tourist-photo-'))
+      const gallery = dData.filter((d) => d.slug?.startsWith('tourist-photo-') || d.slug?.startsWith('fleet-photo-'))
+      const routes = dData.filter((d) => !d.slug?.startsWith('tourist-photo-') && !d.slug?.startsWith('fleet-photo-'))
       setGalleryPhotos(gallery)
       setDestinations(routes)
     }
@@ -581,18 +604,25 @@ export default function Dashboard() {
   }
 
   // Gallery Photos Handlers
-  function handleOpenCreateGallery() {
+  function handleOpenCreateGallery(section: 'tourists' | 'fleet' = 'tourists') {
     setEditingGalleryPhoto(null)
-    setNewGalleryData({ title: '', tag: 'VIP Chauffeur & Excursion', image_url: '' })
+    setNewGalleryData({
+      title: '',
+      tag: section === 'fleet' ? 'Executive Sedan' : 'Meet & Greet VIP',
+      image_url: '',
+      section,
+    })
     setNewGalleryModal(true)
   }
 
   function handleOpenEditGallery(item: Destination) {
     setEditingGalleryPhoto(item)
+    const isFleet = item.slug?.startsWith('fleet-photo-')
     setNewGalleryData({
       title: item.name || '',
-      tag: item.badge || 'VIP Chauffeur & Excursion',
+      tag: item.badge || (isFleet ? 'Executive Fleet' : 'VIP Chauffeur & Excursion'),
       image_url: item.image_url || '',
+      section: isFleet ? 'fleet' : 'tourists',
     })
     setNewGalleryModal(true)
   }
@@ -606,14 +636,22 @@ export default function Dashboard() {
     setSaving(true)
     setErr('')
 
+    const isFleet = newGalleryData.section === 'fleet'
+    const prefix = isFleet ? 'fleet-photo-' : 'tourist-photo-'
+
     if (editingGalleryPhoto?.id) {
+      const targetSlug = editingGalleryPhoto.slug?.startsWith(prefix)
+        ? editingGalleryPhoto.slug
+        : `${prefix}${Date.now()}`
+
       const { error } = await supabase
         .from('destinations')
         .update({
-          name: newGalleryData.title.trim() || 'Submarina Trips Experience',
-          badge: newGalleryData.tag.trim() || 'VIP Chauffeur & Excursion',
+          name: newGalleryData.title.trim() || (isFleet ? 'Submarina Modern Fleet' : 'Submarina Trips Experience'),
+          slug: targetSlug,
+          badge: newGalleryData.tag.trim() || (isFleet ? 'Executive Fleet' : 'Meet & Greet VIP'),
           image_url: newGalleryData.image_url,
-          description: newGalleryData.title.trim() || 'Happy travelers enjoying Luxor & Egypt private tours',
+          description: newGalleryData.title.trim() || (isFleet ? 'Modern air-conditioned vehicle' : 'Happy travelers enjoying Luxor & Egypt private tours'),
         })
         .eq('id', editingGalleryPhoto.id)
 
@@ -621,21 +659,21 @@ export default function Dashboard() {
       if (error) {
         setErr(error.message)
       } else {
-        showNotification('Tourist photo updated in database successfully!')
+        showNotification(isFleet ? 'Fleet vehicle photo updated in database!' : 'Tourist photo updated in database!')
         setNewGalleryModal(false)
         setEditingGalleryPhoto(null)
-        setNewGalleryData({ title: '', tag: 'VIP Chauffeur & Excursion', image_url: '' })
+        setNewGalleryData({ title: '', tag: 'Meet & Greet VIP', image_url: '', section: 'tourists' })
         loadData()
       }
     } else {
-      const uniqueSlug = `tourist-photo-${Date.now()}`
+      const uniqueSlug = `${prefix}${Date.now()}`
       const { error } = await supabase.from('destinations').insert([
         {
-          name: newGalleryData.title.trim() || 'Submarina Trips Experience',
+          name: newGalleryData.title.trim() || (isFleet ? 'Submarina Modern Fleet' : 'Submarina Trips Experience'),
           slug: uniqueSlug,
-          badge: newGalleryData.tag.trim() || 'VIP Chauffeur & Excursion',
+          badge: newGalleryData.tag.trim() || (isFleet ? 'Executive Fleet' : 'Meet & Greet VIP'),
           image_url: newGalleryData.image_url,
-          description: newGalleryData.title.trim() || 'Happy travelers enjoying Luxor & Egypt private tours',
+          description: newGalleryData.title.trim() || (isFleet ? 'Modern air-conditioned vehicle' : 'Happy travelers enjoying Luxor & Egypt private tours'),
           is_active: true,
         },
       ])
@@ -643,10 +681,10 @@ export default function Dashboard() {
       if (error) {
         setErr(error.message)
       } else {
-        showNotification('Tourist photo added to database gallery successfully!')
+        showNotification(isFleet ? 'Fleet photo added to Cars section!' : 'Tourist photo added to Travelers section!')
         setNewGalleryModal(false)
         setEditingGalleryPhoto(null)
-        setNewGalleryData({ title: '', tag: 'VIP Chauffeur & Excursion', image_url: '' })
+        setNewGalleryData({ title: '', tag: 'Meet & Greet VIP', image_url: '', section: 'tourists' })
         loadData()
       }
     }
@@ -1397,12 +1435,12 @@ export default function Dashboard() {
               </div>
 
               {/* Filters Bar & Search */}
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl w-full sm:w-auto border border-slate-200">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl w-full sm:w-auto border border-slate-200 overflow-x-auto no-scrollbar">
                   <button
                     type="button"
                     onClick={() => setActiveTab('pending')}
-                    className={`flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
                       activeTab === 'pending'
                         ? 'bg-white text-slate-900 shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'
@@ -1413,7 +1451,7 @@ export default function Dashboard() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('approved')}
-                    className={`flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
                       activeTab === 'approved'
                         ? 'bg-white text-slate-900 shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'
@@ -1424,7 +1462,7 @@ export default function Dashboard() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('rejected')}
-                    className={`flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
                       activeTab === 'rejected'
                         ? 'bg-white text-slate-900 shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'
@@ -1435,7 +1473,7 @@ export default function Dashboard() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('all')}
-                    className={`flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
                       activeTab === 'all'
                         ? 'bg-white text-slate-900 shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'
@@ -1445,7 +1483,7 @@ export default function Dashboard() {
                   </button>
                 </div>
 
-                <div className="relative w-full sm:w-64">
+                <div className="relative w-full sm:w-64 shrink-0">
                   <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                   <input
                     type="text"
@@ -1479,7 +1517,7 @@ export default function Dashboard() {
                     return (
                       <div
                         key={b.id}
-                        className={`rounded-2xl border p-3.5 sm:p-5 transition-all shadow-sm max-w-full overflow-hidden ${
+                        className={`rounded-2xl border p-3.5 sm:p-5 transition-all shadow-sm w-full max-w-full overflow-hidden ${
                           isPending
                             ? 'bg-white border-amber-300 ring-2 ring-amber-100 hover:border-amber-400'
                             : isApproved
@@ -1554,15 +1592,16 @@ export default function Dashboard() {
                                 <Briefcase className="h-3.5 w-3.5 text-amber-600" />
                                 <span>{b.luggage_count ?? b.bags} Bags</span>
                               </span>
-
-                              {renderFormattedNotes(b.notes)}
                             </div>
+
+                            {/* Formatted Notes Badges on their own row to prevent mobile blowout */}
+                            {renderFormattedNotes(b.notes)}
                           </div>
 
                           {/* Price Tag & Action Center */}
-                          <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-200 w-full lg:w-auto">
+                          <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-200 w-full lg:w-auto shrink-0">
                             {/* Price */}
-                            <div className="text-left lg:text-right">
+                            <div className="text-left lg:text-right w-full sm:w-auto">
                               <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">
                                 Cash Rate (USD)
                               </span>
@@ -1570,7 +1609,7 @@ export default function Dashboard() {
                             </div>
 
                             {/* Direct Communication & Decision Buttons */}
-                            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto pt-1 sm:pt-0">
+                            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto pt-1 sm:pt-0">
                               {cleanPhone && (
                                 <>
                                   <a
@@ -1579,14 +1618,14 @@ export default function Dashboard() {
                                     )}`}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white transition-all shadow-sm border border-emerald-200"
+                                    className="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white transition-all shadow-sm border border-emerald-200 shrink-0"
                                     title="Open WhatsApp Chat"
                                   >
                                     <MessageCircle className="h-4 w-4" />
                                   </a>
                                   <a
                                     href={`tel:${b.guest_phone}`}
-                                    className="p-2 rounded-xl bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white transition-all shadow-sm border border-blue-200"
+                                    className="p-2 rounded-xl bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white transition-all shadow-sm border border-blue-200 shrink-0"
                                     title="Call Traveler Phone"
                                   >
                                     <Phone className="h-4 w-4" />
@@ -1600,7 +1639,7 @@ export default function Dashboard() {
                                   <button
                                     type="button"
                                     onClick={() => openBookingModal(b, 'approved')}
-                                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-all shadow-md flex items-center gap-1"
+                                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-all shadow-md flex items-center gap-1 shrink-0"
                                   >
                                     <Check className="h-3.5 w-3.5" />
                                     <span>Accept</span>
@@ -1608,7 +1647,7 @@ export default function Dashboard() {
                                   <button
                                     type="button"
                                     onClick={() => openBookingModal(b, 'rejected')}
-                                    className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-700 text-xs font-bold transition-all border border-slate-200"
+                                    className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-700 text-xs font-bold transition-all border border-slate-200 shrink-0"
                                   >
                                     Decline
                                   </button>
@@ -1619,7 +1658,7 @@ export default function Dashboard() {
                               <button
                                 type="button"
                                 onClick={() => handleDeleteBooking(b.id)}
-                                className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                                className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0"
                                 title="Delete Record"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -1749,12 +1788,22 @@ export default function Dashboard() {
                   )
                 })}
 
-                {/* Custom DB Destinations */}
-                {destinations.map((d) => (
-                  <div
-                    key={d.id}
-                    className="overflow-hidden rounded-2xl bg-white border border-amber-200 shadow-sm flex flex-col justify-between"
-                  >
+                {/* Custom DB Destinations (Excludes static routes already displayed above to prevent duplicates) */}
+                {destinations
+                  .filter(
+                    (d) =>
+                      !STATIC_TRIPS.some(
+                        (st) =>
+                          st.id === d.slug ||
+                          st.title.trim().toLowerCase() === d.name?.trim().toLowerCase() ||
+                          (d.slug && st.id.replace(/-/g, '') === d.slug.replace(/-/g, ''))
+                      )
+                  )
+                  .map((d) => (
+                    <div
+                      key={d.id}
+                      className="overflow-hidden rounded-2xl bg-white border border-amber-200 shadow-sm flex flex-col justify-between"
+                    >
                     {d.image_url && (
                       <div className="h-40 w-full overflow-hidden bg-slate-100">
                         <img src={d.image_url} alt={d.name} className="h-full w-full object-cover" />
@@ -2048,89 +2097,153 @@ export default function Dashboard() {
           {/* ========================================================================= */}
           {/* VIEW 5: TOURISTS & CARS PHOTO GALLERY */}
           {/* ========================================================================= */}
-          {currentView === 'gallery' && (
-            <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white border border-slate-200 p-5 rounded-2xl shadow-sm">
-                <div>
-                  <h3 className="text-base font-black text-slate-900">Tourists & Fleet Real Photo Showcase</h3>
-                  <p className="text-xs text-slate-500">
-                    Upload authentic photos of happy tourists and clean fleet vehicles directly to Supabase storage to display in the website experience section.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleOpenCreateGallery}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-nile hover:bg-ink text-white text-xs font-bold transition-all shadow-md"
-                >
-                  <Upload className="h-4 w-4" />
-                  <span>Upload Tourist Photo</span>
-                </button>
-              </div>
+          {currentView === 'gallery' && (() => {
+            const fleetPhotos = galleryPhotos.filter((p) => p.slug?.startsWith('fleet-photo-'))
+            const touristPhotos = galleryPhotos.filter((p) => !p.slug?.startsWith('fleet-photo-'))
+            const filteredPhotos =
+              galleryFilter === 'fleet'
+                ? fleetPhotos
+                : galleryFilter === 'tourists'
+                ? touristPhotos
+                : galleryPhotos
 
-              {galleryPhotos.length === 0 ? (
-                <div className="rounded-3xl bg-white border border-slate-200 p-12 text-center shadow-sm">
-                  <Camera className="mx-auto h-12 w-12 text-slate-300 mb-3" />
-                  <h3 className="text-base font-bold text-slate-800">No photos in gallery yet</h3>
-                  <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-                    Click "Upload Tourist Photo" above to upload high-resolution images of your cars, tourists at Karnak or Valley of the Kings, or terminal arrivals.
-                  </p>
-                </div>
-              ) : (
-                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {galleryPhotos.map((p) => (
-                    <div
-                      key={p.id}
-                      className="overflow-hidden rounded-2xl bg-white border border-slate-200 shadow-sm flex flex-col justify-between"
+            return (
+              <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white border border-slate-200 p-5 rounded-2xl shadow-sm">
+                  <div>
+                    <h3 className="text-base font-black text-slate-900">Tourists & Fleet Real Photo Showcase</h3>
+                    <p className="text-xs text-slate-500">
+                      Manage photos for the two separate homepage sections: <strong>Our Modern Fleet (Cars)</strong> and <strong>Happy Travelers (Tourists)</strong>.
+                    </p>
+                  </div>
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenCreateGallery(galleryFilter === 'fleet' ? 'fleet' : 'tourists')}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-nile hover:bg-ink text-white text-xs font-black transition-all shadow-md shrink-0 cursor-pointer"
                     >
-                      <div className="relative h-48 w-full overflow-hidden bg-slate-100">
-                        {p.image_url ? (
-                          <img src={p.image_url} alt={p.name} className="h-full w-full object-cover" />
-                        ) : (
-                          <div className="h-full w-full flex items-center justify-center text-slate-400">
-                            <ImageIcon className="h-8 w-8" />
-                          </div>
-                        )}
-                        <span className="absolute top-2.5 left-2.5 rounded-full bg-nile px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow">
-                          {p.badge || 'VIP Experience'}
-                        </span>
-                      </div>
-
-                      <div className="p-4 flex-1 flex flex-col justify-between">
-                        <div>
-                          <h4 className="text-sm font-black text-slate-900">{p.name}</h4>
-                          <p className="text-xs text-slate-500 mt-1 line-clamp-2">{p.description}</p>
-                        </div>
-
-                        <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                          <span className="text-[11px] font-semibold text-emerald-600 flex items-center gap-1">
-                            <Check className="h-3 w-3" /> Live on Website
-                          </span>
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEditGallery(p)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-nile hover:bg-slate-100 transition-colors"
-                              title="Edit Photo Details"
-                            >
-                              <Edit2 className="h-4 w-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteGalleryPhoto(p.id)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                              title="Delete Photo"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
+                      <Plus className="h-4 w-4" />
+                      <span>+ Add Photo</span>
+                    </button>
+                  </div>
                 </div>
-              )}
-            </div>
-          )}
+
+                {/* Section Filter Tabs */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setGalleryFilter('all')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                      galleryFilter === 'all'
+                        ? 'bg-slate-900 text-white shadow-xs'
+                        : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    All Photos ({galleryPhotos.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setGalleryFilter('fleet')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                      galleryFilter === 'fleet'
+                        ? 'bg-emerald-600 text-white shadow-xs'
+                        : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <Car className="h-3.5 w-3.5" />
+                    <span>Our Modern Fleet ({fleetPhotos.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setGalleryFilter('tourists')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                      galleryFilter === 'tourists'
+                        ? 'bg-amber-600 text-white shadow-xs'
+                        : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <Users className="h-3.5 w-3.5" />
+                    <span>Happy Travelers ({touristPhotos.length})</span>
+                  </button>
+                </div>
+
+                {filteredPhotos.length === 0 ? (
+                  <div className="rounded-3xl bg-white border border-slate-200 p-12 text-center shadow-sm">
+                    <Camera className="mx-auto h-12 w-12 text-slate-300 mb-3" />
+                    <h3 className="text-base font-bold text-slate-800">No photos in this section yet</h3>
+                    <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+                      Click "+ Add Photo" to upload photos and assign them to either the Fleet (Cars) or Travelers (Tourists) section.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {filteredPhotos.map((p) => {
+                      const isFleet = p.slug?.startsWith('fleet-photo-')
+                      return (
+                        <div
+                          key={p.id}
+                          className="overflow-hidden rounded-2xl bg-white border border-slate-200 shadow-sm flex flex-col justify-between"
+                        >
+                          <div className="relative h-48 w-full overflow-hidden bg-slate-100">
+                            {p.image_url ? (
+                              <img src={p.image_url} alt={p.name} className="h-full w-full object-cover" />
+                            ) : (
+                              <div className="h-full w-full flex items-center justify-center text-slate-400">
+                                <ImageIcon className="h-8 w-8" />
+                              </div>
+                            )}
+                            <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow ${
+                                  isFleet ? 'bg-emerald-600' : 'bg-amber-600'
+                                }`}
+                              >
+                                {isFleet ? '🚗 Cars Section' : '📸 Tourists Section'}
+                              </span>
+                            </div>
+                            <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/60 backdrop-blur-xs px-2 py-0.5 text-[10px] font-semibold text-white">
+                              {p.badge || 'Verified'}
+                            </span>
+                          </div>
+
+                          <div className="p-4 flex-1 flex flex-col justify-between">
+                            <div>
+                              <h4 className="text-sm font-black text-slate-900">{p.name}</h4>
+                              <p className="text-xs text-slate-500 mt-1 line-clamp-2">{p.description}</p>
+                            </div>
+
+                            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                              <span className="text-[11px] font-semibold text-emerald-600 flex items-center gap-1">
+                                <Check className="h-3 w-3" /> Live on Website
+                              </span>
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenEditGallery(p)}
+                                  className="p-1.5 rounded-lg text-slate-400 hover:text-nile hover:bg-slate-100 transition-colors"
+                                  title="Edit Photo Details"
+                                >
+                                  <Edit2 className="h-4 w-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteGalleryPhoto(p.id)}
+                                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                  title="Delete Photo"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )
+          })()}
 
           {/* ========================================================================= */}
           {/* VIEW 6: PLATFORM & DISPATCH SETTINGS */}
@@ -2319,7 +2432,7 @@ export default function Dashboard() {
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm p-3 sm:p-4 flex min-h-full items-center justify-center animate-in fade-in">
           <form
             onSubmit={handleSaveTrip}
-            className="relative w-full max-w-lg max-h-[calc(100dvh-2rem)] flex flex-col rounded-3xl bg-white border border-slate-200 shadow-2xl text-slate-900 overflow-hidden"
+            className="relative w-full max-w-lg max-h-[85vh] sm:max-h-[88vh] flex flex-col rounded-3xl bg-white border border-slate-200 shadow-2xl text-slate-900 overflow-hidden"
           >
             {/* Sticky Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0">
@@ -2355,12 +2468,13 @@ export default function Dashboard() {
                 />
               </div>
 
-              {/* Trip Category Selector (Clean English, No Icons, No Arabic) */}
+              {/* Trip Category Selector (Exact Match to User Provided Design in Image 6) */}
               <div className="space-y-1.5">
-                <label className="block text-slate-700 font-bold">
-                  Trip Category
+                <label className="block text-slate-700 font-bold text-xs sm:text-sm">
+                  Trip Category / نوع الرحلة
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {/* 1. Intercity Route */}
                   <button
                     type="button"
                     onClick={() =>
@@ -2370,15 +2484,26 @@ export default function Dashboard() {
                         badge: editingTrip.badge || 'Popular Route',
                       })
                     }
-                    className={`py-3 px-3 rounded-xl border text-center transition-all text-xs font-bold shadow-xs ${
+                    className={`p-3.5 rounded-2xl border text-left transition-all flex flex-col items-start gap-2 shadow-xs cursor-pointer ${
                       editingTrip.category === 'intercity' || !editingTrip.category
-                        ? 'bg-nile text-white border-nile ring-2 ring-nile/25'
-                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300'
+                        ? 'border-2 border-amber-400 bg-amber-50/40 ring-2 ring-amber-100'
+                        : 'border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
                     }`}
                   >
-                    Intercity Route
+                    <div className="size-10 rounded-xl bg-[#059669] flex items-center justify-center text-white text-lg shadow-xs shrink-0">
+                      🚗
+                    </div>
+                    <div>
+                      <div className="font-black text-slate-900 text-xs sm:text-sm">
+                        Intercity Route
+                      </div>
+                      <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
+                        بين المدن - العادية
+                      </div>
+                    </div>
                   </button>
 
+                  {/* 2. Airport Transfer */}
                   <button
                     type="button"
                     onClick={() =>
@@ -2388,15 +2513,26 @@ export default function Dashboard() {
                         badge: 'Airport Transfer',
                       })
                     }
-                    className={`py-3 px-3 rounded-xl border text-center transition-all text-xs font-bold shadow-xs ${
+                    className={`p-3.5 rounded-2xl border text-left transition-all flex flex-col items-start gap-2 shadow-xs cursor-pointer ${
                       editingTrip.category === 'airport'
-                        ? 'bg-nile text-white border-nile ring-2 ring-nile/25'
-                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300'
+                        ? 'border-2 border-amber-400 bg-amber-50/40 ring-2 ring-amber-100'
+                        : 'border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
                     }`}
                   >
-                    Airport Transfer
+                    <div className="size-10 rounded-xl bg-[#2563eb] flex items-center justify-center text-white text-lg shadow-xs shrink-0">
+                      ✈️
+                    </div>
+                    <div>
+                      <div className="font-black text-slate-900 text-xs sm:text-sm">
+                        Airport Transfer
+                      </div>
+                      <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
+                        استقبال وتوصيل مطارات
+                      </div>
+                    </div>
                   </button>
 
+                  {/* 3. Day Excursion */}
                   <button
                     type="button"
                     onClick={() =>
@@ -2406,13 +2542,23 @@ export default function Dashboard() {
                         badge: 'VIP Excursion',
                       })
                     }
-                    className={`py-3 px-3 rounded-xl border text-center transition-all text-xs font-bold shadow-xs ${
+                    className={`p-3.5 rounded-2xl border text-left transition-all flex flex-col items-start gap-2 shadow-xs cursor-pointer ${
                       editingTrip.category === 'excursion'
-                        ? 'bg-nile text-white border-nile ring-2 ring-nile/25'
-                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300'
+                        ? 'border-2 border-amber-400 bg-amber-50/40 ring-2 ring-amber-100'
+                        : 'border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
                     }`}
                   >
-                    Day Excursion
+                    <div className="size-10 rounded-xl bg-[#d97706] flex items-center justify-center text-white text-lg shadow-xs shrink-0">
+                      👑
+                    </div>
+                    <div>
+                      <div className="font-black text-slate-900 text-xs sm:text-sm">
+                        Day Excursion
+                      </div>
+                      <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
+                        أوفر داي - يوم كامل
+                      </div>
+                    </div>
                   </button>
                 </div>
               </div>
@@ -2779,12 +2925,12 @@ export default function Dashboard() {
                 </div>
                 <div>
                   <h3 className="text-base font-black text-slate-900">
-                    {editingGalleryPhoto ? 'Edit Tourist & Fleet Photo' : 'Upload Tourist Photo'}
+                    {editingGalleryPhoto ? 'Edit Showcase Photo' : 'Add Showcase Photo'}
                   </h3>
                   <p className="text-xs text-slate-500">
                     {editingGalleryPhoto
                       ? 'Update caption, badge, or image in website showcase'
-                      : 'Showcase happy travelers and vehicles on website'}
+                      : 'Choose section (Cars or Tourists) and upload image to website'}
                   </p>
                 </div>
               </div>
@@ -2801,6 +2947,49 @@ export default function Dashboard() {
             </div>
 
             <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 text-xs">
+              {/* Target Section Selector */}
+              <div>
+                <label className="block text-slate-700 font-bold mb-1.5">
+                  Target Homepage Section
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setNewGalleryData({
+                        ...newGalleryData,
+                        section: 'fleet',
+                        tag: newGalleryData.tag || 'Executive Sedan',
+                      })
+                    }
+                    className={`p-2.5 rounded-xl border text-center transition-all text-xs font-bold ${
+                      newGalleryData.section === 'fleet'
+                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    🚗 Our Modern Fleet (Cars)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setNewGalleryData({
+                        ...newGalleryData,
+                        section: 'tourists',
+                        tag: newGalleryData.tag || 'Meet & Greet VIP',
+                      })
+                    }
+                    className={`p-2.5 rounded-xl border text-center transition-all text-xs font-bold ${
+                      newGalleryData.section === 'tourists'
+                        ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    📸 Happy Travelers (Tourists)
+                  </button>
+                </div>
+              </div>
+
               <div>
                 <label className="block text-slate-700 font-bold mb-1">Photo Caption / Description</label>
                 <input
@@ -2808,7 +2997,11 @@ export default function Dashboard() {
                   required
                   value={newGalleryData.title}
                   onChange={(e) => setNewGalleryData({ ...newGalleryData, title: e.target.value })}
-                  placeholder="e.g. Happy British family arriving at Luxor Airport with Toyota HiAce"
+                  placeholder={
+                    newGalleryData.section === 'fleet'
+                      ? 'e.g. Modern Toyota HiAce VIP Passenger Van'
+                      : 'e.g. Happy British family arriving at Luxor Airport with personal chauffeur'
+                  }
                   className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
                 />
               </div>
@@ -2820,18 +3013,32 @@ export default function Dashboard() {
                   onChange={(e) => setNewGalleryData({ ...newGalleryData, tag: e.target.value })}
                   className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-slate-900 font-bold focus:outline-none focus:border-nile focus:bg-white focus:ring-2 focus:ring-nile/20 cursor-pointer shadow-xs"
                 >
-                  <option value="VIP Chauffeur & Excursion">VIP Chauffeur & Excursion</option>
-                  <option value="Meet & Greet VIP">Meet & Greet VIP</option>
-                  <option value="Airport Terminal Arrival">Airport Terminal Arrival</option>
-                  <option value="Modern Toyota HiAce Van">Modern Toyota HiAce Van</option>
-                  <option value="Private Temple Excursion">Private Temple Excursion</option>
+                  {newGalleryData.section === 'fleet' ? (
+                    <>
+                      <option value="Executive Sedan">Executive Sedan</option>
+                      <option value="VIP Luxury Vehicle">VIP Luxury Vehicle</option>
+                      <option value="Modern Toyota HiAce Van">Modern Toyota HiAce Van</option>
+                      <option value="Ice-Cold AC & Cleanliness">Ice-Cold AC & Cleanliness</option>
+                      <option value="Licensed Tourism Chauffeur">Licensed Tourism Chauffeur</option>
+                      <option value="Airport Terminal Fleet">Airport Terminal Fleet</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="Meet & Greet VIP">Meet & Greet VIP</option>
+                      <option value="Happy Travelers">Happy Travelers</option>
+                      <option value="Airport Terminal Arrival">Airport Terminal Arrival</option>
+                      <option value="Private Temple Excursion">Private Temple Excursion</option>
+                      <option value="Family Egypt Journey">Family Egypt Journey</option>
+                      <option value="Authentic Travel Smiles">Authentic Travel Smiles</option>
+                    </>
+                  )}
                 </select>
               </div>
 
               <div>
                 <label className="block text-slate-700 font-bold mb-1">Upload Photo to Supabase Bucket</label>
                 <ImageUpload
-                  folder="gallery"
+                  folder={newGalleryData.section === 'fleet' ? 'cars' : 'tourists'}
                   currentUrl={newGalleryData.image_url}
                   onImageUploaded={(url) => setNewGalleryData({ ...newGalleryData, image_url: url })}
                 />

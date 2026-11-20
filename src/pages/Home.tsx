@@ -9,7 +9,8 @@ import { useI18n } from '../context/I18nContext'
 import SeoHead from '../components/SeoHead'
 
 // Lazy-loaded sections
-const FleetAndExperience = lazy(() => import('../components/FleetAndExperience'))
+const FleetSection = lazy(() => import('../components/FleetSection'))
+const TouristsSection = lazy(() => import('../components/TouristsSection'))
 const ReviewsSection = lazy(() => import('../components/ReviewsSection'))
 const TripsSection = lazy(() => import('../components/TripsSection'))
 
@@ -126,10 +127,17 @@ export default function Home() {
         </Suspense>
       </DeferredSection>
 
-      {/* Fleet & Tourist Experience (Tourists with cars, VIP services) */}
+      {/* 1. Our Modern Fleet (Cars Section) */}
       <DeferredSection id="fleet" rootMargin="100px 0px" fallback={<SectionSkeleton />}>
         <Suspense fallback={<SectionSkeleton />}>
-          <FleetAndExperience phone={driverProfile?.phone} />
+          <FleetSection phone={driverProfile?.phone} />
+        </Suspense>
+      </DeferredSection>
+
+      {/* 2. Happy Travelers (Tourists Section) */}
+      <DeferredSection id="experience" rootMargin="100px 0px" fallback={<SectionSkeleton />}>
+        <Suspense fallback={<SectionSkeleton />}>
+          <TouristsSection phone={driverProfile?.phone} />
         </Suspense>
       </DeferredSection>
 
