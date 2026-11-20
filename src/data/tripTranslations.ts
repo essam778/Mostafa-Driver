@@ -1543,6 +1543,25 @@ export const TRIP_TRANSLATIONS: Record<string, Record<Language, LocalizedTripDat
  * Falls back to English if the specific translation is missing.
  */
 export function getLocalizedTrip(baseTrip: TripCard, lang: Language): TripCard {
+  // 1. Check dynamic translations saved in database for custom routes
+  const dynTranslations = (baseTrip as any).translations
+  if (dynTranslations && dynTranslations[lang]) {
+    const loc = dynTranslations[lang]
+    return {
+      ...baseTrip,
+      title: loc.title || baseTrip.title,
+      pickup: loc.pickup || baseTrip.pickup,
+      dropoff: loc.dropoff || baseTrip.dropoff,
+      duration: loc.duration || baseTrip.duration,
+      distance: loc.distance || baseTrip.distance,
+      badge: loc.badge || baseTrip.badge,
+      description: loc.description || baseTrip.description,
+      highlights: loc.highlights || baseTrip.highlights,
+      landmarks: loc.landmarks || baseTrip.landmarks,
+    }
+  }
+
+  // 2. Check static hand-crafted translations
   const tripMap = TRIP_TRANSLATIONS[baseTrip.id]
   if (!tripMap) return baseTrip
 

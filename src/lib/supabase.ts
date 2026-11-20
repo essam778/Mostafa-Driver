@@ -27,6 +27,7 @@ export type Destination = {
   tag?: string | null
   is_active?: boolean
   sort_order?: number
+  translations?: any
 }
 
 export function cleanPhone(value?: string | null): string {

@@ -44,7 +44,10 @@ import {
   Camera,
   Upload,
   Loader2,
+  Plane,
+  Sparkles,
 } from 'lucide-react'
+import { autoTranslateRoute } from '../../lib/translateRoute'
 
 interface CustomWindow extends Window {
   webkitAudioContext?: typeof AudioContext
@@ -162,15 +165,19 @@ function renderFormattedNotes(rawNotes?: string | null) {
 }
 
 // Robust price resolution: checks positive database rates, then parsed metadata
-function extractBookingPrice(b: {
-  pickup_location?: string
-  dropoff_location?: string
-  final_price_egp?: number | null
-  est_price_usd?: number | null
-  est_price_egp?: number | null
-  price_usd?: number | null
-  notes?: string | null
-}): number {
+function extractBookingPrice(
+  b: {
+    pickup_location?: string
+    dropoff_location?: string
+    final_price_egp?: number | null
+    est_price_usd?: number | null
+    est_price_egp?: number | null
+    price_usd?: number | null
+    notes?: string | null
+    destination_id?: string | null
+  },
+  dbDestinations?: Destination[]
+): number {
   if (b.final_price_egp != null && Number(b.final_price_egp) > 0) return Number(b.final_price_egp)
   if (b.est_price_usd != null && Number(b.est_price_usd) > 0) return Number(b.est_price_usd)
   if (b.est_price_egp != null && Number(b.est_price_egp) > 0) return Number(b.est_price_egp)
@@ -182,6 +189,14 @@ function extractBookingPrice(b: {
       b.notes.match(/Total:\s*([0-9]+(?:\.[0-9]+)?)/i)
     if (match && Number(match[1]) > 0) return Number(match[1])
   }
+  // Check destinations by ID
+  if (b.destination_id && dbDestinations) {
+    const dest = dbDestinations.find((d) => d.id === b.destination_id)
+    if (dest) {
+      const price = Number(dest.price_usd || dest.est_price_egp)
+      if (price > 0) return price
+    }
+  }
   // Fallback to match static trips if available
   if (b.pickup_location && b.dropoff_location) {
     const p = b.pickup_location.toLowerCase()
@@ -192,6 +207,18 @@ function extractBookingPrice(b: {
         (d.includes(st.pickup.toLowerCase().slice(0, 5)) && p.includes(st.dropoff.toLowerCase().slice(0, 5)))
     )
     if (found) return found.sedanPrice.oneWay
+
+    if (dbDestinations) {
+      const dbFound = dbDestinations.find(
+        (dest) =>
+          dest.name.toLowerCase().includes(p.slice(0, 5)) &&
+          dest.name.toLowerCase().includes(d.slice(0, 5))
+      )
+      if (dbFound) {
+        const price = Number(dbFound.price_usd || dbFound.est_price_egp)
+        if (price > 0) return price
+      }
+    }
   }
   return 0
 }
@@ -402,7 +429,7 @@ export default function Dashboard() {
     setActiveBooking(b)
     setModalMode(mode)
     setModalErr('')
-    const resolvedPrice = extractBookingPrice(b) || 53
+    const resolvedPrice = extractBookingPrice(b, destinations) || 53
     setFinalPrice(String(resolvedPrice))
     setDriverNote(
       mode === 'approved'
@@ -509,6 +536,11 @@ export default function Dashboard() {
       dropoff_default: '',
       description: '',
       est_price_egp: 53,
+      price_usd: 53,
+      luxury_price_usd: 65,
+      hiace_price_usd: 65,
+      roundtrip_price_usd: 95,
+      allow_roundtrip: true,
       duration: '3.5 - 4 hrs',
       distance: '235 km',
       badge: 'Popular Route',
@@ -520,14 +552,34 @@ export default function Dashboard() {
   }
 
   function handleOpenEditTrip(dest: Destination) {
-    setEditingTrip({ ...dest, category: dest.category || 'intercity' })
+    const sPrice = Number(dest.price_usd || dest.est_price_egp || 50)
+    setEditingTrip({
+      ...dest,
+      category: dest.category || 'intercity',
+      price_usd: sPrice,
+      est_price_egp: sPrice,
+      luxury_price_usd: dest.luxury_price_usd ?? Math.round(sPrice * 1.25),
+      hiace_price_usd: dest.hiace_price_usd ?? Math.round(sPrice * 1.25),
+      roundtrip_price_usd: dest.roundtrip_price_usd ?? Math.round(sPrice * 1.85),
+      allow_roundtrip: dest.allow_roundtrip !== false,
+    })
     setIsNewTrip(false)
   }
 
   function handleOpenEditStaticTrip(tr: typeof STATIC_TRIPS[0]) {
     const override = destinations.find((d) => d.slug === tr.id)
     if (override) {
-      setEditingTrip({ ...override, category: override.category || tr.category })
+      const sPrice = Number(override.price_usd || override.est_price_egp || tr.sedanPrice.oneWay)
+      setEditingTrip({
+        ...override,
+        category: override.category || tr.category,
+        price_usd: sPrice,
+        est_price_egp: sPrice,
+        luxury_price_usd: override.luxury_price_usd ?? tr.luxuryPrice?.oneWay ?? Math.round(sPrice * 1.25),
+        hiace_price_usd: override.hiace_price_usd ?? tr.hiacePrice?.oneWay ?? Math.round(sPrice * 1.25),
+        roundtrip_price_usd: override.roundtrip_price_usd ?? tr.sedanPrice.roundTrip ?? Math.round(sPrice * 1.85),
+        allow_roundtrip: override.allow_roundtrip !== undefined ? override.allow_roundtrip : tr.allowRoundTrip,
+      })
     } else {
       setEditingTrip({
         name: tr.title,
@@ -536,6 +588,11 @@ export default function Dashboard() {
         dropoff_default: tr.dropoff,
         description: tr.description,
         est_price_egp: tr.sedanPrice.oneWay,
+        price_usd: tr.sedanPrice.oneWay,
+        luxury_price_usd: tr.luxuryPrice?.oneWay ?? Math.round(tr.sedanPrice.oneWay * 1.25),
+        hiace_price_usd: tr.hiacePrice?.oneWay ?? Math.round(tr.sedanPrice.oneWay * 1.25),
+        roundtrip_price_usd: tr.sedanPrice.roundTrip ?? Math.round(tr.sedanPrice.oneWay * 1.85),
+        allow_roundtrip: tr.allowRoundTrip ?? true,
         duration: tr.duration,
         distance: tr.distance || '',
         badge: tr.badge || (tr.category === 'excursion' ? 'VIP Excursion' : 'Popular Route'),
@@ -564,38 +621,92 @@ export default function Dashboard() {
     setSaving(true)
     setErr('')
 
-    const targetSlug = editingTrip.slug || editingTrip.name?.toLowerCase().replace(/\s+/g, '-')
-    const payload = {
+    const targetSlug =
+      editingTrip.slug ||
+      editingTrip.name
+        ?.toLowerCase()
+        .replace(/[↔<>\/\\_:]/g, '-')
+        .replace(/[^a-z0-9-]/g, '')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '') ||
+      `route-${Date.now()}`
+
+    const sedanCash = Number(editingTrip.price_usd || editingTrip.est_price_egp) || 50
+    const luxCash = editingTrip.luxury_price_usd ? Number(editingTrip.luxury_price_usd) : Math.round(sedanCash * 1.25)
+    const vanCash = editingTrip.hiace_price_usd ? Number(editingTrip.hiace_price_usd) : Math.round(sedanCash * 1.25)
+    const rtCash = editingTrip.roundtrip_price_usd ? Number(editingTrip.roundtrip_price_usd) : Math.round(sedanCash * 1.85)
+    const allowRt = editingTrip.allow_roundtrip !== false
+
+    const autoTranslations = autoTranslateRoute({
+      name: editingTrip.name || '',
+      pickup: editingTrip.pickup_default || '',
+      dropoff: editingTrip.dropoff_default || '',
+      duration: editingTrip.duration || undefined,
+      description: editingTrip.description || undefined,
+      badge: editingTrip.badge || undefined,
+      category: (editingTrip.category as any) || 'intercity',
+    })
+
+    const payload: any = {
       name: editingTrip.name,
       slug: targetSlug,
       pickup_default: editingTrip.pickup_default || 'Luxor',
       dropoff_default: editingTrip.dropoff_default,
       description: editingTrip.description,
-      est_price_egp: Number(editingTrip.est_price_egp) || 0,
+      est_price_egp: sedanCash,
+      price_usd: sedanCash,
+      luxury_price_usd: luxCash,
+      hiace_price_usd: vanCash,
+      roundtrip_price_usd: rtCash,
+      allow_roundtrip: allowRt,
       image_url: editingTrip.image_url,
       duration: editingTrip.duration,
       distance: editingTrip.distance,
       badge: editingTrip.badge,
       category: editingTrip.category || 'intercity',
       is_active: editingTrip.is_active ?? true,
+      translations: {
+        ...autoTranslations,
+        ...(editingTrip.translations || {}),
+      },
     }
 
-    if (isNewTrip) {
-      const { error } = await supabase.from('destinations').insert([payload])
-      if (error) setErr(error.message)
-      else showNotification(`Custom route "${payload.name}" published!`)
-    } else {
-      // Find if an entry exists by id or slug
-      const existing = destinations.find((d) => (editingTrip.id && d.id === editingTrip.id) || d.slug === targetSlug)
-      if (existing?.id) {
-        const { error } = await supabase.from('destinations').update(payload).eq('id', existing.id)
-        if (error) setErr(error.message)
-        else showNotification(`Trip "${payload.name}" updated successfully!`)
-      } else {
-        const { error } = await supabase.from('destinations').insert([payload])
-        if (error) setErr(error.message)
-        else showNotification(`Trip "${payload.name}" saved with custom overrides!`)
+    const existing = destinations.find((d) => (editingTrip.id && d.id === editingTrip.id) || d.slug === targetSlug)
+
+    let saveResult = await (isNewTrip
+      ? supabase.from('destinations').insert([payload])
+      : existing?.id
+      ? supabase.from('destinations').update(payload).eq('id', existing.id)
+      : supabase.from('destinations').insert([payload]))
+
+    // Graceful fallback if extended database columns are not migrated yet
+    if (saveResult.error && (saveResult.error.message.includes('column') || saveResult.error.code === '42703')) {
+      console.warn('[Dashboard] Extended columns not in schema yet, falling back to base columns:', saveResult.error.message)
+      const basePayload = {
+        name: payload.name,
+        slug: payload.slug,
+        pickup_default: payload.pickup_default,
+        dropoff_default: payload.dropoff_default,
+        description: payload.description,
+        est_price_egp: payload.est_price_egp,
+        image_url: payload.image_url,
+        duration: payload.duration,
+        distance: payload.distance,
+        badge: payload.badge,
+        category: payload.category,
+        is_active: payload.is_active,
       }
+      saveResult = await (isNewTrip
+        ? supabase.from('destinations').insert([basePayload])
+        : existing?.id
+        ? supabase.from('destinations').update(basePayload).eq('id', existing.id)
+        : supabase.from('destinations').insert([basePayload]))
+    }
+
+    if (saveResult.error) {
+      setErr(saveResult.error.message)
+    } else {
+      showNotification(`Route "${payload.name}" published with instant multi-language translation!`)
     }
 
     setSaving(false)
@@ -855,7 +966,7 @@ export default function Dashboard() {
   const rejectedCount = rows.filter((r) => r.status === 'rejected').length
   const totalUSDRevenue = rows
     .filter((r) => r.status === 'approved')
-    .reduce((sum, r) => sum + extractBookingPrice(r), 0)
+    .reduce((sum, r) => sum + extractBookingPrice(r, destinations), 0)
 
   const approvedReviewsCount = reviews.filter((r) => r.is_approved).length
   const pendingReviewsCount = reviews.filter((r) => !r.is_approved).length
@@ -902,7 +1013,7 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-slate-50 text-slate-800 antialiased font-sans" dir="ltr">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden flex flex-col lg:flex-row bg-slate-50 text-slate-800 antialiased font-sans" dir="ltr">
       {/* ========================================================================= */}
       {/* 1. LEFT SIDEBAR (STICKY ON DESKTOP, HIDDEN ON MOBILE) */}
       {/* ========================================================================= */}
@@ -1276,7 +1387,7 @@ export default function Dashboard() {
       {/* ========================================================================= */}
       {/* 2. MAIN WORKSPACE AREA */}
       {/* ========================================================================= */}
-      <main className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+      <main className="flex-1 flex flex-col min-w-0 w-full max-w-full overflow-x-hidden overflow-y-auto">
         {/* Top Control Header */}
         <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-md px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
           <div>
@@ -1511,7 +1622,7 @@ export default function Dashboard() {
                     const isPending = b.status === 'pending'
                     const isApproved = b.status === 'approved'
 
-                    const resolvedPrice = extractBookingPrice(b)
+                    const resolvedPrice = extractBookingPrice(b, destinations)
                     const priceDisplay = resolvedPrice > 0 ? `$${resolvedPrice} USD` : 'Quote on request'
 
                     return (
@@ -1529,9 +1640,9 @@ export default function Dashboard() {
                           {/* Traveler & Route Info */}
                           <div className="space-y-2 min-w-0 flex-1 w-full overflow-hidden">
                             {/* Status & Timing Bar */}
-                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
                               <span
-                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                                className={`shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
                                   isPending
                                     ? 'bg-amber-100 text-amber-800 border border-amber-200'
                                     : isApproved
@@ -1542,7 +1653,7 @@ export default function Dashboard() {
                                 {b.status}
                               </span>
 
-                              <span className="flex items-center gap-1 text-slate-500 font-mono text-[11px]">
+                              <span className="shrink-0 flex items-center gap-1 text-slate-500 font-mono text-[11px]">
                                 <Calendar className="h-3 w-3 text-slate-400" />
                                 {new Date(b.pickup_at).toLocaleDateString([], {
                                   weekday: 'short',
@@ -1557,7 +1668,7 @@ export default function Dashboard() {
                               </span>
 
                               {/* Airport Meet & Greet Tag if airport route */}
-                              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 text-slate-700 px-2 py-0.5 text-[10px] font-semibold border border-slate-200">
+                              <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-slate-100 text-slate-700 px-2 py-0.5 text-[10px] font-semibold border border-slate-200">
                                 <ShieldCheck className="h-3 w-3 text-amber-600" />
                                 <span>Verified Ride</span>
                               </span>
@@ -1568,9 +1679,9 @@ export default function Dashboard() {
                               <h3 className="text-base sm:text-lg font-black text-slate-900 truncate">
                                 {b.guest_name}
                               </h3>
-                              <p className="text-xs sm:text-sm font-bold text-nile mt-0.5 flex items-center gap-1.5 min-w-0">
-                                <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                                <span className="truncate block min-w-0">
+                              <p className="text-xs sm:text-sm font-bold text-nile mt-0.5 flex items-start gap-1.5 min-w-0">
+                                <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400 mt-0.5" />
+                                <span className="break-words min-w-0">
                                   {b.pickup_location} → {b.dropoff_location}
                                 </span>
                               </p>
@@ -1599,17 +1710,17 @@ export default function Dashboard() {
                           </div>
 
                           {/* Price Tag & Action Center */}
-                          <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-200 w-full lg:w-auto shrink-0">
+                          <div className="flex flex-col gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-200 w-full lg:w-auto shrink-0 lg:items-end">
                             {/* Price */}
-                            <div className="text-left lg:text-right w-full sm:w-auto">
+                            <div className="flex items-baseline justify-between lg:justify-end gap-2 w-full lg:w-auto">
                               <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">
                                 Cash Rate (USD)
                               </span>
-                              <span className="text-xl font-black text-slate-900">{priceDisplay}</span>
+                              <span className="text-xl sm:text-2xl font-black text-slate-900">{priceDisplay}</span>
                             </div>
 
                             {/* Direct Communication & Decision Buttons */}
-                            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto pt-1 sm:pt-0">
+                            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full lg:w-auto justify-start sm:justify-end">
                               {cleanPhone && (
                                 <>
                                   <a
@@ -1833,9 +1944,37 @@ export default function Dashboard() {
                       </div>
                       <h4 className="text-base font-black text-slate-900 mt-2">{d.name}</h4>
                       <p className="text-xs text-slate-500 mt-1 line-clamp-2">{d.description}</p>
-                      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                        <span className="text-slate-500">Cash Rate:</span>
-                        <span className="font-black text-slate-900">${d.est_price_egp} USD</span>
+                      <div className="mt-4 pt-3 border-t border-slate-100 space-y-1.5 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="text-slate-500 font-medium">Sedan Rate:</span>
+                          <span className="font-black text-slate-900">${d.price_usd || d.est_price_egp || 50} USD</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-slate-500 font-medium">Luxury Car:</span>
+                          <span className="font-bold text-slate-700">${d.luxury_price_usd || Math.round((d.price_usd || d.est_price_egp || 50) * 1.25)} USD</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-slate-500 font-medium">HiAce Van:</span>
+                          <span className="font-bold text-slate-700">${d.hiace_price_usd || Math.round((d.price_usd || d.est_price_egp || 50) * 1.25)} USD</span>
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] pt-1 border-t border-slate-100 text-slate-500">
+                          <span>Round-Trip:</span>
+                          <span className="font-semibold text-slate-700">
+                            {d.allow_roundtrip !== false
+                              ? `$${d.roundtrip_price_usd || Math.round((d.price_usd || d.est_price_egp || 50) * 1.85)} USD`
+                              : 'One-Way Only'}
+                          </span>
+                        </div>
+                        <div className="pt-2">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditTrip(d)}
+                            className="w-full py-1.5 px-3 rounded-xl bg-slate-100 hover:bg-nile hover:text-white text-slate-700 text-xs font-bold transition-all flex items-center justify-center gap-1.5"
+                          >
+                            <Edit2 className="h-3.5 w-3.5" />
+                            <span>Edit Custom Details</span>
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -2198,7 +2337,7 @@ export default function Dashboard() {
                                   isFleet ? 'bg-emerald-600' : 'bg-amber-600'
                                 }`}
                               >
-                                {isFleet ? '🚗 Cars Section' : '📸 Tourists Section'}
+                                {isFleet ? 'Cars Section' : 'Tourists Section'}
                               </span>
                             </div>
                             <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/60 backdrop-blur-xs px-2 py-0.5 text-[10px] font-semibold text-white">
@@ -2432,7 +2571,7 @@ export default function Dashboard() {
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm p-3 sm:p-4 flex min-h-full items-center justify-center animate-in fade-in">
           <form
             onSubmit={handleSaveTrip}
-            className="relative w-full max-w-lg max-h-[85vh] sm:max-h-[88vh] flex flex-col rounded-3xl bg-white border border-slate-200 shadow-2xl text-slate-900 overflow-hidden"
+            className="relative w-full max-w-2xl max-h-[88vh] flex flex-col rounded-3xl bg-white border border-slate-200 shadow-2xl text-slate-900 overflow-hidden"
           >
             {/* Sticky Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0">
@@ -2463,15 +2602,15 @@ export default function Dashboard() {
                   required
                   value={editingTrip.name || ''}
                   onChange={(e) => setEditingTrip({ ...editingTrip, name: e.target.value })}
-                  placeholder="e.g. Luxor to Dendera Temple"
+                  placeholder="e.g. Hurghada ↔ Cairo"
                   className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
                 />
               </div>
 
-              {/* Trip Category Selector (Exact Match to User Provided Design in Image 6) */}
+              {/* Trip Category Selector (Clean English Only - Zero Icons, Zero Arabic) */}
               <div className="space-y-1.5">
                 <label className="block text-slate-700 font-bold text-xs sm:text-sm">
-                  Trip Category / نوع الرحلة
+                  Trip Category
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {/* 1. Intercity Route */}
@@ -2484,22 +2623,17 @@ export default function Dashboard() {
                         badge: editingTrip.badge || 'Popular Route',
                       })
                     }
-                    className={`p-3.5 rounded-2xl border text-left transition-all flex flex-col items-start gap-2 shadow-xs cursor-pointer ${
+                    className={`p-3.5 rounded-2xl border text-left transition-all shadow-xs cursor-pointer ${
                       editingTrip.category === 'intercity' || !editingTrip.category
-                        ? 'border-2 border-amber-400 bg-amber-50/40 ring-2 ring-amber-100'
+                        ? 'border-2 border-emerald-500 bg-emerald-50/50 ring-2 ring-emerald-100'
                         : 'border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
                     }`}
                   >
-                    <div className="size-10 rounded-xl bg-[#059669] flex items-center justify-center text-white text-lg shadow-xs shrink-0">
-                      🚗
+                    <div className="font-black text-slate-900 text-xs sm:text-sm">
+                      Intercity Route
                     </div>
-                    <div>
-                      <div className="font-black text-slate-900 text-xs sm:text-sm">
-                        Intercity Route
-                      </div>
-                      <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
-                        بين المدن - العادية
-                      </div>
+                    <div className="text-[11px] font-medium text-slate-500 mt-0.5">
+                      City-to-city transfers
                     </div>
                   </button>
 
@@ -2513,22 +2647,17 @@ export default function Dashboard() {
                         badge: 'Airport Transfer',
                       })
                     }
-                    className={`p-3.5 rounded-2xl border text-left transition-all flex flex-col items-start gap-2 shadow-xs cursor-pointer ${
+                    className={`p-3.5 rounded-2xl border text-left transition-all shadow-xs cursor-pointer ${
                       editingTrip.category === 'airport'
-                        ? 'border-2 border-amber-400 bg-amber-50/40 ring-2 ring-amber-100'
+                        ? 'border-2 border-blue-500 bg-blue-50/50 ring-2 ring-blue-100'
                         : 'border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
                     }`}
                   >
-                    <div className="size-10 rounded-xl bg-[#2563eb] flex items-center justify-center text-white text-lg shadow-xs shrink-0">
-                      ✈️
+                    <div className="font-black text-slate-900 text-xs sm:text-sm">
+                      Airport Transfer
                     </div>
-                    <div>
-                      <div className="font-black text-slate-900 text-xs sm:text-sm">
-                        Airport Transfer
-                      </div>
-                      <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
-                        استقبال وتوصيل مطارات
-                      </div>
+                    <div className="text-[11px] font-medium text-slate-500 mt-0.5">
+                      Airport terminal rides
                     </div>
                   </button>
 
@@ -2542,22 +2671,17 @@ export default function Dashboard() {
                         badge: 'VIP Excursion',
                       })
                     }
-                    className={`p-3.5 rounded-2xl border text-left transition-all flex flex-col items-start gap-2 shadow-xs cursor-pointer ${
+                    className={`p-3.5 rounded-2xl border text-left transition-all shadow-xs cursor-pointer ${
                       editingTrip.category === 'excursion'
-                        ? 'border-2 border-amber-400 bg-amber-50/40 ring-2 ring-amber-100'
+                        ? 'border-2 border-amber-500 bg-amber-50/50 ring-2 ring-amber-100'
                         : 'border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
                     }`}
                   >
-                    <div className="size-10 rounded-xl bg-[#d97706] flex items-center justify-center text-white text-lg shadow-xs shrink-0">
-                      👑
+                    <div className="font-black text-slate-900 text-xs sm:text-sm">
+                      Day Excursion
                     </div>
-                    <div>
-                      <div className="font-black text-slate-900 text-xs sm:text-sm">
-                        Day Excursion
-                      </div>
-                      <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
-                        أوفر داي - يوم كامل
-                      </div>
+                    <div className="text-[11px] font-medium text-slate-500 mt-0.5">
+                      Full-day tours & visits
                     </div>
                   </button>
                 </div>
@@ -2618,16 +2742,136 @@ export default function Dashboard() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">Cash Price (USD $)</label>
-                  <input
-                    type="number"
-                    value={editingTrip.est_price_egp || ''}
-                    onChange={(e) => setEditingTrip({ ...editingTrip, est_price_egp: Number(e.target.value) })}
-                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
-                  />
+              {/* Vehicle Rates & Round-Trip Pricing Section */}
+              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-wider">
+                      Vehicle Class Rates (USD $)
+                    </h4>
+                    <p className="text-[11px] text-slate-500">
+                      Set upfront cash rates in US Dollars ($) for each vehicle type.
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                    USD Cash
+                  </span>
                 </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {/* 1. Comfort Sedan */}
+                  <div className="rounded-xl bg-white border border-slate-200 p-3 shadow-xs">
+                    <label className="block text-xs font-bold text-slate-800 mb-1 flex items-center justify-between">
+                      <span>Sedan (1-3 Pax)</span>
+                      <span className="text-[10px] text-emerald-600 font-black">Base Rate</span>
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-2.5 text-slate-400 font-bold text-xs">$</span>
+                      <input
+                        type="number"
+                        min="1"
+                        required
+                        value={editingTrip.price_usd ?? editingTrip.est_price_egp ?? ''}
+                        onChange={(e) => {
+                          const val = Number(e.target.value)
+                          setEditingTrip({
+                            ...editingTrip,
+                            est_price_egp: val,
+                            price_usd: val,
+                            // Auto-suggest luxury, hiace, round-trip if empty
+                            luxury_price_usd: editingTrip.luxury_price_usd || Math.round(val * 1.25),
+                            hiace_price_usd: editingTrip.hiace_price_usd || Math.round(val * 1.25),
+                            roundtrip_price_usd: editingTrip.roundtrip_price_usd || Math.round(val * 1.85),
+                          })
+                        }}
+                        placeholder="53"
+                        className="w-full rounded-lg bg-slate-50 border border-slate-300 pl-7 pr-3 py-2 text-xs font-black text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                      />
+                    </div>
+                  </div>
+
+                  {/* 2. VIP Luxury Car */}
+                  <div className="rounded-xl bg-white border border-slate-200 p-3 shadow-xs">
+                    <label className="block text-xs font-bold text-slate-800 mb-1 flex items-center justify-between">
+                      <span>VIP Luxury Car</span>
+                      <span className="text-[10px] text-slate-400 font-semibold">Executive</span>
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-2.5 text-slate-400 font-bold text-xs">$</span>
+                      <input
+                        type="number"
+                        min="1"
+                        value={editingTrip.luxury_price_usd ?? ''}
+                        onChange={(e) => setEditingTrip({ ...editingTrip, luxury_price_usd: Number(e.target.value) })}
+                        placeholder="65"
+                        className="w-full rounded-lg bg-slate-50 border border-slate-300 pl-7 pr-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                      />
+                    </div>
+                  </div>
+
+                  {/* 3. Toyota HiAce Van */}
+                  <div className="rounded-xl bg-white border border-slate-200 p-3 shadow-xs">
+                    <label className="block text-xs font-bold text-slate-800 mb-1 flex items-center justify-between">
+                      <span>HiAce Van (Groups)</span>
+                      <span className="text-[10px] text-slate-400 font-semibold">Up to 10 Pax</span>
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-2.5 text-slate-400 font-bold text-xs">$</span>
+                      <input
+                        type="number"
+                        min="1"
+                        value={editingTrip.hiace_price_usd ?? ''}
+                        onChange={(e) => setEditingTrip({ ...editingTrip, hiace_price_usd: Number(e.target.value) })}
+                        placeholder="65"
+                        className="w-full rounded-lg bg-slate-50 border border-slate-300 pl-7 pr-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Round-Trip Booking Toggle & Rate */}
+                <div className="pt-2 border-t border-slate-200">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={editingTrip.allow_roundtrip !== false}
+                        onChange={(e) => setEditingTrip({ ...editingTrip, allow_roundtrip: e.target.checked })}
+                        className="h-4 w-4 rounded text-nile focus:ring-nile border-slate-300 cursor-pointer"
+                      />
+                      <div>
+                        <span className="text-xs font-bold text-slate-800 block">
+                          Allow Round-Trip Bookings
+                        </span>
+                        <span className="text-[11px] text-slate-500 block">
+                          Enables travelers to select Round-Trip option for this route
+                        </span>
+                      </div>
+                    </label>
+
+                    {editingTrip.allow_roundtrip !== false && (
+                      <div className="flex items-center gap-2 shrink-0">
+                        <label className="text-xs font-bold text-slate-700 whitespace-nowrap">
+                          Sedan Round-Trip:
+                        </label>
+                        <div className="relative w-28">
+                          <span className="absolute left-2.5 top-2 text-slate-400 font-bold text-xs">$</span>
+                          <input
+                            type="number"
+                            min="1"
+                            value={editingTrip.roundtrip_price_usd ?? ''}
+                            onChange={(e) => setEditingTrip({ ...editingTrip, roundtrip_price_usd: Number(e.target.value) })}
+                            placeholder="95"
+                            className="w-full rounded-lg bg-white border border-slate-300 pl-6 pr-2 py-1.5 text-xs font-black text-slate-900 focus:outline-none focus:border-nile"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">Estimated Duration</label>
                   <input
@@ -2635,6 +2879,16 @@ export default function Dashboard() {
                     value={editingTrip.duration || ''}
                     onChange={(e) => setEditingTrip({ ...editingTrip, duration: e.target.value })}
                     placeholder="e.g. 2 - 3 hrs"
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">Estimated Distance</label>
+                  <input
+                    type="text"
+                    value={editingTrip.distance || ''}
+                    onChange={(e) => setEditingTrip({ ...editingTrip, distance: e.target.value })}
+                    placeholder="e.g. 235 km"
                     className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
                   />
                 </div>
@@ -2968,7 +3222,7 @@ export default function Dashboard() {
                         : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                     }`}
                   >
-                    🚗 Our Modern Fleet (Cars)
+                    Our Modern Fleet (Cars)
                   </button>
                   <button
                     type="button"
@@ -2985,7 +3239,7 @@ export default function Dashboard() {
                         : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                     }`}
                   >
-                    📸 Happy Travelers (Tourists)
+                    Happy Travelers (Tourists)
                   </button>
                 </div>
               </div>

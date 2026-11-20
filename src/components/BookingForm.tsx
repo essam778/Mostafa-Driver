@@ -67,6 +67,106 @@ export default function BookingForm({
   const [passengers, setPassengers] = useState(2)
   const [bags, setBags] = useState(1)
 
+  // Dynamic DB Routes
+  const [dbTrips, setDbTrips] = useState<any[]>([])
+
+  useEffect(() => {
+    supabase
+      .from('destinations')
+      .select('*')
+      .not('slug', 'ilike', 'tourist-photo-%')
+      .not('slug', 'ilike', 'fleet-photo-%')
+      .then(
+        ({ data }) => {
+          if (data && data.length > 0) setDbTrips(data)
+        },
+        (err: unknown) => {
+          console.warn('[BookingForm] DB routes load notice:', err)
+        }
+      )
+  }, [])
+
+  const allTrips = useMemo<TripCard[]>(() => {
+    const staticMerged = STATIC_TRIPS.map((st) => {
+      const override = dbTrips.find((d) => d.slug === st.id)
+      if (!override) return st
+      return {
+        ...st,
+        title: override.name || st.title,
+        description: override.description || st.description,
+        imageUrl: override.image_url || st.imageUrl,
+        badge: override.badge || st.badge,
+        category: (override.category as any) || st.category,
+        allowRoundTrip: override.allow_roundtrip != null ? Boolean(override.allow_roundtrip) : st.allowRoundTrip,
+        dbId: override.id,
+        sedanPrice: {
+          oneWay: Number(override.price_usd || override.est_price_egp || st.sedanPrice.oneWay),
+          roundTrip: override.roundtrip_price_usd ? Number(override.roundtrip_price_usd) : st.sedanPrice.roundTrip,
+        },
+        luxuryPrice: override.luxury_price_usd
+          ? {
+              oneWay: Number(override.luxury_price_usd),
+              roundTrip: st.luxuryPrice?.roundTrip,
+            }
+          : st.luxuryPrice,
+        hiacePrice: override.hiace_price_usd
+          ? {
+              oneWay: Number(override.hiace_price_usd),
+              roundTrip: st.hiacePrice?.roundTrip,
+            }
+          : st.hiacePrice,
+        translations: override.translations,
+      }
+    })
+
+    const staticSlugs = new Set(STATIC_TRIPS.map((st) => st.id))
+    const customRoutes: TripCard[] = dbTrips
+      .filter((d) => !staticSlugs.has(d.slug) && d.is_active !== false)
+      .map((d) => {
+        const sPrice = Number(d.price_usd || d.est_price_egp || 50)
+        const rtPrice = d.roundtrip_price_usd ? Number(d.roundtrip_price_usd) : Math.round(sPrice * 1.85)
+        const luxPrice = d.luxury_price_usd ? Number(d.luxury_price_usd) : Math.round(sPrice * 1.25)
+        const hiacePrice = d.hiace_price_usd ? Number(d.hiace_price_usd) : Math.round(sPrice * 1.25)
+
+        return {
+          id: d.slug,
+          slug: d.slug,
+          title: d.name,
+          pickup: d.pickup_default || 'Luxor',
+          dropoff: d.dropoff_default || 'Destination',
+          duration: d.duration || 'Flexible',
+          distance: d.distance || 'Comfortable transfer',
+          category: (d.category as any) || 'intercity',
+          badge: d.badge || 'Popular Route',
+          description: d.description || '',
+          imageUrl: d.image_url || '/images/hero-1.webp',
+          allowRoundTrip: d.allow_roundtrip != null ? Boolean(d.allow_roundtrip) : true,
+          dbId: d.id,
+          sedanPrice: {
+            oneWay: sPrice,
+            roundTrip: rtPrice,
+          },
+          luxuryPrice: {
+            oneWay: luxPrice,
+            roundTrip: Math.round(luxPrice * 1.85),
+          },
+          hiacePrice: {
+            oneWay: hiacePrice,
+            roundTrip: Math.round(hiacePrice * 1.85),
+          },
+          highlights: [
+            'Complimentary "Meet & Greet"',
+            'Freezing air conditioning & chilled bottled water',
+            'Licensed executive chauffeur',
+            'Door-to-door private hotel transfer'
+          ],
+          translations: d.translations,
+        }
+      })
+
+    return [...staticMerged, ...customRoutes]
+  }, [dbTrips])
+
   // Contact Info
   const [guestName, setGuestName] = useState<string>('')
   const [guestEmail, setGuestEmail] = useState<string>('')
@@ -148,7 +248,7 @@ export default function BookingForm({
   const minWhen = toLocalInput(new Date(Date.now() - 10 * 60 * 1000))
 
   function handleSelectRoute(tripId: string) {
-    const found = STATIC_TRIPS.find((t) => t.id === tripId)
+    const found = allTrips.find((t) => t.id === tripId)
     if (found) {
       setActiveTrip(found)
       setPickup(found.pickup)
@@ -229,7 +329,7 @@ export default function BookingForm({
       p_email: string | null
       p_notes: string
     } = {
-      p_destination: null,
+      p_destination: activeTrip.dbId || null,
       p_pickup: pickup.trim(),
       p_dropoff: dropoff.trim(),
       p_pickup_at: new Date(when).toISOString(),
@@ -251,21 +351,28 @@ export default function BookingForm({
     const token = data as string
 
     // Dispatch email notification to driver / company
-    void sendDriverBookingEmail({
-      token,
-      guestName: guestName.trim(),
-      guestEmail: guestEmail.trim() || null,
-      guestPhone: phone.trim(),
-      pickupLocation: pickup.trim(),
-      dropoffLocation: dropoff.trim(),
-      pickupAt: new Date(when).toISOString(),
-      passengers,
-      bags,
-      vehicleType: vehicle,
-      tripType,
-      priceUsd: calculatedPrice,
-      notes: notes.trim() || null,
-    }).catch(() => {})
+    try {
+      await Promise.race([
+        sendDriverBookingEmail({
+          token,
+          guestName: guestName.trim(),
+          guestEmail: guestEmail.trim() || null,
+          guestPhone: phone.trim(),
+          pickupLocation: pickup.trim(),
+          dropoffLocation: dropoff.trim(),
+          pickupAt: new Date(when).toISOString(),
+          passengers,
+          bags,
+          vehicleType: vehicle,
+          tripType,
+          priceUsd: calculatedPrice,
+          notes: notes.trim() || null,
+        }),
+        new Promise((resolve) => setTimeout(resolve, 2000)),
+      ])
+    } catch (dispatchErr) {
+      console.warn('[BookingForm] Notification dispatch notice:', dispatchErr)
+    }
 
     setBusy(false)
     nav(`/trip/${token}`)
@@ -366,7 +473,7 @@ export default function BookingForm({
                   {t('booking.chooseRoute')}
                 </label>
                 <span className="text-[11px] font-semibold text-nile">
-                  {STATIC_TRIPS.length} Routes &amp; Excursions
+                  {allTrips.length} Routes &amp; Excursions
                 </span>
               </div>
 
@@ -451,7 +558,7 @@ export default function BookingForm({
                           : 'bg-sand/60 text-ink/70 hover:bg-sand'
                       }`}
                     >
-                      All ({STATIC_TRIPS.length})
+                      All ({allTrips.length})
                     </button>
                     <button
                       type="button"
@@ -505,7 +612,7 @@ export default function BookingForm({
 
                   {/* Scrollable List of Routes */}
                   <div className="max-h-64 sm:max-h-72 overflow-y-auto space-y-1.5 pr-1 divide-y divide-ink/5">
-                    {STATIC_TRIPS.filter((st) => {
+                    {allTrips.filter((st) => {
                       if (routeCategoryFilter !== 'all' && st.category !== routeCategoryFilter) return false
                       if (routeSearchQuery.trim()) {
                         const q = routeSearchQuery.toLowerCase()

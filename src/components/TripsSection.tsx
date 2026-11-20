@@ -22,11 +22,15 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
   useEffect(() => {
     supabase
       .from('destinations')
-      .select('id, slug, name, description, image_url, badge, est_price_egp, price_usd, roundtrip_price_usd, luxury_price_usd, hiace_price_usd, is_active')
+      .select('*')
       .not('slug', 'ilike', 'tourist-photo-%')
       .not('slug', 'ilike', 'fleet-photo-%')
       .then(
-        ({ data }) => {
+        ({ data, error }) => {
+          if (error) {
+            console.warn('[TripsSection] Destinations load notice:', error)
+            return
+          }
           if (data && data.length > 0) setDbTrips(data as Destination[])
         },
         (err: unknown) => {
@@ -35,9 +39,10 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
       )
   }, [])
 
-  // Merge static trips with any admin database edits / overrides by slug
+  // Merge static trips with any admin database edits / overrides AND any new custom routes
   const mergedTrips = useMemo(() => {
-    return STATIC_TRIPS.map((st) => {
+    // 1. Static trips with database overrides
+    const staticMerged = STATIC_TRIPS.map((st) => {
       const override = dbTrips.find((d) => d.slug === st.id)
       if (!override) return st
       return {
@@ -46,8 +51,10 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
         description: override.description || st.description,
         imageUrl: override.image_url || st.imageUrl,
         badge: override.badge || st.badge,
+        category: (override.category as any) || st.category,
+        allowRoundTrip: override.allow_roundtrip != null ? Boolean(override.allow_roundtrip) : st.allowRoundTrip,
         sedanPrice: {
-          oneWay: Number(override.est_price_egp || override.price_usd || st.sedanPrice.oneWay),
+          oneWay: Number(override.price_usd || override.est_price_egp || st.sedanPrice.oneWay),
           roundTrip: override.roundtrip_price_usd ? Number(override.roundtrip_price_usd) : st.sedanPrice.roundTrip,
         },
         luxuryPrice: override.luxury_price_usd
@@ -62,8 +69,57 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
               roundTrip: st.hiacePrice?.roundTrip,
             }
           : st.hiacePrice,
+        translations: (override as any).translations,
       }
     })
+
+    // 2. NEW custom routes from database that are not in STATIC_TRIPS
+    const staticSlugs = new Set(STATIC_TRIPS.map((st) => st.id))
+    const customRoutes: TripCard[] = dbTrips
+      .filter((d) => !staticSlugs.has(d.slug) && d.is_active !== false)
+      .map((d) => {
+        const sPrice = Number(d.price_usd || d.est_price_egp || 50)
+        const rtPrice = d.roundtrip_price_usd ? Number(d.roundtrip_price_usd) : Math.round(sPrice * 1.85)
+        const luxPrice = d.luxury_price_usd ? Number(d.luxury_price_usd) : Math.round(sPrice * 1.25)
+        const hiacePrice = d.hiace_price_usd ? Number(d.hiace_price_usd) : Math.round(sPrice * 1.25)
+
+        return {
+          id: d.slug,
+          slug: d.slug,
+          title: d.name,
+          pickup: d.pickup_default || 'Luxor',
+          dropoff: d.dropoff_default || 'Destination',
+          duration: d.duration || 'Flexible',
+          distance: d.distance || 'Comfortable transfer',
+          category: (d.category as any) || 'intercity',
+          badge: d.badge || 'Popular Route',
+          description: d.description || '',
+          imageUrl: d.image_url || '/images/hero-1.webp',
+          allowRoundTrip: d.allow_roundtrip ?? true,
+          sedanPrice: {
+            oneWay: sPrice,
+            roundTrip: rtPrice,
+          },
+          luxuryPrice: {
+            oneWay: luxPrice,
+            roundTrip: Math.round(luxPrice * 1.85),
+          },
+          hiacePrice: {
+            oneWay: hiacePrice,
+            roundTrip: Math.round(hiacePrice * 1.85),
+          },
+          highlights: [
+            'Complimentary "Meet & Greet"',
+            'Freezing air conditioning & chilled bottled water',
+            'Licensed executive chauffeur',
+            'Door-to-door private hotel transfer'
+          ],
+          translations: (d as any).translations,
+          dbId: d.id,
+        }
+      })
+
+    return [...staticMerged, ...customRoutes]
   }, [dbTrips])
 
   // Localize all trips into the current user language

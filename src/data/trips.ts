@@ -28,6 +28,8 @@ export interface TripCard {
   isPerPerson?: boolean
   perPersonRate?: number
   landmarks?: string[]
+  translations?: any
+  dbId?: string
 }
 
 // Fixed Routes & Excursions for Submarina Trips (submarinatrips.com)

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Route, Routes, Navigate, useParams, Outlet } from 'react-router-dom'
+import { Analytics } from '@vercel/analytics/react'
 import Navbar from './components/Navbar'
 import { CurrencyProvider } from './context/CurrencyContext'
 import { I18nProvider, useI18n, Language, LANGUAGES } from './context/I18nContext'
@@ -123,6 +124,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/en" replace />} />
           </Routes>
         </Suspense>
+        <Analytics />
       </CurrencyProvider>
     </I18nProvider>
   )

@@ -2,18 +2,28 @@
 -- MIGRATION 015: Performance Indexes, Category Split, and Price Extraction
 -- ============================================================================
 
--- 1. Index destinations for ultra-fast homepage queries (Fleet vs Tourists vs Active Routes)
+-- 1. Ensure all vehicle price, multi-language translation and category columns exist on destinations
+ALTER TABLE public.destinations
+  ADD COLUMN IF NOT EXISTS price_usd numeric(10,2) DEFAULT 0.00,
+  ADD COLUMN IF NOT EXISTS luxury_price_usd numeric(10,2),
+  ADD COLUMN IF NOT EXISTS hiace_price_usd numeric(10,2),
+  ADD COLUMN IF NOT EXISTS roundtrip_price_usd numeric(10,2),
+  ADD COLUMN IF NOT EXISTS allow_roundtrip boolean DEFAULT true,
+  ADD COLUMN IF NOT EXISTS translations jsonb DEFAULT '{}'::jsonb,
+  ADD COLUMN IF NOT EXISTS category text DEFAULT 'intercity';
+
+-- 2. Index destinations for ultra-fast homepage queries (Fleet vs Tourists vs Active Routes)
 CREATE INDEX IF NOT EXISTS idx_destinations_active_slug
   ON public.destinations (is_active, slug);
 
 CREATE INDEX IF NOT EXISTS idx_destinations_category_active
   ON public.destinations (category, is_active);
 
--- 2. Index bookings for fast admin dispatch queries & filtering
+-- 3. Index bookings for fast admin dispatch queries & filtering
 CREATE INDEX IF NOT EXISTS idx_bookings_status_created_at
   ON public.bookings (status, created_at DESC);
 
--- 3. Enhance create_booking function to automatically extract cash USD price from notes
+-- 4. Enhance create_booking function to automatically extract cash USD price from notes
 -- into est_price_egp if p_destination is null (e.g., booked via static route configuration)
 CREATE OR REPLACE FUNCTION public.create_booking(
   p_destination uuid,

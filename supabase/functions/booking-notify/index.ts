@@ -102,12 +102,13 @@ Deno.serve(async (request: Request) => {
     return json({ error: 'Method not allowed' }, 405, request)
   }
 
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')
-  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-  if (!supabaseUrl || !serviceRoleKey) {
-    console.error('[booking-notify] CRITICAL: SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is missing from environment.')
-    return json({ error: 'Notifications unavailable: server configuration missing' }, 503, request)
-  }
+  try {
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+    if (!supabaseUrl || !serviceRoleKey) {
+      console.error('[booking-notify] CRITICAL: SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is missing from environment.')
+      return json({ error: 'Notifications unavailable: server configuration missing' }, 503, request)
+    }
 
   const body = (await request.json().catch(() => null)) as {
     token?: unknown
@@ -157,13 +158,14 @@ Deno.serve(async (request: Request) => {
 
   // Update notified_at if booking exists in database
   if (existing) {
-    await supabase
-      .from('bookings')
-      .update({ notified_at: new Date().toISOString() })
-      .eq('public_token', token)
-      .catch((err) => {
-        console.warn('[booking-notify] Notice: Could not update notified_at timestamp:', err)
-      })
+    try {
+      await supabase
+        .from('bookings')
+        .update({ notified_at: new Date().toISOString() })
+        .eq('public_token', token)
+    } catch (err) {
+      console.warn('[booking-notify] Notice: Could not update notified_at timestamp:', err)
+    }
   }
 
   const booking = (existing || fallbackBooking) as Booking
@@ -323,16 +325,28 @@ Manage / View Status: ${statusUrl}
     }
   }
 
-  return json(
-    {
-      ok: emailSent,
-      email_sent: emailSent,
-      whatsapp_sent: whatsappSent,
-      token: booking.public_token,
-      recipient: driverEmail,
-      error: emailSent ? null : emailErrorDetails,
-    },
-    200,
-    request
-  )
+    return json(
+      {
+        ok: emailSent,
+        email_sent: emailSent,
+        whatsapp_sent: whatsappSent,
+        token: booking.public_token,
+        recipient: driverEmail,
+        error: emailSent ? null : emailErrorDetails,
+      },
+      200,
+      request
+    )
+  } catch (fatalErr: unknown) {
+    console.error('[booking-notify] Fatal unhandled exception:', fatalErr)
+    return json(
+      {
+        ok: false,
+        email_sent: false,
+        error: fatalErr instanceof Error ? fatalErr.message : String(fatalErr),
+      },
+      500,
+      request
+    )
+  }
 })
