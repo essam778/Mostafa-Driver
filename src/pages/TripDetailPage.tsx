@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import {
   Clock,
@@ -17,34 +17,115 @@ import { STATIC_TRIPS, TripCard } from '../data/trips'
 import { getLocalizedTrip } from '../data/tripTranslations'
 import { getTripSeoContent } from '../data/tripSeoData'
 import { useI18n } from '../context/I18nContext'
+import { supabase } from '../lib/supabase'
 import SeoHead from '../components/SeoHead'
-import BookingForm from '../components/BookingForm'
 import Footer from '../components/Footer'
 
 export default function TripDetailPage() {
   const { slug } = useParams<{ slug: string }>()
   const { lang, t, isRtl } = useI18n()
   const [openFaq, setOpenFaq] = useState<number | null>(0)
+  const [dbDestination, setDbDestination] = useState<any | null>(null)
 
-  // Find the trip by slug or id
-  const trip: TripCard = useMemo(() => {
-    const found = STATIC_TRIPS.find((tr) => tr.slug === slug || tr.id === slug)
-    return found || STATIC_TRIPS[0]
+  // Fetch dynamic destination from Supabase to support custom admin routes and custom images
+  useEffect(() => {
+    if (!slug) return
+    supabase
+      .from('destinations')
+      .select('*')
+      .eq('slug', slug)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) setDbDestination(data)
+      })
   }, [slug])
+
+  // Find the trip by slug or id, merging dynamic DB data if available
+  const trip: TripCard = useMemo(() => {
+    const staticFound = STATIC_TRIPS.find((tr) => tr.slug === slug || tr.id === slug)
+
+    if (dbDestination) {
+      const sPrice = Number(
+        dbDestination.price_usd || dbDestination.est_price_egp || (staticFound ? staticFound.sedanPrice.oneWay : 50)
+      )
+      const luxPrice = Number(
+        dbDestination.luxury_price_usd ||
+          (staticFound?.luxuryPrice ? staticFound.luxuryPrice.oneWay : Math.round(sPrice * 1.25))
+      )
+      const hiacePrice = Number(
+        dbDestination.hiace_price_usd ||
+          (staticFound?.hiacePrice ? staticFound.hiacePrice.oneWay : Math.round(sPrice * 1.25))
+      )
+      const rtPrice = dbDestination.roundtrip_price_usd
+        ? Number(dbDestination.roundtrip_price_usd)
+        : Math.round(sPrice * 1.85)
+
+      const category = (dbDestination.category || staticFound?.category || 'intercity') as any
+      const isAirport = category === 'airport'
+      const isExcursion = category === 'excursion'
+
+      const pickup =
+        dbDestination.pickup_default ||
+        staticFound?.pickup ||
+        dbDestination.name?.split('↔')[0]?.trim() ||
+        dbDestination.name ||
+        ''
+      const dropoff =
+        dbDestination.dropoff_default || staticFound?.dropoff || dbDestination.name?.split('↔')[1]?.trim() || ''
+
+      return {
+        id: dbDestination.slug || staticFound?.id || slug || 'custom-trip',
+        slug: dbDestination.slug || staticFound?.slug || slug || 'custom-trip',
+        title: dbDestination.name || staticFound?.title || 'Private Egypt Transfer',
+        description: dbDestination.description || staticFound?.description || '',
+        category,
+        // ALWAYS prioritize the image uploaded by the admin
+        imageUrl: dbDestination.image_url || staticFound?.imageUrl || '/images/hero-1.webp',
+        badge:
+          dbDestination.badge ||
+          staticFound?.badge ||
+          (isAirport ? 'Airport Transfer' : isExcursion ? 'VIP Excursion' : 'Popular Route'),
+        duration: dbDestination.duration || staticFound?.duration || '3 - 4 hrs',
+        distance: dbDestination.distance || staticFound?.distance || '235 km',
+        allowRoundTrip: isAirport ? false : isExcursion ? false : dbDestination.allow_roundtrip !== false,
+        pickup,
+        dropoff,
+        sedanPrice: {
+          oneWay: sPrice,
+          roundTrip: rtPrice,
+        },
+        luxuryPrice: {
+          oneWay: luxPrice,
+          roundTrip: Math.round(luxPrice * 1.85),
+        },
+        hiacePrice: {
+          oneWay: hiacePrice,
+          roundTrip: Math.round(hiacePrice * 1.85),
+        },
+        highlights: staticFound?.highlights || [
+          'Complimentary "Meet & Greet"',
+          'Freezing air conditioning & chilled bottled water',
+          'Licensed executive chauffeur',
+          'Door-to-door private hotel transfer',
+        ],
+        translations: dbDestination.translations || staticFound?.translations,
+      }
+    }
+
+    return staticFound || STATIC_TRIPS[0]
+  }, [slug, dbDestination])
 
   const localized = useMemo(() => getLocalizedTrip(trip, lang), [trip, lang])
   const seoData = useMemo(() => getTripSeoContent(trip.slug, lang), [trip.slug, lang])
 
   // Other related routes (excluding the current one)
   const relatedTrips = useMemo(() => {
-    return STATIC_TRIPS.filter((tr) => tr.id !== trip.id).slice(0, 3)
-  }, [trip.id])
+    return STATIC_TRIPS.filter((tr) => tr.id !== trip.id && tr.slug !== trip.slug).slice(0, 3)
+  }, [trip.id, trip.slug])
 
   // JSON-LD Structured Data for Google Rich Snippets
   const jsonLd = useMemo(() => {
-    const minPrice = trip.isPerPerson
-      ? trip.perPersonRate || 70
-      : trip.sedanPrice.oneWay
+    const minPrice = trip.isPerPerson ? trip.perPersonRate || 70 : trip.sedanPrice.oneWay
 
     return [
       {
@@ -128,12 +209,7 @@ export default function TripDetailPage() {
     ]
   }, [trip, localized, seoData, lang])
 
-  const scrollToBooking = () => {
-    const el = document.getElementById('book-section')
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' })
-    }
-  }
+  const isExcursion = trip.category === 'excursion'
 
   return (
     <div className="min-h-screen bg-paper text-ink">
@@ -192,44 +268,45 @@ export default function TripDetailPage() {
               {/* Fast Facts Pill Bar */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 rounded-2xl bg-sand/60 border border-ink/10 mb-8">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted block flex items-center gap-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted flex items-center gap-1">
                     <Clock className="h-3 w-3 text-nile" />
-                    Duration
+                    {t('trips.duration')}
                   </span>
                   <span className="text-xs sm:text-sm font-bold text-ink mt-0.5 block truncate">
                     {localized.duration}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted block flex items-center gap-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted flex items-center gap-1">
                     <Navigation className="h-3 w-3 text-nile" />
-                    Distance
+                    {t('trips.distance')}
                   </span>
                   <span className="text-xs sm:text-sm font-bold text-ink mt-0.5 block truncate">
                     {localized.distance}
                   </span>
                 </div>
                 <div className="col-span-2 sm:col-span-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted block flex items-center gap-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted flex items-center gap-1">
                     <Award className="h-3 w-3 text-nile" />
-                    Fixed Cash Rate
+                    {t('trips.fixedCashRate')}
                   </span>
                   <span className="text-sm sm:text-base font-black text-emerald-800 mt-0.5 block">
-                    {trip.isPerPerson ? `$${trip.perPersonRate} USD / pers.` : `From $${trip.sedanPrice.oneWay} USD`}
+                    {trip.isPerPerson
+                      ? `$${trip.perPersonRate} USD ${t('trips.perPersonShort')}`
+                      : `${t('trips.fromRate')} $${trip.sedanPrice.oneWay} USD`}
                   </span>
                 </div>
               </div>
 
               {/* Call-to-Action Buttons */}
               <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={scrollToBooking}
+                <Link
+                  to={`/${lang}/book?trip=${trip.slug}`}
                   className="inline-flex items-center justify-center gap-2 rounded-2xl bg-nile px-6 py-4 text-sm font-bold text-white shadow-xl hover:bg-ink transition-all duration-200"
                 >
                   <span>{t('trips.bookBtn')}</span>
-                  <ArrowRight className="h-4 w-4 rtl:rotate-180" />
-                </button>
+                  <ArrowRight className={`h-4 w-4 ${isRtl ? 'rotate-180' : ''}`} />
+                </Link>
 
                 <a
                   href={`https://wa.me/201098459135?text=${encodeURIComponent(
@@ -240,7 +317,7 @@ export default function TripDetailPage() {
                   className="inline-flex items-center justify-center gap-2 rounded-2xl border border-emerald-600 bg-white px-5 py-4 text-sm font-bold text-emerald-800 hover:bg-emerald-50 transition-all duration-200 shadow-sm"
                 >
                   <PhoneCall className="h-4 w-4 text-emerald-600" />
-                  <span>WhatsApp Inquiry</span>
+                  <span>{t('trips.whatsAppInquiry')}</span>
                 </a>
               </div>
             </div>
@@ -261,7 +338,7 @@ export default function TripDetailPage() {
                     <span>{localized.pickup} ➔ {localized.dropoff}</span>
                   </div>
                   <p className="text-xs text-white/80">
-                    100% Private Door-to-Door Journey · Professional Licensed Chauffeur
+                    {t('trips.doorToDoor')}
                   </p>
                 </div>
               </div>
@@ -274,12 +351,12 @@ export default function TripDetailPage() {
       <section className="py-12 sm:py-16 px-4 sm:px-6 bg-sand/30 border-b border-ink/10">
         <div className="mx-auto max-w-[1280px]">
           <div className="text-center max-w-2xl mx-auto mb-10">
-            <p className="label text-nile">Transparent USD Rates</p>
+            <p className="label text-nile">{t('trips.transparentRates')}</p>
             <h2 className="mt-1.5 text-2xl sm:text-4xl font-black text-ink">
-              Choose Your Vehicle & Fixed Rates
+              {t('trips.chooseVehicleHeading')}
             </h2>
             <p className="mt-2 text-xs sm:text-sm text-muted">
-              All prices are fixed in US Dollars ($). Pay your driver directly in cash upon drop-off with zero advance deposit.
+              {t('trips.transparentRatesSub')}
             </p>
           </div>
 
@@ -296,7 +373,7 @@ export default function TripDetailPage() {
                   </span>
                 </div>
                 <h3 className="text-lg font-bold text-ink mb-1">{t('trips.sedan')}</h3>
-                <p className="text-xs text-muted mb-4">Comfortable modern AC sedan for solo travelers, couples & light luggage.</p>
+                <p className="text-xs text-muted mb-4">{t('booking.vehSedanSub')}</p>
                 <ul className="space-y-2 text-xs text-ink/80 mb-6">
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
@@ -313,23 +390,36 @@ export default function TripDetailPage() {
                 </ul>
               </div>
               <div className="pt-4 border-t border-ink/10">
-                <div className="flex items-baseline justify-between">
-                  <span className="text-xs text-muted font-semibold">{t('trips.oneWay')}:</span>
-                  <span className="text-2xl font-black text-ink">${trip.sedanPrice.oneWay} USD</span>
-                </div>
-                {trip.allowRoundTrip && trip.sedanPrice.roundTrip && (
-                  <div className="flex items-baseline justify-between mt-1 text-xs text-muted">
-                    <span>{t('trips.roundTrip')}:</span>
-                    <span className="font-bold text-nile">${trip.sedanPrice.roundTrip} USD</span>
+                {isExcursion ? (
+                  <div className="flex items-baseline justify-between mb-1">
+                    <span className="text-xs text-muted font-semibold">{t('trips.estimated')}:</span>
+                    <span className="text-2xl font-black text-ink">${trip.sedanPrice.oneWay} USD</span>
                   </div>
+                ) : (
+                  <>
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-xs text-muted font-semibold">{t('trips.oneWay')}:</span>
+                      <span className="text-2xl font-black text-ink">${trip.sedanPrice.oneWay} USD</span>
+                    </div>
+                    {trip.allowRoundTrip && trip.sedanPrice.roundTrip && (
+                      <div className="flex items-baseline justify-between mt-1 text-xs text-muted">
+                        <span>{t('trips.roundTrip')}:</span>
+                        <span className="font-bold text-nile">${trip.sedanPrice.roundTrip} USD</span>
+                      </div>
+                    )}
+                  </>
                 )}
-                <button
-                  type="button"
-                  onClick={scrollToBooking}
-                  className="mt-4 w-full py-2.5 rounded-xl bg-sand/80 hover:bg-nile hover:text-white text-xs font-bold text-ink transition-colors"
+                {isExcursion && (
+                  <p className="text-[11px] font-semibold text-emerald-700 mt-1 mb-2">
+                    {t('trips.excursionIncluded')}
+                  </p>
+                )}
+                <Link
+                  to={`/${lang}/book?trip=${trip.slug}&car=sedan`}
+                  className="mt-4 w-full py-2.5 rounded-xl bg-sand/80 hover:bg-nile hover:text-white text-xs font-bold text-ink transition-colors block text-center shadow-xs"
                 >
-                  Select Sedan
-                </button>
+                  {t('trips.selectSedan')}
+                </Link>
               </div>
             </div>
 
@@ -348,7 +438,7 @@ export default function TripDetailPage() {
                   </span>
                 </div>
                 <h3 className="text-lg font-bold text-ink mb-1">{t('trips.luxury')}</h3>
-                <p className="text-xs text-muted mb-4">High-end executive sedan with extra legroom and premium quiet ride.</p>
+                <p className="text-xs text-muted mb-4">{t('booking.vehLuxurySub')}</p>
                 <ul className="space-y-2 text-xs text-ink/80 mb-6">
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
@@ -367,27 +457,40 @@ export default function TripDetailPage() {
               <div className="pt-4 border-t border-ink/10">
                 {trip.luxuryPrice ? (
                   <>
-                    <div className="flex items-baseline justify-between">
-                      <span className="text-xs text-muted font-semibold">{t('trips.oneWay')}:</span>
-                      <span className="text-2xl font-black text-nile">${trip.luxuryPrice.oneWay} USD</span>
-                    </div>
-                    {trip.allowRoundTrip && trip.luxuryPrice.roundTrip && (
-                      <div className="flex items-baseline justify-between mt-1 text-xs text-muted">
-                        <span>{t('trips.roundTrip')}:</span>
-                        <span className="font-bold text-nile">${trip.luxuryPrice.roundTrip} USD</span>
+                    {isExcursion ? (
+                      <div className="flex items-baseline justify-between mb-1">
+                        <span className="text-xs text-muted font-semibold">{t('trips.estimated')}:</span>
+                        <span className="text-2xl font-black text-nile">${trip.luxuryPrice.oneWay} USD</span>
                       </div>
+                    ) : (
+                      <>
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-xs text-muted font-semibold">{t('trips.oneWay')}:</span>
+                          <span className="text-2xl font-black text-nile">${trip.luxuryPrice.oneWay} USD</span>
+                        </div>
+                        {trip.allowRoundTrip && trip.luxuryPrice.roundTrip && (
+                          <div className="flex items-baseline justify-between mt-1 text-xs text-muted">
+                            <span>{t('trips.roundTrip')}:</span>
+                            <span className="font-bold text-nile">${trip.luxuryPrice.roundTrip} USD</span>
+                          </div>
+                        )}
+                      </>
+                    )}
+                    {isExcursion && (
+                      <p className="text-[11px] font-semibold text-emerald-700 mt-1 mb-2">
+                        {t('trips.excursionIncluded')}
+                      </p>
                     )}
                   </>
                 ) : (
                   <p className="text-xs text-muted py-2">Available upon special request</p>
                 )}
-                <button
-                  type="button"
-                  onClick={scrollToBooking}
-                  className="mt-4 w-full py-2.5 rounded-xl bg-nile text-white hover:bg-ink text-xs font-bold transition-colors shadow-md"
+                <Link
+                  to={`/${lang}/book?trip=${trip.slug}&car=luxury`}
+                  className="mt-4 w-full py-2.5 rounded-xl bg-nile text-white hover:bg-ink text-xs font-bold transition-colors shadow-md block text-center"
                 >
-                  Select VIP Luxury
-                </button>
+                  {t('trips.selectLuxury')}
+                </Link>
               </div>
             </div>
 
@@ -403,7 +506,7 @@ export default function TripDetailPage() {
                   </span>
                 </div>
                 <h3 className="text-lg font-bold text-ink mb-1">{t('trips.hiace')}</h3>
-                <p className="text-xs text-muted mb-4">Spacious modern Toyota HiAce van for families and groups with ample luggage.</p>
+                <p className="text-xs text-muted mb-4">{t('booking.vehHiAceSub')}</p>
                 <ul className="space-y-2 text-xs text-ink/80 mb-6">
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
@@ -422,27 +525,40 @@ export default function TripDetailPage() {
               <div className="pt-4 border-t border-ink/10">
                 {trip.hiacePrice ? (
                   <>
-                    <div className="flex items-baseline justify-between">
-                      <span className="text-xs text-muted font-semibold">{t('trips.oneWay')}:</span>
-                      <span className="text-2xl font-black text-ink">${trip.hiacePrice.oneWay} USD</span>
-                    </div>
-                    {trip.allowRoundTrip && trip.hiacePrice.roundTrip && (
-                      <div className="flex items-baseline justify-between mt-1 text-xs text-muted">
-                        <span>{t('trips.roundTrip')}:</span>
-                        <span className="font-bold text-nile">${trip.hiacePrice.roundTrip} USD</span>
+                    {isExcursion ? (
+                      <div className="flex items-baseline justify-between mb-1">
+                        <span className="text-xs text-muted font-semibold">{t('trips.estimated')}:</span>
+                        <span className="text-2xl font-black text-ink">${trip.hiacePrice.oneWay} USD</span>
                       </div>
+                    ) : (
+                      <>
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-xs text-muted font-semibold">{t('trips.oneWay')}:</span>
+                          <span className="text-2xl font-black text-ink">${trip.hiacePrice.oneWay} USD</span>
+                        </div>
+                        {trip.allowRoundTrip && trip.hiacePrice.roundTrip && (
+                          <div className="flex items-baseline justify-between mt-1 text-xs text-muted">
+                            <span>{t('trips.roundTrip')}:</span>
+                            <span className="font-bold text-nile">${trip.hiacePrice.roundTrip} USD</span>
+                          </div>
+                        )}
+                      </>
+                    )}
+                    {isExcursion && (
+                      <p className="text-[11px] font-semibold text-emerald-700 mt-1 mb-2">
+                        {t('trips.excursionIncluded')}
+                      </p>
                     )}
                   </>
                 ) : (
                   <p className="text-xs text-muted py-2">Sedan option available for this route</p>
                 )}
-                <button
-                  type="button"
-                  onClick={scrollToBooking}
-                  className="mt-4 w-full py-2.5 rounded-xl bg-sand/80 hover:bg-nile hover:text-white text-xs font-bold text-ink transition-colors"
+                <Link
+                  to={`/${lang}/book?trip=${trip.slug}&car=hiace`}
+                  className="mt-4 w-full py-2.5 rounded-xl bg-sand/80 hover:bg-nile hover:text-white text-xs font-bold text-ink transition-colors block text-center shadow-xs"
                 >
-                  Select HiAce Van
-                </button>
+                  {t('trips.selectHiAce')}
+                </Link>
               </div>
             </div>
           </div>
@@ -454,21 +570,24 @@ export default function TripDetailPage() {
         <div className="mx-auto max-w-[1280px]">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
             <div className="lg:col-span-5">
-              <p className="label text-nile">Journey Itinerary</p>
+              <p className="label text-nile">{t('trips.itineraryHeading')}</p>
               <h2 className="mt-1.5 text-2xl sm:text-4xl font-black text-ink leading-tight">
-                How Your Private Journey Works
+                {t('trips.howItWorks')}
               </h2>
               <p className="mt-3 text-xs sm:text-sm text-muted leading-relaxed">
-                From personalized terminal meet & greet to safe drop-off at your hotel or cruise, every detail is handled professionally by our licensed tourism chauffeurs.
+                {t('hero.sub')}
               </p>
 
               {/* Landmark Chips if applicable */}
               {trip.landmarks && trip.landmarks.length > 0 && (
                 <div className="mt-6 p-4 rounded-2xl bg-sand/60 border border-ink/10">
-                  <h3 className="text-xs font-bold text-ink mb-2">Monument Highlights on this Route:</h3>
+                  <h3 className="text-xs font-bold text-ink mb-2">{t('trips.includedLandmarks')}:</h3>
                   <div className="flex flex-wrap gap-1.5">
                     {trip.landmarks.map((landmark, i) => (
-                      <span key={i} className="px-2.5 py-1 rounded-lg bg-white border border-ink/10 text-xs font-semibold text-nile shadow-sm">
+                      <span
+                        key={i}
+                        className="px-2.5 py-1 rounded-lg bg-white border border-ink/10 text-xs font-semibold text-nile shadow-sm"
+                      >
                         🏛️ {landmark}
                       </span>
                     ))}
@@ -501,32 +620,32 @@ export default function TripDetailPage() {
       <section className="py-12 sm:py-16 px-4 sm:px-6 bg-sand/30 border-b border-ink/10">
         <div className="mx-auto max-w-[1280px]">
           <div className="text-center max-w-2xl mx-auto mb-10">
-            <p className="label text-nile">Company Standards</p>
+            <p className="label text-nile">{t('trips.companyStandards')}</p>
             <h2 className="mt-1.5 text-2xl sm:text-4xl font-black text-ink">
-              The Submarina Trips Guarantee
+              {t('trips.submarinaGuarantee')}
             </h2>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             <div className="rounded-2xl bg-white p-5 border border-ink/10 shadow-sm">
               <ShieldCheck className="h-6 w-6 text-amber-600 mb-3" />
-              <h3 className="font-bold text-sm text-ink mb-1">Complimentary Meet & Greet</h3>
-              <p className="text-xs text-muted leading-relaxed">Personal welcome signboard with your name in arrival terminals or hotel lobbies.</p>
+              <h3 className="font-bold text-sm text-ink mb-1">{t('fleet.f1.title')}</h3>
+              <p className="text-xs text-muted leading-relaxed">{t('fleet.f1.desc')}</p>
             </div>
             <div className="rounded-2xl bg-white p-5 border border-ink/10 shadow-sm">
               <Car className="h-6 w-6 text-nile mb-3" />
-              <h3 className="font-bold text-sm text-ink mb-1">Freezing AC & Bottled Water</h3>
-              <p className="text-xs text-muted leading-relaxed">Modern fleet with chilled bottled mineral water and ice-cold dual air conditioning.</p>
+              <h3 className="font-bold text-sm text-ink mb-1">{t('fleet.f2.title')}</h3>
+              <p className="text-xs text-muted leading-relaxed">{t('fleet.f2.desc')}</p>
             </div>
             <div className="rounded-2xl bg-white p-5 border border-ink/10 shadow-sm">
               <Award className="h-6 w-6 text-emerald-600 mb-3" />
-              <h3 className="font-bold text-sm text-ink mb-1">Zero Commission Traps</h3>
-              <p className="text-xs text-muted leading-relaxed">100% private journeys with strictly no forced visits to tourist souvenir or alabaster shops.</p>
+              <h3 className="font-bold text-sm text-ink mb-1">{t('fleet.f4.title')}</h3>
+              <p className="text-xs text-muted leading-relaxed">{t('fleet.f4.desc')}</p>
             </div>
             <div className="rounded-2xl bg-white p-5 border border-ink/10 shadow-sm">
               <Clock className="h-6 w-6 text-nile mb-3" />
-              <h3 className="font-bold text-sm text-ink mb-1">Fixed USD Cash Rates</h3>
-              <p className="text-xs text-muted leading-relaxed">Zero deposit, zero credit card advance. Pay directly in cash upon arrival.</p>
+              <h3 className="font-bold text-sm text-ink mb-1">{t('fleet.f5.title')}</h3>
+              <p className="text-xs text-muted leading-relaxed">{t('fleet.f5.desc')}</p>
             </div>
           </div>
         </div>
@@ -536,9 +655,9 @@ export default function TripDetailPage() {
       <section className="py-12 sm:py-16 px-4 sm:px-6 bg-paper border-b border-ink/10">
         <div className="mx-auto max-w-[800px]">
           <div className="text-center mb-8">
-            <p className="label text-nile">Frequently Asked Questions</p>
+            <p className="label text-nile">{t('faq.label')}</p>
             <h2 className="mt-1.5 text-2xl sm:text-3xl font-black text-ink">
-              Questions About This Journey
+              {t('trips.faqHeading')}
             </h2>
           </div>
 
@@ -553,7 +672,11 @@ export default function TripDetailPage() {
                     className="w-full flex items-center justify-between p-4 text-left font-bold text-xs sm:text-sm text-ink hover:bg-sand/60 transition-colors"
                   >
                     <span>{faq.q}</span>
-                    <ChevronDown className={`h-4 w-4 text-muted transition-transform duration-200 shrink-0 ${isOpen ? 'rotate-180 text-nile' : ''}`} />
+                    <ChevronDown
+                      className={`h-4 w-4 text-muted transition-transform duration-200 shrink-0 ${
+                        isOpen ? 'rotate-180 text-nile' : ''
+                      }`}
+                    />
                   </button>
                   {isOpen && (
                     <div className="p-4 pt-0 text-xs text-muted/90 leading-relaxed border-t border-ink/5 bg-white/60">
@@ -567,21 +690,38 @@ export default function TripDetailPage() {
         </div>
       </section>
 
-      {/* 8. Dedicated Interactive Booking Form */}
-      <section id="book-section" className="py-14 sm:py-20 px-4 sm:px-6 bg-sand/40 border-b border-ink/10">
-        <div className="mx-auto max-w-[800px]">
-          <div className="text-center mb-8">
-            <p className="label text-nile">Direct Reservation</p>
-            <h2 className="mt-1.5 text-2xl sm:text-4xl font-black text-ink">
-              Reserve Your {localized.title}
-            </h2>
-            <p className="mt-2 text-xs sm:text-sm text-muted">
-              Pre-selected route. Select your vehicle, time, and enter your details for instant dispatch confirmation.
-            </p>
-          </div>
-
-          <div className="rounded-3xl bg-white p-6 sm:p-10 border border-ink/10 shadow-xl">
-            <BookingForm selectedTrip={trip} />
+      {/* 8. Dedicated Reservation CTA Banner (Replaced embedded booking form as requested) */}
+      <section className="py-14 sm:py-20 px-4 sm:px-6 bg-gradient-to-br from-nile to-ink text-white">
+        <div className="mx-auto max-w-4xl text-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 backdrop-blur-xs px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-amber-300 mb-3 border border-white/10">
+            <ShieldCheck className="h-4 w-4 text-amber-400" />
+            <span>{t('trips.meetAndGreetBadge')}</span>
+          </span>
+          <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight mb-4">
+            {t('trips.reserveCta')}
+          </h2>
+          <p className="text-sm sm:text-base text-white/80 max-w-2xl mx-auto mb-8 leading-relaxed">
+            {t('trips.transparentRatesSub')}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <Link
+              to={`/${lang}/book?trip=${trip.slug}`}
+              className="inline-flex items-center justify-center gap-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 px-8 py-4 text-sm sm:text-base font-black shadow-2xl transition-all duration-200 hover:scale-[1.02]"
+            >
+              <span>{t('trips.bookBtn')}</span>
+              <ArrowRight className={`h-5 w-5 ${isRtl ? 'rotate-180' : ''}`} />
+            </Link>
+            <a
+              href={`https://wa.me/201098459135?text=${encodeURIComponent(
+                `Hello Submarina Trips! I would like to reserve the ${localized.title} transfer.`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/25 bg-white/10 backdrop-blur-xs px-6 py-4 text-sm sm:text-base font-bold text-white hover:bg-white/20 transition-all duration-200"
+            >
+              <PhoneCall className="h-4 w-4 text-emerald-400" />
+              <span>{t('trips.whatsAppInquiry')}</span>
+            </a>
           </div>
         </div>
       </section>
@@ -591,15 +731,15 @@ export default function TripDetailPage() {
         <div className="mx-auto max-w-[1280px]">
           <div className="flex items-center justify-between mb-8">
             <div>
-              <p className="label text-nile">Explore Egypt</p>
-              <h2 className="text-xl sm:text-3xl font-black text-ink">Other Popular Excursions</h2>
+              <p className="label text-nile">{t('trips.label')}</p>
+              <h2 className="text-xl sm:text-3xl font-black text-ink">{t('trips.exploreMore')}</h2>
             </div>
             <Link
               to={`/${lang}#trips`}
               className="text-xs font-bold text-nile hover:underline inline-flex items-center gap-1"
             >
-              <span>View All 13 Routes</span>
-              <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+              <span>{t('trips.tabAll')}</span>
+              <ArrowRight className={`h-3.5 w-3.5 ${isRtl ? 'rotate-180' : ''}`} />
             </Link>
           </div>
 
@@ -619,7 +759,7 @@ export default function TripDetailPage() {
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                     <div className="absolute top-3 left-3 bg-white/95 px-2.5 py-1 rounded-full text-[10px] font-black uppercase text-nile shadow">
-                      From ${rel.sedanPrice.oneWay} USD
+                      {t('trips.fromRate')} ${rel.sedanPrice.oneWay} USD
                     </div>
                   </div>
                   <div className="p-5 flex-1 flex flex-col justify-between">
@@ -633,7 +773,7 @@ export default function TripDetailPage() {
                       to={`/${lang}/trips/${rel.slug}`}
                       className="w-full py-2.5 rounded-xl bg-sand/70 hover:bg-nile hover:text-white text-xs font-bold text-ink text-center transition-colors block"
                     >
-                      View Details & Pricing
+                      {t('trips.viewDetails')}
                     </Link>
                   </div>
                 </article>

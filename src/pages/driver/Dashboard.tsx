@@ -311,7 +311,7 @@ export default function Dashboard() {
   const [galleryFilter, setGalleryFilter] = useState<'all' | 'tourists' | 'fleet'>('all')
 
   // Platform & Dispatch Settings
-  const [driverEmailSetting, setDriverEmailSetting] = useState('sumbrina.tours@gmail.com')
+  const [driverEmailSetting, setDriverEmailSetting] = useState('')
   const [driverPhoneSetting, setDriverPhoneSetting] = useState('+201098459135')
   const [savingSettings, setSavingSettings] = useState(false)
 
@@ -348,11 +348,29 @@ export default function Dashboard() {
       setRows(bData || [])
     }
 
-    // Load Driver Profile Settings (Email and Hotline)
-    const { data: pData } = await supabase.from('driver_profile').select('*').limit(1).maybeSingle()
+    // Load Driver Profile Settings (Phone and Notification Email)
+    const { data: pData } = await supabase
+      .from('driver_profile')
+      .select('id,name,title,photo_url,bio,phone,experience_years,car_model,rating,reviews_count,is_available,updated_at')
+      .limit(1)
+      .maybeSingle()
     if (pData) {
-      if (pData.email) setDriverEmailSetting(pData.email)
       if (pData.phone) setDriverPhoneSetting(pData.phone)
+    }
+
+    try {
+      const { data: emailData, error: emailErr } = await supabase.rpc('get_driver_notification_email')
+      if (emailErr) {
+        console.warn('[Dashboard] Could not load driver notification email via RPC')
+        setDriverEmailSetting('')
+      } else if (typeof emailData === 'string' && emailData.trim()) {
+        setDriverEmailSetting(emailData.trim())
+      } else {
+        setDriverEmailSetting('')
+      }
+    } catch {
+      console.warn('[Dashboard] Exception loading driver notification email via RPC')
+      setDriverEmailSetting('')
     }
 
     // Load Custom Destinations/Routes and Gallery Photos from DB
@@ -821,19 +839,23 @@ export default function Dashboard() {
     const { data: prof } = await supabase.from('driver_profile').select('id').limit(1).maybeSingle()
     let error
     if (prof?.id) {
-      const res = await supabase.from('driver_profile').update({
-        email: driverEmailSetting.trim(),
+      const updateData: Record<string, string> = {
         phone: driverPhoneSetting.trim(),
-      }).eq('id', prof.id)
+      }
+      if (driverEmailSetting.trim()) {
+        updateData.email = driverEmailSetting.trim()
+      }
+      const res = await supabase.from('driver_profile').update(updateData).eq('id', prof.id)
       error = res.error
     } else {
-      const res = await supabase.from('driver_profile').insert([
-        {
-          email: driverEmailSetting.trim(),
-          phone: driverPhoneSetting.trim(),
-          name: 'Submarina Trips Dispatch',
-        },
-      ])
+      const insertData: Record<string, string> = {
+        phone: driverPhoneSetting.trim(),
+        name: 'Submarina Trips Dispatch',
+      }
+      if (driverEmailSetting.trim()) {
+        insertData.email = driverEmailSetting.trim()
+      }
+      const res = await supabase.from('driver_profile').insert([insertData])
       error = res.error
     }
 
@@ -2743,30 +2765,40 @@ export default function Dashboard() {
               </div>
 
               {/* Vehicle Rates & Round-Trip Pricing Section */}
-              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-4">
-                <div className="flex items-center justify-between">
+              <div className="rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100/70 border border-slate-200/90 p-4 sm:p-5 space-y-4 shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200/80">
                   <div>
-                    <h4 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-wider">
-                      Vehicle Class Rates (USD $)
+                    <h4 className="text-xs sm:text-sm font-black text-slate-900 tracking-wide">
+                      {editingTrip.category === 'excursion'
+                        ? 'Full-Day Excursion Rates (USD $)'
+                        : 'Vehicle Class Rates (USD $)'}
                     </h4>
-                    <p className="text-[11px] text-slate-500">
-                      Set upfront cash rates in US Dollars ($) for each vehicle type.
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      {editingTrip.category === 'excursion'
+                        ? 'Fixed all-inclusive full-day excursion rates (round-trip included).'
+                        : editingTrip.category === 'airport'
+                        ? 'One-way fixed airport terminal rates (arrival or departure).'
+                        : 'Set upfront cash rates in US Dollars ($) for each vehicle type.'}
                     </p>
                   </div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
-                    USD Cash
+                  <span className="self-start sm:self-auto text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 shadow-xs">
+                    Fixed USD Cash
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {/* 1. Comfort Sedan */}
-                  <div className="rounded-xl bg-white border border-slate-200 p-3 shadow-xs">
-                    <label className="block text-xs font-bold text-slate-800 mb-1 flex items-center justify-between">
-                      <span>Sedan (1-3 Pax)</span>
-                      <span className="text-[10px] text-emerald-600 font-black">Base Rate</span>
-                    </label>
+                  <div className="rounded-2xl bg-white border border-slate-200 p-3.5 shadow-xs hover:border-slate-300 transition-colors">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-xs font-black text-slate-800">
+                        {editingTrip.category === 'excursion' ? 'Sedan Full-Day' : 'Sedan (1-3 Pax)'}
+                      </span>
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">
+                        Base
+                      </span>
+                    </div>
                     <div className="relative">
-                      <span className="absolute left-3 top-2.5 text-slate-400 font-bold text-xs">$</span>
+                      <span className="absolute left-3 top-2.5 text-slate-400 font-black text-xs">$</span>
                       <input
                         type="number"
                         min="1"
@@ -2785,90 +2817,118 @@ export default function Dashboard() {
                           })
                         }}
                         placeholder="53"
-                        className="w-full rounded-lg bg-slate-50 border border-slate-300 pl-7 pr-3 py-2 text-xs font-black text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                        className="w-full rounded-xl bg-slate-50/80 border border-slate-300 pl-7 pr-3 py-2 text-xs font-black text-slate-900 focus:outline-none focus:border-nile focus:bg-white focus:ring-2 focus:ring-nile/20"
                       />
                     </div>
+                    <span className="text-[10px] text-slate-400 font-medium mt-1 block">
+                      {editingTrip.category === 'excursion' ? 'Full-day tour' : 'Standard 1-way rate'}
+                    </span>
                   </div>
 
                   {/* 2. VIP Luxury Car */}
-                  <div className="rounded-xl bg-white border border-slate-200 p-3 shadow-xs">
-                    <label className="block text-xs font-bold text-slate-800 mb-1 flex items-center justify-between">
-                      <span>VIP Luxury Car</span>
-                      <span className="text-[10px] text-slate-400 font-semibold">Executive</span>
-                    </label>
+                  <div className="rounded-2xl bg-white border border-slate-200 p-3.5 shadow-xs hover:border-slate-300 transition-colors">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-xs font-black text-slate-800">
+                        {editingTrip.category === 'excursion' ? 'VIP Luxury Full-Day' : 'VIP Luxury Car'}
+                      </span>
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">
+                        Executive
+                      </span>
+                    </div>
                     <div className="relative">
-                      <span className="absolute left-3 top-2.5 text-slate-400 font-bold text-xs">$</span>
+                      <span className="absolute left-3 top-2.5 text-slate-400 font-black text-xs">$</span>
                       <input
                         type="number"
                         min="1"
                         value={editingTrip.luxury_price_usd ?? ''}
                         onChange={(e) => setEditingTrip({ ...editingTrip, luxury_price_usd: Number(e.target.value) })}
                         placeholder="65"
-                        className="w-full rounded-lg bg-slate-50 border border-slate-300 pl-7 pr-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                        className="w-full rounded-xl bg-slate-50/80 border border-slate-300 pl-7 pr-3 py-2 text-xs font-black text-slate-900 focus:outline-none focus:border-nile focus:bg-white focus:ring-2 focus:ring-nile/20"
                       />
                     </div>
+                    <span className="text-[10px] text-slate-400 font-medium mt-1 block">Mercedes / Luxury sedan</span>
                   </div>
 
                   {/* 3. Toyota HiAce Van */}
-                  <div className="rounded-xl bg-white border border-slate-200 p-3 shadow-xs">
-                    <label className="block text-xs font-bold text-slate-800 mb-1 flex items-center justify-between">
-                      <span>HiAce Van (Groups)</span>
-                      <span className="text-[10px] text-slate-400 font-semibold">Up to 10 Pax</span>
-                    </label>
+                  <div className="rounded-2xl bg-white border border-slate-200 p-3.5 shadow-xs hover:border-slate-300 transition-colors">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-xs font-black text-slate-800">
+                        {editingTrip.category === 'excursion' ? 'HiAce Full-Day' : 'HiAce Van (Groups)'}
+                      </span>
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">
+                        Up to 10 Pax
+                      </span>
+                    </div>
                     <div className="relative">
-                      <span className="absolute left-3 top-2.5 text-slate-400 font-bold text-xs">$</span>
+                      <span className="absolute left-3 top-2.5 text-slate-400 font-black text-xs">$</span>
                       <input
                         type="number"
                         min="1"
                         value={editingTrip.hiace_price_usd ?? ''}
                         onChange={(e) => setEditingTrip({ ...editingTrip, hiace_price_usd: Number(e.target.value) })}
                         placeholder="65"
-                        className="w-full rounded-lg bg-slate-50 border border-slate-300 pl-7 pr-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                        className="w-full rounded-xl bg-slate-50/80 border border-slate-300 pl-7 pr-3 py-2 text-xs font-black text-slate-900 focus:outline-none focus:border-nile focus:bg-white focus:ring-2 focus:ring-nile/20"
                       />
                     </div>
+                    <span className="text-[10px] text-slate-400 font-medium mt-1 block">Family & group minibus</span>
                   </div>
                 </div>
 
-                {/* Round-Trip Booking Toggle & Rate */}
-                <div className="pt-2 border-t border-slate-200">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <label className="flex items-center gap-2 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={editingTrip.allow_roundtrip !== false}
-                        onChange={(e) => setEditingTrip({ ...editingTrip, allow_roundtrip: e.target.checked })}
-                        className="h-4 w-4 rounded text-nile focus:ring-nile border-slate-300 cursor-pointer"
-                      />
-                      <div>
-                        <span className="text-xs font-bold text-slate-800 block">
-                          Allow Round-Trip Bookings
-                        </span>
-                        <span className="text-[11px] text-slate-500 block">
-                          Enables travelers to select Round-Trip option for this route
-                        </span>
-                      </div>
-                    </label>
-
-                    {editingTrip.allow_roundtrip !== false && (
-                      <div className="flex items-center gap-2 shrink-0">
-                        <label className="text-xs font-bold text-slate-700 whitespace-nowrap">
-                          Sedan Round-Trip:
-                        </label>
-                        <div className="relative w-28">
-                          <span className="absolute left-2.5 top-2 text-slate-400 font-bold text-xs">$</span>
-                          <input
-                            type="number"
-                            min="1"
-                            value={editingTrip.roundtrip_price_usd ?? ''}
-                            onChange={(e) => setEditingTrip({ ...editingTrip, roundtrip_price_usd: Number(e.target.value) })}
-                            placeholder="95"
-                            className="w-full rounded-lg bg-white border border-slate-300 pl-6 pr-2 py-1.5 text-xs font-black text-slate-900 focus:outline-none focus:border-nile"
-                          />
+                {/* Conditional Category Logic: Round-Trip is ONLY for Intercity trips */}
+                {editingTrip.category === 'excursion' ? (
+                  <div className="rounded-xl bg-amber-50/90 border border-amber-200/90 p-3 flex items-center gap-2.5 text-xs text-amber-900 font-bold">
+                    <ShieldCheck className="h-4 w-4 text-amber-600 shrink-0" />
+                    <span>Day Excursions are all-inclusive full-day tours (round-trip journey included automatically).</span>
+                  </div>
+                ) : editingTrip.category === 'airport' ? (
+                  <div className="rounded-xl bg-blue-50/90 border border-blue-200/90 p-3 flex items-center gap-2.5 text-xs text-blue-900 font-bold">
+                    <Car className="h-4 w-4 text-blue-600 shrink-0" />
+                    <span>Airport Transfers are strictly one-way terminal pickups or drop-offs (no round-trip).</span>
+                  </div>
+                ) : (
+                  /* Intercity Route: Clean Round-Trip Toggle & Rate */
+                  <div className="pt-3 border-t border-slate-200">
+                    <div className="rounded-2xl bg-white border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                      <label className="flex items-center gap-3 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={editingTrip.allow_roundtrip !== false}
+                          onChange={(e) => setEditingTrip({ ...editingTrip, allow_roundtrip: e.target.checked })}
+                          className="h-4 w-4 rounded text-nile focus:ring-nile border-slate-300 cursor-pointer"
+                        />
+                        <div>
+                          <span className="text-xs font-black text-slate-900 block">
+                            Allow Round-Trip Bookings
+                          </span>
+                          <span className="text-[11px] text-slate-500 block">
+                            Enables travelers to select Round-Trip option for this intercity route
+                          </span>
                         </div>
-                      </div>
-                    )}
+                      </label>
+
+                      {editingTrip.allow_roundtrip !== false && (
+                        <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-auto">
+                          <label className="text-xs font-bold text-slate-700 whitespace-nowrap">
+                            Sedan Round-Trip:
+                          </label>
+                          <div className="relative w-28">
+                            <span className="absolute left-2.5 top-2 text-slate-400 font-bold text-xs">$</span>
+                            <input
+                              type="number"
+                              min="1"
+                              value={editingTrip.roundtrip_price_usd ?? ''}
+                              onChange={(e) =>
+                                setEditingTrip({ ...editingTrip, roundtrip_price_usd: Number(e.target.value) })
+                              }
+                              placeholder="95"
+                              className="w-full rounded-xl bg-slate-50 border border-slate-300 pl-6 pr-2 py-1.5 text-xs font-black text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">

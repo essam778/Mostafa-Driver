@@ -67,24 +67,31 @@ export default function FleetSection({ phone = '201098459135' }: FleetSectionPro
           </p>
         </div>
 
-        {/* Fleet Photo Showcase with Skeleton Loading */}
+        {/* Mobile Swipe Hint */}
+        {photos.length > 1 && (
+          <div className="flex sm:hidden items-center justify-center gap-1.5 text-[11px] font-bold text-nile mb-3">
+            <span>{t('trips.swipePhotos')}</span>
+          </div>
+        )}
+
+        {/* Fleet Photo Showcase with Mobile Horizontal Scrolling & Desktop Grid */}
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-10 sm:mb-12">
+          <div className="flex overflow-x-auto pb-4 gap-4 snap-x snap-mandatory sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-6 sm:overflow-visible mb-10 sm:mb-12">
             {[1, 2, 3, 4].map((i) => (
               <div
                 key={i}
-                className="aspect-[4/3] rounded-3xl bg-sand/80 animate-pulse border border-ink/10 flex items-center justify-center text-muted/40"
+                className="shrink-0 w-[82vw] max-w-[320px] sm:w-auto sm:max-w-none snap-center aspect-[4/3] rounded-3xl bg-sand/80 animate-pulse border border-ink/10 flex items-center justify-center text-muted/40"
               >
                 <Car className="h-8 w-8 animate-pulse" />
               </div>
             ))}
           </div>
         ) : photos.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 mb-10 sm:mb-12">
+          <div className="flex overflow-x-auto pb-4 gap-4 snap-x snap-mandatory sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 sm:gap-6 sm:overflow-visible mb-10 sm:mb-12">
             {photos.map((item, idx) => (
               <div
                 key={item.id || idx}
-                className="group relative overflow-hidden rounded-3xl bg-ink shadow-lg aspect-[4/3] border border-ink/10"
+                className="shrink-0 w-[82vw] max-w-[320px] sm:w-auto sm:max-w-none snap-center group relative overflow-hidden rounded-3xl bg-ink shadow-lg aspect-[4/3] border border-ink/10"
               >
                 <img
                   src={item.url}
