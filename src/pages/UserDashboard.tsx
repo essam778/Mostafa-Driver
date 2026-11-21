@@ -217,7 +217,25 @@ export default function UserDashboard() {
               const isApproved = b.status === 'approved'
               const isPending = b.status === 'pending'
               const isRejected = b.status === 'rejected'
-              const cashPrice = b.final_price_egp ?? b.est_price_egp
+              const confirmedPrice =
+                b.final_price_egp != null && Number(b.final_price_egp) > 0 ? Number(b.final_price_egp) : null
+              const estimatedPrice =
+                b.price_usd != null && Number(b.price_usd) > 0
+                  ? Number(b.price_usd)
+                  : b.est_price_egp != null && Number(b.est_price_egp) > 0
+                  ? Number(b.est_price_egp)
+                  : null
+
+              const cashPrice = confirmedPrice ?? estimatedPrice
+              const priceLabel = confirmedPrice
+                ? 'Confirmed Cash Price'
+                : estimatedPrice
+                ? 'Estimated Cash Price'
+                : 'To be confirmed'
+
+              const guestNotes = b.notes
+                ? b.notes.replace(/^\[.*?\]\s*(•\s*Guest notes:\s*)?/i, '').trim()
+                : null
 
               const waMsg = encodeURIComponent(
                 `Hello Submarina Trips! I am checking in about my trip (${b.pickup_location} → ${b.dropoff_location}) booked for ${new Date(b.pickup_at).toLocaleDateString()}.`
@@ -255,10 +273,10 @@ export default function UserDashboard() {
 
                     <div className="text-left sm:text-right">
                       <span className="text-xs font-bold uppercase tracking-wider text-muted block">
-                        Cash on Dropoff
+                        {priceLabel}
                       </span>
                       <span className="whitespace-nowrap text-2xl font-black text-ink">
-                        {cashPrice ? format(cashPrice) : 'To be confirmed'}
+                        {cashPrice ? `${format(cashPrice)} USD` : 'To be confirmed'}
                       </span>
                     </div>
                   </div>
@@ -295,6 +313,21 @@ export default function UserDashboard() {
                         <strong>Travelers:</strong> {b.passengers} Guests · {b.bags} Bags
                       </span>
                     </div>
+
+                    {b.vehicle_type && (
+                      <div className="flex items-center gap-2">
+                        <Car className="h-4 w-4 text-nile shrink-0" />
+                        <span className="capitalize">
+                          <strong>Vehicle:</strong> {b.vehicle_type} ({b.trip_type ? b.trip_type.replace('-', ' ') : 'one way'})
+                        </span>
+                      </div>
+                    )}
+
+                    {guestNotes && (
+                      <div className="sm:col-span-2 text-xs text-muted">
+                        <strong>Notes:</strong> {guestNotes}
+                      </div>
+                    )}
                   </div>
 
                   {/* Note from Dispatch */}

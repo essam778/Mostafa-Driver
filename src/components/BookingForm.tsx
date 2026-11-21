@@ -1,10 +1,16 @@
 import { FormEvent, useEffect, useState, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
-import { STATIC_TRIPS, TripCard, VehicleType, TripType } from '../data/trips'
+import { supabase, Destination, resolveDriverPhone } from '../lib/supabase'
+import { TripCard, VehicleType, TripType } from '../data/trips'
 import { getLocalizedTrip } from '../data/tripTranslations'
 import { useI18n } from '../context/I18nContext'
 import { sendDriverBookingEmail } from '../lib/email'
+import { buildTripCard, filterActiveDestinations } from '../lib/destinations'
+import {
+  priceFor,
+  availableVehicles,
+  availableTripTypes,
+} from '../lib/tripPricing'
 import {
   ShieldAlert,
   Compass,
@@ -28,6 +34,7 @@ import {
   Plane,
   Sparkles,
   Search,
+  MessageCircle,
 } from 'lucide-react'
 
 interface BookingFormProps {
@@ -42,6 +49,29 @@ function toLocalInput(date: Date) {
   return new Date(date.getTime() - tz * 60000).toISOString().slice(0, 16)
 }
 
+function mapServerError(rawMessage?: string): string {
+  const msg = rawMessage || ''
+  if (msg.includes('This vehicle or trip type is not available on this route')) {
+    return 'The selected vehicle or trip type is not available on this route. Please choose another option or contact us on WhatsApp.'
+  }
+  if (msg.includes('This route is not available')) {
+    return 'This route is currently not available for booking. Please contact us on WhatsApp.'
+  }
+  if (msg.includes('Too many requests')) {
+    return 'Too many booking attempts recently. Please try again later or contact us directly on WhatsApp.'
+  }
+  if (msg.includes('Pickup time cannot be in the past')) {
+    return 'Pickup date and time cannot be in the past. Please choose a future pickup time.'
+  }
+  if (msg.includes('Invalid number of passengers')) {
+    return 'Please specify a valid number of passengers (at least 1).'
+  }
+  if (msg.includes('Invalid vehicle type') || msg.includes('Invalid trip type')) {
+    return 'The selected vehicle or trip type is invalid. Please refresh the page and try again.'
+  }
+  return 'An error occurred while creating your reservation. Please try again or reach out to us on WhatsApp.'
+}
+
 export default function BookingForm({
   selectedTrip: propSelectedTrip,
   initialVehicle = 'sedan',
@@ -54,118 +84,23 @@ export default function BookingForm({
   const [busy, setBusy] = useState(false)
   const [user, setUser] = useState<any>(null)
   const [step, setStep] = useState<1 | 2>(1)
+  const driverPhone = resolveDriverPhone()
+
+  // Dynamic DB Routes
+  const [dbTrips, setDbTrips] = useState<Destination[] | null>(null)
+  const [dbError, setDbError] = useState(false)
 
   // Active chosen trip
-  const [activeTrip, setActiveTrip] = useState<TripCard>(() => propSelectedTrip || STATIC_TRIPS[0])
+  const [activeTrip, setActiveTrip] = useState<TripCard | null>(() => propSelectedTrip || null)
   const [vehicle, setVehicle] = useState<VehicleType>(initialVehicle)
   const [tripType, setTripType] = useState<TripType>(initialTripType)
 
   // Form Fields
-  const [pickup, setPickup] = useState<string>(activeTrip.pickup)
-  const [dropoff, setDropoff] = useState<string>(activeTrip.dropoff)
+  const [pickup, setPickup] = useState<string>(propSelectedTrip?.pickup || '')
+  const [dropoff, setDropoff] = useState<string>(propSelectedTrip?.dropoff || '')
   const [when, setWhen] = useState<string>('')
   const [passengers, setPassengers] = useState(2)
   const [bags, setBags] = useState(1)
-
-  // Dynamic DB Routes
-  const [dbTrips, setDbTrips] = useState<any[]>([])
-
-  useEffect(() => {
-    supabase
-      .from('destinations')
-      .select('*')
-      .not('slug', 'ilike', 'tourist-photo-%')
-      .not('slug', 'ilike', 'fleet-photo-%')
-      .then(
-        ({ data }) => {
-          if (data && data.length > 0) setDbTrips(data)
-        },
-        (err: unknown) => {
-          console.warn('[BookingForm] DB routes load notice:', err)
-        }
-      )
-  }, [])
-
-  const allTrips = useMemo<TripCard[]>(() => {
-    const staticMerged = STATIC_TRIPS.map((st) => {
-      const override = dbTrips.find((d) => d.slug === st.id)
-      if (!override) return st
-      return {
-        ...st,
-        title: override.name || st.title,
-        description: override.description || st.description,
-        imageUrl: override.image_url || st.imageUrl,
-        badge: override.badge || st.badge,
-        category: (override.category as any) || st.category,
-        allowRoundTrip: override.allow_roundtrip != null ? Boolean(override.allow_roundtrip) : st.allowRoundTrip,
-        dbId: override.id,
-        sedanPrice: {
-          oneWay: Number(override.price_usd || override.est_price_egp || st.sedanPrice.oneWay),
-          roundTrip: override.roundtrip_price_usd ? Number(override.roundtrip_price_usd) : st.sedanPrice.roundTrip,
-        },
-        luxuryPrice: override.luxury_price_usd
-          ? {
-              oneWay: Number(override.luxury_price_usd),
-              roundTrip: st.luxuryPrice?.roundTrip,
-            }
-          : st.luxuryPrice,
-        hiacePrice: override.hiace_price_usd
-          ? {
-              oneWay: Number(override.hiace_price_usd),
-              roundTrip: st.hiacePrice?.roundTrip,
-            }
-          : st.hiacePrice,
-        translations: override.translations,
-      }
-    })
-
-    const staticSlugs = new Set(STATIC_TRIPS.map((st) => st.id))
-    const customRoutes: TripCard[] = dbTrips
-      .filter((d) => !staticSlugs.has(d.slug) && d.is_active !== false)
-      .map((d) => {
-        const sPrice = Number(d.price_usd || d.est_price_egp || 50)
-        const rtPrice = d.roundtrip_price_usd ? Number(d.roundtrip_price_usd) : Math.round(sPrice * 1.85)
-        const luxPrice = d.luxury_price_usd ? Number(d.luxury_price_usd) : Math.round(sPrice * 1.25)
-        const hiacePrice = d.hiace_price_usd ? Number(d.hiace_price_usd) : Math.round(sPrice * 1.25)
-
-        return {
-          id: d.slug,
-          slug: d.slug,
-          title: d.name,
-          pickup: d.pickup_default || 'Luxor',
-          dropoff: d.dropoff_default || 'Destination',
-          duration: d.duration || 'Flexible',
-          distance: d.distance || 'Comfortable transfer',
-          category: (d.category as any) || 'intercity',
-          badge: d.badge || 'Popular Route',
-          description: d.description || '',
-          imageUrl: d.image_url || '/images/hero-1.webp',
-          allowRoundTrip: d.allow_roundtrip != null ? Boolean(d.allow_roundtrip) : true,
-          dbId: d.id,
-          sedanPrice: {
-            oneWay: sPrice,
-            roundTrip: rtPrice,
-          },
-          luxuryPrice: {
-            oneWay: luxPrice,
-            roundTrip: Math.round(luxPrice * 1.85),
-          },
-          hiacePrice: {
-            oneWay: hiacePrice,
-            roundTrip: Math.round(hiacePrice * 1.85),
-          },
-          highlights: [
-            'Complimentary "Meet & Greet"',
-            'Freezing air conditioning & chilled bottled water',
-            'Licensed executive chauffeur',
-            'Door-to-door private hotel transfer'
-          ],
-          translations: d.translations,
-        }
-      })
-
-    return [...staticMerged, ...customRoutes]
-  }, [dbTrips])
 
   // Contact Info
   const [guestName, setGuestName] = useState<string>('')
@@ -179,6 +114,94 @@ export default function BookingForm({
   const [routeCategoryFilter, setRouteCategoryFilter] = useState<'all' | 'intercity' | 'airport' | 'excursion'>('all')
   const [routeSearchQuery, setRouteSearchQuery] = useState('')
 
+  useEffect(() => {
+    let active = true
+    supabase
+      .from('destinations')
+      .select('*')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true })
+      .then(
+        ({ data, error }) => {
+          if (!active) return
+          if (error || !data) {
+            console.warn('[BookingForm] DB routes load notice:', error)
+            setDbError(true)
+            return
+          }
+          const filtered = filterActiveDestinations(data as Destination[])
+          setDbTrips(filtered)
+        },
+        (fetchErr: unknown) => {
+          if (!active) return
+          console.warn('[BookingForm] DB routes fetch notice:', fetchErr)
+          setDbError(true)
+        }
+      )
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // Build unified trip cards strictly from DB rows
+  const allTrips = useMemo<TripCard[]>(() => {
+    if (!dbTrips) return propSelectedTrip ? [propSelectedTrip] : []
+    const built = dbTrips.map(buildTripCard)
+    if (propSelectedTrip && !built.some((t) => t.slug === propSelectedTrip.slug)) {
+      return [propSelectedTrip, ...built]
+    }
+    return built
+  }, [dbTrips, propSelectedTrip])
+
+  const bookableTrips = useMemo(
+    () => allTrips.filter((t) => t.isBookable),
+    [allTrips]
+  )
+
+  // Initialize or update activeTrip
+  useEffect(() => {
+    if (propSelectedTrip) {
+      setActiveTrip(propSelectedTrip)
+      setPickup(propSelectedTrip.pickup)
+      setDropoff(propSelectedTrip.dropoff)
+      setStep(1)
+    } else if (!activeTrip && bookableTrips.length > 0) {
+      const first = bookableTrips[0]
+      setActiveTrip(first)
+      setPickup(first.pickup)
+      setDropoff(first.dropoff)
+    }
+  }, [propSelectedTrip, bookableTrips])
+
+  // Available vehicles for the active route
+  const availVehicles = useMemo<VehicleType[]>(() => {
+    if (!activeTrip?.pricing) return []
+    return availableVehicles(activeTrip.pricing)
+  }, [activeTrip])
+
+  // Vehicle default and auto-switch when route changes
+  useEffect(() => {
+    if (availVehicles.length > 0 && !availVehicles.includes(vehicle)) {
+      setVehicle(availVehicles[0])
+    }
+  }, [availVehicles, vehicle])
+
+  // Trip type availability for selected vehicle
+  const availTripTypes = useMemo(() => {
+    if (!activeTrip?.pricing) return ['one-way']
+    return availableTripTypes(activeTrip.pricing, vehicle)
+  }, [activeTrip, vehicle])
+
+  const hasRoundTrip = availTripTypes.includes('round-trip')
+
+  // Force one-way if round-trip is not available for the active vehicle
+  useEffect(() => {
+    if (!hasRoundTrip && tripType === 'round-trip') {
+      setTripType('one-way')
+    }
+  }, [hasRoundTrip, tripType])
+
   // Close route picker when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -191,26 +214,6 @@ export default function BookingForm({
     }
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [routePickerOpen])
-
-  // Sync if propSelectedTrip changes externally
-  useEffect(() => {
-    if (propSelectedTrip) {
-      setActiveTrip(propSelectedTrip)
-      setPickup(propSelectedTrip.pickup)
-      setDropoff(propSelectedTrip.dropoff)
-      if (initialVehicle) setVehicle(initialVehicle)
-      setTripType(
-        propSelectedTrip.category === 'excursion'
-          ? 'round-trip'
-          : propSelectedTrip.category === 'airport'
-          ? 'one-way'
-          : propSelectedTrip.allowRoundTrip
-          ? initialTripType
-          : 'one-way'
-      )
-      setStep(1)
-    }
-  }, [propSelectedTrip, initialTripType, initialVehicle])
 
   // Fetch logged in user details if available
   useEffect(() => {
@@ -228,49 +231,31 @@ export default function BookingForm({
     })
   }, [])
 
-  // Dynamic Price Calculation in USD
+  // Price Calculation from pricing helper
   const calculatedPrice = useMemo(() => {
-    if (activeTrip.isPerPerson && activeTrip.perPersonRate) {
-      return activeTrip.perPersonRate * passengers
-    }
-
-    if (vehicle === 'luxury' && activeTrip.luxuryPrice) {
-      return tripType === 'round-trip' && activeTrip.allowRoundTrip && activeTrip.luxuryPrice.roundTrip
-        ? activeTrip.luxuryPrice.roundTrip
-        : activeTrip.luxuryPrice.oneWay
-    }
-
-    if (vehicle === 'hiace' && activeTrip.hiacePrice) {
-      return tripType === 'round-trip' && activeTrip.allowRoundTrip && activeTrip.hiacePrice.roundTrip
-        ? activeTrip.hiacePrice.roundTrip
-        : activeTrip.hiacePrice.oneWay
-    }
-
-    // Default Sedan
-    return tripType === 'round-trip' && activeTrip.allowRoundTrip && activeTrip.sedanPrice.roundTrip
-      ? activeTrip.sedanPrice.roundTrip
-      : activeTrip.sedanPrice.oneWay
+    if (!activeTrip?.pricing) return 0
+    return priceFor(activeTrip.pricing, vehicle, tripType, passengers) || 0
   }, [activeTrip, vehicle, tripType, passengers])
 
-  // Allow same-day / immediate pickups without arbitrary time barriers
   const minWhen = toLocalInput(new Date(Date.now() - 10 * 60 * 1000))
 
   function handleSelectRoute(tripId: string) {
-    const found = allTrips.find((t) => t.id === tripId)
+    const found = allTrips.find((t) => t.id === tripId || t.slug === tripId)
     if (found) {
       setActiveTrip(found)
       setPickup(found.pickup)
       setDropoff(found.dropoff)
-      // Reset vehicle if selected vehicle is not available on this route
-      if (vehicle === 'hiace' && !found.hiacePrice) {
-        setVehicle('sedan')
+      const nextAvailVehicles = found.pricing ? availableVehicles(found.pricing) : []
+      if (nextAvailVehicles.length > 0 && !nextAvailVehicles.includes(vehicle)) {
+        setVehicle(nextAvailVehicles[0])
       }
-      if (vehicle === 'luxury' && !found.luxuryPrice) {
-        setVehicle('sedan')
-      }
-      if (!found.allowRoundTrip) {
+      const nextAvailTripTypes = found.pricing
+        ? availableTripTypes(found.pricing, nextAvailVehicles[0] || vehicle)
+        : ['one-way']
+      if (!nextAvailTripTypes.includes('round-trip')) {
         setTripType('one-way')
       }
+      setRoutePickerOpen(false)
     }
   }
 
@@ -318,26 +303,15 @@ export default function BookingForm({
     const f = new FormData(e.currentTarget)
     if (f.get('website')) return // honeypot
 
+    if (!activeTrip || !activeTrip.dbId) {
+      setErr('This route is not available for online booking. Please contact us on WhatsApp.')
+      return
+    }
+
     setBusy(true)
 
-    // Format rich metadata into notes to ensure full backwards and forward compatibility
-    const structuredNotes = `[Vehicle: ${vehicle.toUpperCase()} | Trip: ${tripType.toUpperCase()} | Total: $${calculatedPrice} USD | Service: Meet & Greet Included] ${
-      notes.trim() ? `• Guest notes: ${notes.trim()}` : ''
-    }`.trim()
-
-    const params: {
-      p_destination: string | null
-      p_pickup: string
-      p_dropoff: string
-      p_pickup_at: string
-      p_passengers: number
-      p_bags: number
-      p_name: string
-      p_phone: string
-      p_email: string | null
-      p_notes: string
-    } = {
-      p_destination: activeTrip.dbId || null,
+    const params = {
+      p_destination: activeTrip.dbId,
       p_pickup: pickup.trim(),
       p_dropoff: dropoff.trim(),
       p_pickup_at: new Date(when).toISOString(),
@@ -346,14 +320,16 @@ export default function BookingForm({
       p_name: guestName.trim(),
       p_phone: phone.trim(),
       p_email: guestEmail.trim() || null,
-      p_notes: structuredNotes,
+      p_notes: notes.trim() || null,
+      p_vehicle_type: activeTrip.isPerPerson ? 'sedan' : vehicle,
+      p_trip_type: activeTrip.isPerPerson ? 'one-way' : tripType,
     }
 
     const { data, error } = await supabase.rpc('create_booking', params)
 
     if (error) {
       setBusy(false)
-      return setErr(error.message)
+      return setErr(mapServerError(error.message))
     }
 
     const token = data as string
@@ -371,8 +347,8 @@ export default function BookingForm({
           pickupAt: new Date(when).toISOString(),
           passengers,
           bags,
-          vehicleType: vehicle,
-          tripType,
+          vehicleType: activeTrip.isPerPerson ? 'sedan' : vehicle,
+          tripType: activeTrip.isPerPerson ? 'one-way' : tripType,
           priceUsd: calculatedPrice,
           notes: notes.trim() || null,
         }),
@@ -384,6 +360,42 @@ export default function BookingForm({
 
     setBusy(false)
     nav(`/trip/${token}`)
+  }
+
+  // If DB fetch failed and there's no preloaded activeTrip
+  if (dbError && !activeTrip) {
+    return (
+      <div className="w-full max-w-full rounded-3xl bg-white p-8 sm:p-12 text-center shadow-xl border border-ink/10">
+        <AlertCircle className="mx-auto h-12 w-12 text-amber-500 mb-3" />
+        <h3 className="text-xl font-bold text-ink mb-2">
+          Prices are temporarily unavailable, please contact us on WhatsApp
+        </h3>
+        <p className="text-xs text-muted mb-6 max-w-md mx-auto">
+          Online pricing is momentarily refreshing. Please reach out directly on WhatsApp to get instant pricing and confirm your reservation.
+        </p>
+        <a
+          href={`https://wa.me/${driverPhone}?text=${encodeURIComponent(
+            'Hello Submarina Trips! I would like to inquire about booking a transfer.'
+          )}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 text-sm shadow-md transition-all"
+        >
+          <MessageCircle className="h-4 w-4 fill-white" />
+          <span>Chat on WhatsApp</span>
+        </a>
+      </div>
+    )
+  }
+
+  // Loading state if waiting for initial trip
+  if (!activeTrip) {
+    return (
+      <div className="w-full max-w-full rounded-3xl bg-white p-12 text-center shadow-2xl border border-ink/10">
+        <div className="h-8 w-44 bg-sand rounded mx-auto mb-4 animate-pulse" />
+        <div className="h-12 w-3/4 bg-sand rounded mx-auto animate-pulse" />
+      </div>
+    )
   }
 
   return (
@@ -481,7 +493,7 @@ export default function BookingForm({
                   {t('booking.chooseRoute')}
                 </label>
                 <span className="text-[11px] font-semibold text-nile">
-                  {allTrips.length} Routes &amp; Excursions
+                  {bookableTrips.length} Routes &amp; Excursions
                 </span>
               </div>
 
@@ -534,12 +546,10 @@ export default function BookingForm({
                 <div className="flex items-center gap-2 shrink-0">
                   <div className="text-right">
                     <span className="block text-xs sm:text-sm font-black text-nile">
-                      {activeTrip.isPerPerson
-                        ? `$${activeTrip.perPersonRate} USD`
-                        : `$${activeTrip.sedanPrice.oneWay} USD`}
+                      ${activeTrip.fromPrice ?? 0} USD
                     </span>
                     <span className="block text-[10px] text-muted">
-                      {activeTrip.isPerPerson ? '/ person' : 'One-way'}
+                      {activeTrip.isPerPerson ? '/ person' : 'From'}
                     </span>
                   </div>
                   <div
@@ -566,7 +576,7 @@ export default function BookingForm({
                           : 'bg-sand/60 text-ink/70 hover:bg-sand'
                       }`}
                     >
-                      All ({allTrips.length})
+                      All ({bookableTrips.length})
                     </button>
                     <button
                       type="button"
@@ -606,110 +616,132 @@ export default function BookingForm({
                     </button>
                   </div>
 
-                  {/* Search Filter Input */}
+                  {/* Search Input Filter */}
                   <div className="relative">
-                    <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-muted" />
+                    <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-muted rtl:left-auto rtl:right-3" />
                     <input
                       type="text"
                       value={routeSearchQuery}
                       onChange={(e) => setRouteSearchQuery(e.target.value)}
-                      placeholder="Search routes by city, airport, temple..."
-                      className="w-full rounded-xl border border-ink/15 bg-sand/30 pl-8 pr-3 py-1.5 text-xs text-ink placeholder:text-muted focus:border-nile focus:bg-white focus:outline-none"
+                      placeholder="Search by city, airport, route name..."
+                      className="w-full rounded-xl border border-ink/15 bg-sand/20 py-2 pl-9 pr-3 text-xs text-ink placeholder:text-muted/70 focus:outline-none focus:border-nile focus:bg-white rtl:pl-3 rtl:pr-9"
                     />
                   </div>
 
-                  {/* Scrollable List of Routes */}
-                  <div className="max-h-64 sm:max-h-72 overflow-y-auto space-y-1.5 pr-1 divide-y divide-ink/5">
-                    {allTrips.filter((st) => {
-                      if (routeCategoryFilter !== 'all' && st.category !== routeCategoryFilter) return false
-                      if (routeSearchQuery.trim()) {
-                        const q = routeSearchQuery.toLowerCase()
-                        const loc = getLocalizedTrip(st, lang)
+                  {/* Filtered Route Options List */}
+                  <div className="max-h-60 overflow-y-auto space-y-1.5 pr-1 text-xs">
+                    {bookableTrips
+                      .filter((st) => {
+                        if (routeCategoryFilter !== 'all' && st.category !== routeCategoryFilter) {
+                          return false
+                        }
+                        if (routeSearchQuery.trim()) {
+                          const q = routeSearchQuery.toLowerCase()
+                          return (
+                            st.title.toLowerCase().includes(q) ||
+                            st.pickup.toLowerCase().includes(q) ||
+                            st.dropoff.toLowerCase().includes(q)
+                          )
+                        }
+                        return true
+                      })
+                      .map((st) => {
+                        const isSelected = activeTrip.id === st.id || activeTrip.slug === st.slug
                         return (
-                          st.title.toLowerCase().includes(q) ||
-                          loc.title.toLowerCase().includes(q) ||
-                          st.pickup.toLowerCase().includes(q) ||
-                          st.dropoff.toLowerCase().includes(q)
-                        )
-                      }
-                      return true
-                    }).map((st) => {
-                      const locSt = getLocalizedTrip(st, lang)
-                      const isSelected = activeTrip.id === st.id
-                      return (
-                        <button
-                          key={st.id}
-                          type="button"
-                          onClick={() => {
-                            handleSelectRoute(st.id)
-                            setRoutePickerOpen(false)
-                          }}
-                          className={`w-full rounded-xl p-2.5 text-left transition-all flex items-center justify-between gap-3 ${
-                            isSelected
-                              ? 'bg-nile/10 text-nile ring-1 ring-nile/30 font-bold'
-                              : 'hover:bg-sand/50 text-ink'
-                          }`}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-xs sm:text-sm font-bold truncate">
-                                {locSt.title}
-                              </span>
-                              {st.badge && (
-                                <span className="text-[9px] font-semibold px-1.5 py-0.2 rounded bg-sand text-ink/70 shrink-0">
-                                  {st.badge}
-                                </span>
-                              )}
+                          <button
+                            key={st.id}
+                            type="button"
+                            onClick={() => handleSelectRoute(st.id)}
+                            className={`w-full p-2.5 rounded-xl text-left flex items-center justify-between gap-3 transition-colors ${
+                              isSelected
+                                ? 'bg-nile/10 border border-nile/30 text-nile font-bold'
+                                : 'hover:bg-sand/50 text-ink'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="font-bold truncate">{getLocalizedTrip(st, lang).title}</span>
+                                {st.badge && (
+                                  <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-sand text-ink/70">
+                                    {st.badge}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-muted truncate mt-0.5">
+                                {st.pickup} → {st.dropoff}
+                              </p>
                             </div>
-                            <p className="text-[11px] text-muted truncate mt-0.5">
-                              {st.pickup} → {st.dropoff}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-xs font-black text-nile">
-                              ${st.isPerPerson ? st.perPersonRate : st.sedanPrice.oneWay} USD
-                            </span>
-                            {isSelected && <Check className="h-4 w-4 text-nile" />}
-                          </div>
-                        </button>
-                      )
-                    })}
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="text-xs font-black text-nile">
+                                ${st.fromPrice ?? 0} USD
+                              </span>
+                              {isSelected && <Check className="h-4 w-4 text-nile" />}
+                            </div>
+                          </button>
+                        )
+                      })}
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Vehicle Type Selection */}
-            {!activeTrip.isPerPerson && (
+            {/* Vehicle Type Selection (ONLY available vehicles) */}
+            {activeTrip.isPerPerson ? (
+              <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-amber-900 font-extrabold">
+                    Per-Person Excursion Rate
+                  </span>
+                  <span className="text-sm font-black text-amber-950">${activeTrip.perPersonRate} USD / traveler</span>
+                </div>
+                <p className="text-xs text-amber-800 mt-1">
+                  Rate includes all transfers, tickets &amp; service. Total: ${activeTrip.perPersonRate} × {passengers} traveler{passengers > 1 ? 's' : ''} = ${calculatedPrice} USD
+                </p>
+              </div>
+            ) : (
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-2.5">
                   {t('booking.vehicleType')}
                 </label>
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div
+                  className={`grid gap-3 ${
+                    availVehicles.length === 1
+                      ? 'grid-cols-1'
+                      : availVehicles.length === 2
+                      ? 'sm:grid-cols-2'
+                      : 'sm:grid-cols-3'
+                  }`}
+                >
                   {/* Sedan Option */}
-                  <button
-                    type="button"
-                    onClick={() => setVehicle('sedan')}
-                    className={`flex flex-col items-start rounded-2xl p-3.5 border text-left transition-all ${
-                      vehicle === 'sedan'
-                        ? 'border-nile bg-nile/5 ring-2 ring-nile/30 shadow-sm'
-                        : 'border-ink/10 bg-white hover:bg-sand/40'
-                    }`}
-                  >
-                    <div className="flex w-full items-center justify-between mb-1.5">
-                      <span className="font-bold text-xs sm:text-sm text-ink flex items-center gap-1.5">
-                        <Car className="h-4 w-4 text-nile" />
-                        {t('booking.vehSedanTitle')}
-                      </span>
-                      <span className="text-xs font-black text-nile">
-                        ${tripType === 'round-trip' && activeTrip.allowRoundTrip && activeTrip.sedanPrice.roundTrip ? activeTrip.sedanPrice.roundTrip : activeTrip.sedanPrice.oneWay} USD
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-muted">{t('booking.vehSedanSub')}</p>
-                  </button>
+                  {availVehicles.includes('sedan') && activeTrip.pricing?.vehicles.sedan && (
+                    <button
+                      type="button"
+                      onClick={() => setVehicle('sedan')}
+                      className={`flex flex-col items-start rounded-2xl p-3.5 border text-left transition-all ${
+                        vehicle === 'sedan'
+                          ? 'border-nile bg-nile/5 ring-2 ring-nile/30 shadow-sm'
+                          : 'border-ink/10 bg-white hover:bg-sand/40'
+                      }`}
+                    >
+                      <div className="flex w-full items-center justify-between mb-1.5">
+                        <span className="font-bold text-xs sm:text-sm text-ink flex items-center gap-1.5">
+                          <Car className="h-4 w-4 text-nile" />
+                          {t('booking.vehSedanTitle')}
+                        </span>
+                        <span className="text-xs font-black text-nile">
+                          $
+                          {tripType === 'round-trip' && activeTrip.pricing.vehicles.sedan.roundTrip
+                            ? activeTrip.pricing.vehicles.sedan.roundTrip
+                            : activeTrip.pricing.vehicles.sedan.oneWay}{' '}
+                          USD
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-muted">{t('booking.vehSedanSub')}</p>
+                    </button>
+                  )}
 
                   {/* Luxury Car Option */}
-                  {activeTrip.luxuryPrice ? (
+                  {availVehicles.includes('luxury') && activeTrip.pricing?.vehicles.luxury && (
                     <button
                       type="button"
                       onClick={() => setVehicle('luxury')}
@@ -725,20 +757,19 @@ export default function BookingForm({
                           {t('booking.vehLuxuryTitle')}
                         </span>
                         <span className="text-xs font-black text-nile">
-                          ${tripType === 'round-trip' && activeTrip.allowRoundTrip && activeTrip.luxuryPrice.roundTrip ? activeTrip.luxuryPrice.roundTrip : activeTrip.luxuryPrice.oneWay} USD
+                          $
+                          {tripType === 'round-trip' && activeTrip.pricing.vehicles.luxury.roundTrip
+                            ? activeTrip.pricing.vehicles.luxury.roundTrip
+                            : activeTrip.pricing.vehicles.luxury.oneWay}{' '}
+                          USD
                         </span>
                       </div>
                       <p className="text-[11px] text-muted">{t('booking.vehLuxurySub')}</p>
                     </button>
-                  ) : (
-                    <div className="flex flex-col items-start rounded-2xl p-3.5 border border-dashed border-ink/15 bg-sand/20 opacity-50">
-                      <span className="font-bold text-xs text-muted">{t('booking.vehLuxuryTitle')}</span>
-                      <p className="text-[11px] text-muted">{t('booking.notOffered')}</p>
-                    </div>
                   )}
 
                   {/* HiAce Van Option */}
-                  {activeTrip.hiacePrice ? (
+                  {availVehicles.includes('hiace') && activeTrip.pricing?.vehicles.hiace && (
                     <button
                       type="button"
                       onClick={() => setVehicle('hiace')}
@@ -754,33 +785,22 @@ export default function BookingForm({
                           {t('booking.vehHiAceTitle')}
                         </span>
                         <span className="text-xs font-black text-nile">
-                          ${tripType === 'round-trip' && activeTrip.allowRoundTrip && activeTrip.hiacePrice.roundTrip ? activeTrip.hiacePrice.roundTrip : activeTrip.hiacePrice.oneWay} USD
+                          $
+                          {tripType === 'round-trip' && activeTrip.pricing.vehicles.hiace.roundTrip
+                            ? activeTrip.pricing.vehicles.hiace.roundTrip
+                            : activeTrip.pricing.vehicles.hiace.oneWay}{' '}
+                          USD
                         </span>
                       </div>
                       <p className="text-[11px] text-muted">{t('booking.vehHiAceSub')}</p>
                     </button>
-                  ) : (
-                    <div className="flex flex-col items-start rounded-2xl p-3.5 border border-dashed border-ink/15 bg-sand/20 opacity-50">
-                      <span className="font-bold text-xs text-muted">{t('booking.vehHiAceTitle')}</span>
-                      <p className="text-[11px] text-muted">{t('booking.notOffered')}</p>
-                    </div>
                   )}
                 </div>
               </div>
             )}
 
-            {/* Trip Type (One-Way vs Round-Trip) */}
-            {activeTrip.category === 'excursion' ? (
-              <div className="rounded-2xl bg-amber-50 border border-amber-200/80 p-3.5 flex items-center gap-2.5 text-xs font-bold text-amber-900 shadow-xs">
-                <ShieldCheck className="h-4 w-4 text-amber-600 shrink-0" />
-                <span>{t('trips.excursionIncluded')}</span>
-              </div>
-            ) : activeTrip.category === 'airport' ? (
-              <div className="rounded-2xl bg-blue-50 border border-blue-200/80 p-3.5 flex items-center gap-2.5 text-xs font-bold text-blue-900 shadow-xs">
-                <Car className="h-4 w-4 text-blue-600 shrink-0" />
-                <span>{t('trips.doorToDoor')} · {t('booking.oneWay')}</span>
-              </div>
-            ) : activeTrip.allowRoundTrip ? (
+            {/* Trip Type (One-Way vs Round-Trip, only if vehicle offers round-trip) */}
+            {hasRoundTrip && !activeTrip.isPerPerson && (
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-2">
                   {t('booking.tripType')}
@@ -810,7 +830,7 @@ export default function BookingForm({
                   </button>
                 </div>
               </div>
-            ) : null}
+            )}
 
             {/* Pickup & Dropoff Input Fields */}
             <div className="grid gap-4 sm:grid-cols-2">
@@ -928,7 +948,7 @@ export default function BookingForm({
               </div>
             </div>
 
-            {/* Price Summary Box (with Airport Meet & Greet Badge if airport route) */}
+            {/* Price Summary Box */}
             <div className="rounded-2xl bg-sand/60 p-4 border border-ink/10">
               {activeTrip.category === 'airport' && (
                 <div className="flex items-center gap-2 text-xs font-bold text-amber-800 mb-2">
@@ -936,12 +956,18 @@ export default function BookingForm({
                   <span>{t('booking.meetAndGreetNotice')}</span>
                 </div>
               )}
-              <div className={`flex items-center justify-between gap-4 ${activeTrip.category === 'airport' ? 'border-t border-ink/10 pt-2.5' : ''}`}>
+              <div
+                className={`flex items-center justify-between gap-4 ${
+                  activeTrip.category === 'airport' ? 'border-t border-ink/10 pt-2.5' : ''
+                }`}
+              >
                 <div className="min-w-0">
                   <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-muted block">
                     {t('booking.estPrice')}
                   </span>
-                  <p className="text-[10px] sm:text-[11px] text-muted/90 leading-tight mt-0.5">{t('booking.ratesNotice')}</p>
+                  <p className="text-[10px] sm:text-[11px] text-muted/90 leading-tight mt-0.5">
+                    {t('booking.ratesNotice')}
+                  </p>
                 </div>
                 <div className="text-right shrink-0">
                   <span className="text-xl sm:text-2xl font-black text-ink">${calculatedPrice}</span>
@@ -969,7 +995,11 @@ export default function BookingForm({
             <div className="rounded-2xl bg-sand/60 p-4 border border-ink/10 flex items-center justify-between">
               <div>
                 <p className="text-xs font-bold text-ink">
-                  {activeTrip.title} ({vehicle.toUpperCase()} · {tripType.toUpperCase()})
+                  {activeTrip.title} (
+                  {activeTrip.isPerPerson
+                    ? 'PER-PERSON'
+                    : `${vehicle.toUpperCase()} · ${tripType.toUpperCase()}`}
+                  )
                 </p>
                 <p className="text-[11px] text-muted">
                   {passengers} Guests · {bags} Bags · Total: ${calculatedPrice} USD

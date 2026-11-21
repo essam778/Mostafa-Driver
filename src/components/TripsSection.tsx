@@ -1,14 +1,17 @@
 import { useState, useMemo, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { supabase, Destination } from '../lib/supabase'
-import { STATIC_TRIPS, TripCard } from '../data/trips'
+import { supabase, Destination, resolveDriverPhone } from '../lib/supabase'
+import type { TripCard } from '../data/trips'
 import { getLocalizedTrip } from '../data/tripTranslations'
 import { useI18n } from '../context/I18nContext'
+import { buildTripCard, filterActiveDestinations } from '../lib/destinations'
 import {
   Car,
   ArrowRight,
   ShieldCheck,
   MapPin,
+  MessageCircle,
+  AlertCircle,
 } from 'lucide-react'
 
 interface TripsSectionProps {
@@ -17,109 +20,36 @@ interface TripsSectionProps {
 
 export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
   const { t, lang, isRtl } = useI18n()
-  const [dbTrips, setDbTrips] = useState<Destination[]>([])
+  const [dbTrips, setDbTrips] = useState<Destination[] | null>(null)
+  const [dbError, setDbError] = useState(false)
+  const driverPhone = resolveDriverPhone()
 
   useEffect(() => {
     supabase
       .from('destinations')
       .select('*')
-      .not('slug', 'ilike', 'tourist-photo-%')
-      .not('slug', 'ilike', 'fleet-photo-%')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true })
       .then(
         ({ data, error }) => {
-          if (error) {
+          if (error || !data) {
             console.warn('[TripsSection] Destinations load notice:', error)
+            setDbError(true)
             return
           }
-          if (data && data.length > 0) setDbTrips(data as Destination[])
+          setDbTrips(filterActiveDestinations(data as Destination[]))
         },
         (err: unknown) => {
           console.warn('[TripsSection] Custom destinations load notice:', err)
+          setDbError(true)
         }
       )
   }, [])
 
-  // Merge static trips with any admin database edits / overrides AND any new custom routes
+  // Build unified trip cards strictly from the DB destinations rows
   const mergedTrips = useMemo(() => {
-    // 1. Static trips with database overrides
-    const staticMerged = STATIC_TRIPS.map((st) => {
-      const override = dbTrips.find((d) => d.slug === st.id)
-      if (!override) return st
-      return {
-        ...st,
-        title: override.name || st.title,
-        description: override.description || st.description,
-        imageUrl: override.image_url || st.imageUrl,
-        badge: override.badge || st.badge,
-        category: (override.category as any) || st.category,
-        allowRoundTrip: override.allow_roundtrip != null ? Boolean(override.allow_roundtrip) : st.allowRoundTrip,
-        sedanPrice: {
-          oneWay: Number(override.price_usd || override.est_price_egp || st.sedanPrice.oneWay),
-          roundTrip: override.roundtrip_price_usd ? Number(override.roundtrip_price_usd) : st.sedanPrice.roundTrip,
-        },
-        luxuryPrice: override.luxury_price_usd
-          ? {
-              oneWay: Number(override.luxury_price_usd),
-              roundTrip: st.luxuryPrice?.roundTrip,
-            }
-          : st.luxuryPrice,
-        hiacePrice: override.hiace_price_usd
-          ? {
-              oneWay: Number(override.hiace_price_usd),
-              roundTrip: st.hiacePrice?.roundTrip,
-            }
-          : st.hiacePrice,
-        translations: (override as any).translations,
-      }
-    })
-
-    // 2. NEW custom routes from database that are not in STATIC_TRIPS
-    const staticSlugs = new Set(STATIC_TRIPS.map((st) => st.id))
-    const customRoutes: TripCard[] = dbTrips
-      .filter((d) => !staticSlugs.has(d.slug) && d.is_active !== false)
-      .map((d) => {
-        const sPrice = Number(d.price_usd || d.est_price_egp || 50)
-        const rtPrice = d.roundtrip_price_usd ? Number(d.roundtrip_price_usd) : Math.round(sPrice * 1.85)
-        const luxPrice = d.luxury_price_usd ? Number(d.luxury_price_usd) : Math.round(sPrice * 1.25)
-        const hiacePrice = d.hiace_price_usd ? Number(d.hiace_price_usd) : Math.round(sPrice * 1.25)
-
-        return {
-          id: d.slug,
-          slug: d.slug,
-          title: d.name,
-          pickup: d.pickup_default || 'Luxor',
-          dropoff: d.dropoff_default || 'Destination',
-          duration: d.duration || 'Flexible',
-          distance: d.distance || 'Comfortable transfer',
-          category: (d.category as any) || 'intercity',
-          badge: d.badge || 'Popular Route',
-          description: d.description || '',
-          imageUrl: d.image_url || '/images/hero-1.webp',
-          allowRoundTrip: d.allow_roundtrip ?? true,
-          sedanPrice: {
-            oneWay: sPrice,
-            roundTrip: rtPrice,
-          },
-          luxuryPrice: {
-            oneWay: luxPrice,
-            roundTrip: Math.round(luxPrice * 1.85),
-          },
-          hiacePrice: {
-            oneWay: hiacePrice,
-            roundTrip: Math.round(hiacePrice * 1.85),
-          },
-          highlights: [
-            'Complimentary "Meet & Greet"',
-            'Freezing air conditioning & chilled bottled water',
-            'Licensed executive chauffeur',
-            'Door-to-door private hotel transfer'
-          ],
-          translations: (d as any).translations,
-          dbId: d.id,
-        }
-      })
-
-    return [...staticMerged, ...customRoutes]
+    if (!dbTrips) return []
+    return dbTrips.map(buildTripCard)
   }, [dbTrips])
 
   // Localize all trips into the current user language
@@ -142,31 +72,30 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
     [localizedTrips]
   )
 
-  // Render Single Trip Card (Regular vs VIP Over-Day Luxury Style)
-  const renderCard = (trip: TripCard, isVipOverDay = false) => {
-    const isBalloon = trip.id === 'luxor-hot-air-balloon'
+  const renderTripCard = (trip: TripCard) => {
+    const isVipOverDay = trip.slug === 'luxor-over-day-tour' || trip.slug === 'aswan-over-day-tour'
+    const isBalloon = trip.slug === 'luxor-hot-air-balloon'
 
     return (
       <article
         key={trip.id}
-        className={`group flex flex-col overflow-hidden rounded-3xl transition-all duration-300 hover:-translate-y-1 w-[85vw] sm:w-auto max-w-[340px] sm:max-w-none shrink-0 sm:shrink snap-start ${
+        className={`group relative flex flex-col overflow-hidden rounded-3xl bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
           isVipOverDay
-            ? 'border-2 border-amber-400/90 bg-gradient-to-b from-amber-500/[0.04] via-white to-white shadow-[0_10px_30px_rgba(245,158,11,0.18)] hover:shadow-[0_16px_45px_rgba(245,158,11,0.3)] hover:border-amber-400'
-            : 'border border-ink/10 bg-white shadow-sm hover:shadow-xl hover:border-nile/40'
+            ? 'border-2 border-amber-400/80 shadow-amber-500/10'
+            : 'border border-ink/10 shadow-sm'
         }`}
       >
-        {/* Image Banner */}
+        {/* Top Image Preview & Category Badge */}
         <Link
           to={`/${lang}/trips/${trip.slug}`}
-          className="block relative h-48 sm:h-52 w-full overflow-hidden bg-ink/20"
+          className="relative h-48 sm:h-52 w-full overflow-hidden bg-sand/30 block cursor-pointer"
           aria-label={`View full details for ${trip.title}`}
         >
           <img
             src={trip.imageUrl}
             alt={trip.title}
-            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
             loading="lazy"
-            decoding="async"
             width="600"
             height="340"
           />
@@ -247,7 +176,7 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
                 <span className="text-[11px] uppercase tracking-wider text-amber-900 font-extrabold">
                   {lang === 'ar' ? 'تذكرة الطيران والانتقالات' : 'Flight Ticket & Transfers'}
                 </span>
-                <span className="font-black text-amber-900">${trip.perPersonRate || trip.sedanPrice.oneWay} USD</span>
+                <span className="font-black text-amber-900">${trip.fromPrice} USD</span>
               </div>
               <div className="space-y-1 text-[11px] text-ink/75 pt-1.5 border-t border-amber-300/40">
                 <div className="flex items-center justify-between">
@@ -264,36 +193,38 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
                 </div>
               </div>
             </div>
-          ) : (
+          ) : trip.isBookable ? (
             <div className="mt-4 space-y-1.5 text-xs">
               {/* Sedan */}
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-ink flex items-center gap-1.5">
-                  <Car className="h-3.5 w-3.5 text-nile" />
-                  <span>{t('trips.sedan')}</span>
-                </span>
-                <div className="text-right">
-                  <span className="font-black text-ink">${trip.sedanPrice.oneWay}</span>
-                  {trip.allowRoundTrip && trip.sedanPrice.roundTrip && (
-                    <span className="text-[10px] text-muted ml-1.5 rtl:ml-0 rtl:mr-1.5">
-                      ({t('trips.roundTripLabel')}: ${trip.sedanPrice.roundTrip})
-                    </span>
-                  )}
+              {trip.pricing?.vehicles.sedan && (
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-ink flex items-center gap-1.5">
+                    <Car className="h-3.5 w-3.5 text-nile" />
+                    <span>{t('trips.sedan')}</span>
+                  </span>
+                  <div className="text-right">
+                    <span className="font-black text-ink">${trip.pricing.vehicles.sedan.oneWay}</span>
+                    {trip.pricing.vehicles.sedan.roundTrip && (
+                      <span className="text-[10px] text-muted ml-1.5 rtl:ml-0 rtl:mr-1.5">
+                        ({t('trips.roundTripLabel')}: ${trip.pricing.vehicles.sedan.roundTrip})
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Luxury Car */}
-              {trip.luxuryPrice && (
+              {trip.pricing?.vehicles.luxury && (
                 <div className="flex items-center justify-between pt-1 border-t border-ink/5">
                   <span className="font-semibold text-ink flex items-center gap-1.5">
                     <Car className="h-3.5 w-3.5 text-nile" />
                     <span>{t('trips.luxury')}</span>
                   </span>
                   <div className="text-right">
-                    <span className="font-black text-ink">${trip.luxuryPrice.oneWay}</span>
-                    {trip.allowRoundTrip && trip.luxuryPrice.roundTrip && (
+                    <span className="font-black text-ink">${trip.pricing.vehicles.luxury.oneWay}</span>
+                    {trip.pricing.vehicles.luxury.roundTrip && (
                       <span className="text-[10px] text-muted ml-1.5 rtl:ml-0 rtl:mr-1.5">
-                        ({t('trips.roundTripLabel')}: ${trip.luxuryPrice.roundTrip})
+                        ({t('trips.roundTripLabel')}: ${trip.pricing.vehicles.luxury.roundTrip})
                       </span>
                     )}
                   </div>
@@ -301,22 +232,26 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
               )}
 
               {/* HiAce Van */}
-              {trip.hiacePrice && (
+              {trip.pricing?.vehicles.hiace && (
                 <div className="flex items-center justify-between pt-1 border-t border-ink/5">
                   <span className="font-semibold text-ink flex items-center gap-1.5">
                     <Car className="h-3.5 w-3.5 text-nile" />
                     <span>{t('trips.hiace')}</span>
                   </span>
                   <div className="text-right">
-                    <span className="font-black text-ink">${trip.hiacePrice.oneWay}</span>
-                    {trip.allowRoundTrip && trip.hiacePrice.roundTrip && (
+                    <span className="font-black text-ink">${trip.pricing.vehicles.hiace.oneWay}</span>
+                    {trip.pricing.vehicles.hiace.roundTrip && (
                       <span className="text-[10px] text-muted ml-1.5 rtl:ml-0 rtl:mr-1.5">
-                        ({t('trips.roundTripLabel')}: ${trip.hiacePrice.roundTrip})
+                        ({t('trips.roundTripLabel')}: ${trip.pricing.vehicles.hiace.roundTrip})
                       </span>
                     )}
                   </div>
                 </div>
               )}
+            </div>
+          ) : (
+            <div className="mt-4 rounded-xl bg-sand/40 p-3 text-center text-xs text-muted">
+              {lang === 'ar' ? 'الأسعار تُحدد حسب الطلب' : 'Custom quotation upon request'}
             </div>
           )}
 
@@ -324,15 +259,23 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
           <div className="mt-auto pt-4 border-t border-ink/10 flex items-center justify-between gap-2">
             <div className="shrink-0 min-w-0">
               <span className="block text-[10px] font-bold uppercase tracking-wider text-muted whitespace-nowrap">
-                {isBalloon ? (lang === 'ar' ? 'سعر الفرد' : 'Per Person') : t('trips.estimated')}
+                {trip.isPerPerson ? (lang === 'ar' ? 'سعر الفرد' : 'Per Person') : t('trips.fromRate')}
               </span>
               <div className="flex items-baseline gap-1 whitespace-nowrap">
-                <span className={`text-xl font-black ${isVipOverDay ? 'text-amber-900' : 'text-ink'}`}>
-                  ${trip.sedanPrice.oneWay}
-                </span>
-                <span className="text-[11px] font-bold text-muted">
-                  USD
-                </span>
+                {trip.isBookable && trip.fromPrice != null ? (
+                  <>
+                    <span className={`text-xl font-black ${isVipOverDay ? 'text-amber-900' : 'text-ink'}`}>
+                      ${trip.fromPrice}
+                    </span>
+                    <span className="text-[11px] font-bold text-muted">
+                      USD {trip.isPerPerson ? (lang === 'ar' ? '/ فرد' : '/ person') : ''}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-xs font-bold text-muted">
+                    {lang === 'ar' ? 'عند الطلب' : 'On Request'}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -344,18 +287,32 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
               >
                 {t('trips.details')}
               </Link>
-              <Link
-                to={`/${lang}/book?trip=${trip.slug}`}
-                className={`inline-flex h-10 min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3 sm:px-4 text-xs font-bold text-white transition-all shadow-md whitespace-nowrap shrink-0 ${
-                  isVipOverDay
-                    ? 'bg-gradient-to-r from-amber-600 via-amber-500 to-amber-700 hover:from-ink hover:to-ink shadow-amber-600/25'
-                    : 'bg-nile hover:bg-ink'
-                }`}
-                aria-label={`Book trip ${trip.title}`}
-              >
-                <span className="whitespace-nowrap">{isBalloon ? (lang === 'ar' ? 'احجز الآن' : 'Book Now') : t('trips.bookBtn')}</span>
-                <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180 shrink-0" />
-              </Link>
+              {trip.isBookable ? (
+                <Link
+                  to={`/${lang}/book?trip=${trip.slug}`}
+                  className={`inline-flex h-10 min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3 sm:px-4 text-xs font-bold text-white transition-all shadow-md whitespace-nowrap shrink-0 ${
+                    isVipOverDay
+                      ? 'bg-gradient-to-r from-amber-600 via-amber-500 to-amber-700 hover:from-ink hover:to-ink shadow-amber-600/25'
+                      : 'bg-nile hover:bg-ink'
+                  }`}
+                  aria-label={`Book trip ${trip.title}`}
+                >
+                  <span className="whitespace-nowrap">{isBalloon ? (lang === 'ar' ? 'احجز الآن' : 'Book Now') : t('trips.bookBtn')}</span>
+                  <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180 shrink-0" />
+                </Link>
+              ) : (
+                <a
+                  href={`https://wa.me/${driverPhone}?text=${encodeURIComponent(
+                    `Hello Submarina Trips! I would like to inquire about a private trip: ${trip.title}.`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-10 min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3 sm:px-4 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-all shadow-md whitespace-nowrap shrink-0"
+                >
+                  <MessageCircle className="h-3.5 w-3.5 fill-white shrink-0" />
+                  <span className="whitespace-nowrap">{lang === 'ar' ? 'تواصل معنا للسعر' : 'Contact us for a price'}</span>
+                </a>
+              )}
             </div>
           </div>
         </div>
@@ -368,92 +325,114 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
       <div className="mx-auto max-w-[1280px] space-y-16 sm:space-y-24">
         {/* Main Section Header */}
         <div className="max-w-3xl pb-6 border-b border-ink/10">
-          <p className="label text-nile">{t('trips.label')}</p>
-          <h2 className="mt-1.5 text-2xl sm:text-4xl lg:text-5xl font-black leading-tight text-ink">
-            {t('trips.heading')}
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-nile/10 text-nile px-3.5 py-1 text-xs font-bold uppercase tracking-wider mb-3">
+            <Car className="h-3.5 w-3.5" />
+            <span>{t('trips.tag')}</span>
+          </span>
+          <h2 className="text-3xl sm:text-5xl font-black text-ink tracking-tight leading-tight">
+            {t('trips.title')}
           </h2>
+          <p className="mt-3 text-sm sm:text-base text-muted leading-relaxed">
+            {t('trips.sub')}
+          </p>
         </div>
 
-        {/* ========================================================================= */}
-        {/* GROUP 1: INTERCITY ROUTES (الرحلات بين المدن) */}
-        {/* ========================================================================= */}
-        <div id="intercity-routes" className="space-y-6 scroll-mt-24">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-ink/10">
-            <div>
-              <h3 className="text-2xl sm:text-3xl font-black text-ink tracking-tight">
-                {t('trips.tabIntercity')}
+        {dbError ? (
+          <div className="py-12 text-center">
+            <div className="max-w-md mx-auto rounded-3xl bg-white p-8 border border-ink/10 shadow-md">
+              <AlertCircle className="mx-auto h-12 w-12 text-amber-500 mb-3" />
+              <h3 className="text-lg font-bold text-ink mb-2">
+                Prices are temporarily unavailable, please contact us on WhatsApp
               </h3>
-              <p className="mt-1 text-xs sm:text-sm text-muted">
-                {lang === 'ar'
-                  ? 'تنقلات خاصة ومريحة بين مدن مصر الأثرية والساحلية مع إمكانية التوقف للزيارة.'
-                  : "Private long-distance transfers between Egypt's ancient and coastal cities with scenic stops."}
+              <p className="text-xs text-muted mb-6">
+                Our server rates are momentarily updating. Please contact Captain Mostafa directly for current rates and instant booking.
               </p>
+              <a
+                href={`https://wa.me/${driverPhone}?text=${encodeURIComponent('Hello Submarina Trips! I would like to inquire about route prices.')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 text-sm shadow-md transition-all"
+              >
+                <MessageCircle className="h-4 w-4 fill-white" />
+                <span>Chat on WhatsApp</span>
+              </a>
             </div>
-            <span className="text-xs font-bold text-nile bg-nile/10 px-3.5 py-1.5 rounded-full self-start sm:self-auto shrink-0">
-              {intercityTrips.length} {lang === 'ar' ? 'رحلات' : 'Routes'}
-            </span>
           </div>
+        ) : dbTrips === null ? (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-96 rounded-3xl bg-sand/30 animate-pulse border border-ink/10" />
+            ))}
+          </div>
+        ) : (
+          <>
+            {/* GROUP 1: Intercity Transfers */}
+            {intercityTrips.length > 0 && (
+              <div className="space-y-8">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-ink/10 pb-4">
+                  <div>
+                    <h3 className="text-xl sm:text-2xl font-black text-ink">
+                      {t('trips.tabIntercity')}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-muted mt-1">
+                      {t('trips.groupIntercitySub')}
+                    </p>
+                  </div>
+                  <span className="text-xs font-bold text-nile bg-sand/60 px-3 py-1 rounded-full self-start sm:self-auto">
+                    {intercityTrips.length} {t('trips.routesAvailable')}
+                  </span>
+                </div>
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {intercityTrips.map(renderTripCard)}
+                </div>
+              </div>
+            )}
 
-          {/* Cards: Horizontal scroll on mobile, responsive grid on desktop */}
-          <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-8 overflow-x-auto sm:overflow-visible pb-5 pt-1 sm:pb-0 sm:pt-0 snap-x snap-mandatory no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
-            {intercityTrips.map((trip) => renderCard(trip, false))}
-            <div className="w-2 shrink-0 sm:hidden" aria-hidden="true" />
-          </div>
-        </div>
+            {/* GROUP 2: Airport Transfers */}
+            {airportTrips.length > 0 && (
+              <div className="space-y-8">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-ink/10 pb-4">
+                  <div>
+                    <h3 className="text-xl sm:text-2xl font-black text-ink">
+                      {t('trips.tabAirport')}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-muted mt-1">
+                      {t('trips.groupAirportSub')}
+                    </p>
+                  </div>
+                  <span className="text-xs font-bold text-nile bg-sand/60 px-3 py-1 rounded-full self-start sm:self-auto">
+                    {airportTrips.length} {t('trips.airportsAvailable')}
+                  </span>
+                </div>
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {airportTrips.map(renderTripCard)}
+                </div>
+              </div>
+            )}
 
-        {/* ========================================================================= */}
-        {/* GROUP 2: AIRPORT TRANSFERS (استقبال وتوصيل المطارات) */}
-        {/* ========================================================================= */}
-        <div id="airport-transfers" className="space-y-6 scroll-mt-24">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-ink/10">
-            <div>
-              <h3 className="text-2xl sm:text-3xl font-black text-ink tracking-tight">
-                {t('trips.tabAirports')}
-              </h3>
-              <p className="mt-1 text-xs sm:text-sm text-muted">
-                {lang === 'ar'
-                  ? 'استقبال VIP مجاني بصالات الوصول، ومتابعة مواعيد الرحلات الجوية، والتوصيل المباشر للفندق.'
-                  : 'Complimentary "Meet & Greet" at terminal halls, flight monitoring, and direct hotel links.'}
-              </p>
-            </div>
-            <span className="text-xs font-bold text-nile bg-nile/10 px-3.5 py-1.5 rounded-full self-start sm:self-auto shrink-0">
-              {airportTrips.length} {lang === 'ar' ? 'رحلات' : 'Routes'}
-            </span>
-          </div>
-
-          {/* Cards: Horizontal scroll on mobile, responsive grid on desktop */}
-          <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-8 overflow-x-auto sm:overflow-visible pb-5 pt-1 sm:pb-0 sm:pt-0 snap-x snap-mandatory no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
-            {airportTrips.map((trip) => renderCard(trip, false))}
-            <div className="w-2 shrink-0 sm:hidden" aria-hidden="true" />
-          </div>
-        </div>
-
-        {/* ========================================================================= */}
-        {/* GROUP 3: DAY EXCURSIONS / OVER-DAY (رحلات الأوفر داي VIP الفاخرة) */}
-        {/* ========================================================================= */}
-        <div id="day-excursions" className="space-y-6 scroll-mt-24">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-ink/10">
-            <div>
-              <h3 className="text-2xl sm:text-3xl font-black text-ink tracking-tight">
-                {t('trips.tabExcursions')}
-              </h3>
-              <p className="mt-1 text-xs sm:text-sm text-muted">
-                {lang === 'ar'
-                  ? 'جولات سياحية خاصة ليوم كامل تشمل المعابد الأثرية، البر الغربي والشرقي، ورحلات البالون الطائر عند الشروق.'
-                  : 'Full-day private sightseeing circuits, East & West Banks, ancient temples, and sunrise balloon flights.'}
-              </p>
-            </div>
-            <span className="text-xs font-bold text-nile bg-nile/10 px-3.5 py-1.5 rounded-full self-start sm:self-auto shrink-0">
-              {excursionTrips.length} {lang === 'ar' ? 'رحلات' : 'Tours'}
-            </span>
-          </div>
-
-          {/* Cards: Horizontal scroll on mobile, responsive grid on desktop with VIP Golden Styling */}
-          <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-8 overflow-x-auto sm:overflow-visible pb-5 pt-1 sm:pb-0 sm:pt-0 snap-x snap-mandatory no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
-            {excursionTrips.map((trip) => renderCard(trip, true))}
-            <div className="w-2 shrink-0 sm:hidden" aria-hidden="true" />
-          </div>
-        </div>
+            {/* GROUP 3: Day Excursions */}
+            {excursionTrips.length > 0 && (
+              <div className="space-y-8">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-ink/10 pb-4">
+                  <div>
+                    <h3 className="text-xl sm:text-2xl font-black text-ink">
+                      {t('trips.tabExcursion')}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-muted mt-1">
+                      {t('trips.groupExcursionSub')}
+                    </p>
+                  </div>
+                  <span className="text-xs font-bold text-nile bg-sand/60 px-3 py-1 rounded-full self-start sm:self-auto">
+                    {excursionTrips.length} {t('trips.excursionsAvailable')}
+                  </span>
+                </div>
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {excursionTrips.map(renderTripCard)}
+                </div>
+              </div>
+            )}
+          </>
+        )}
       </div>
     </section>
   )
