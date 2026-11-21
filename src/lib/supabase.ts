@@ -14,8 +14,11 @@ export type Destination = {
   est_price_egp: number | null
   price_usd?: number | null
   luxury_price_usd?: number | null
+  luxury_roundtrip_price_usd?: number | null
   hiace_price_usd?: number | null
+  hiace_roundtrip_price_usd?: number | null
   roundtrip_price_usd?: number | null
+  per_person_price_usd?: number | null
   allow_roundtrip?: boolean | null
   pickup_default?: string | null
   dropoff_default?: string | null
@@ -71,6 +74,8 @@ export type Booking = {
   bags: number
   luggage_count?: number
   vehicle_type?: string | null
+  trip_type?: string | null
+  price_usd?: number | null
   est_price_usd?: number | null
   final_price_usd?: number | null
   notes: string | null

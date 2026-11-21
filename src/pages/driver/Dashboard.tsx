@@ -49,6 +49,7 @@ import {
 } from 'lucide-react'
 import { autoTranslateRoute } from '../../lib/translateRoute'
 import { sendCustomerDecisionEmail } from '../../lib/email'
+import { makeSlug } from '../../lib/slug'
 
 interface CustomWindow extends Window {
   webkitAudioContext?: typeof AudioContext
@@ -110,54 +111,160 @@ function sendBrowserNotification(title: string, body: string) {
 }
 
 // Clean visual badge rendering of structured booking metadata
-function renderFormattedNotes(rawNotes?: string | null) {
-  if (!rawNotes) return null
+function renderBookingBadgesAndNotes(b: Booking) {
+  const rawNotes = b.notes?.trim() || ''
+  const isServerPriced = b.price_usd != null && Number(b.price_usd) > 0
 
-  // Pattern: [Vehicle: HIACE | Trip: ROUND-TRIP | Total: $100 USD | Service: Meet & Greet Included] • Guest notes: ...
-  const match = rawNotes.match(/^\[(.*?)\](?:\s*•?\s*Guest notes:\s*(.*))?$/s)
-  if (!match) {
+  // 1. Server-side priced booking (create_booking): ALWAYS use real columns for badges
+  if (isServerPriced) {
+    const badges: { text: string; color: string }[] = []
+
+    if (b.vehicle_type) {
+      badges.push({
+        text: `Vehicle: ${b.vehicle_type.toUpperCase()}`,
+        color: 'bg-blue-50 text-blue-800 border-blue-200 font-bold',
+      })
+    }
+
+    if (b.trip_type) {
+      const isRound = b.trip_type.toLowerCase().includes('round')
+      badges.push({
+        text: `Trip: ${b.trip_type.toUpperCase()}`,
+        color: isRound
+          ? 'bg-purple-50 text-purple-800 border-purple-200 font-bold'
+          : 'bg-slate-100 text-slate-700 border-slate-200 font-semibold',
+      })
+    }
+
+    badges.push({
+      text: `Total: $${b.price_usd} USD`,
+      color: 'bg-emerald-50 text-emerald-800 border-emerald-200 font-bold',
+    })
+
+    // If notes has legacy bracket format, extract only the guest-notes part (never bracket values)
+    let guestText = rawNotes
+    if (rawNotes.startsWith('[Vehicle:')) {
+      const match = rawNotes.match(/^\[(.*?)\](?:\s*•?\s*Guest notes:\s*(.*))?$/s)
+      guestText = match?.[2]?.trim() || ''
+    }
+
     return (
-      <div className="mt-2 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-start gap-1.5">
-        <MessageCircle className="h-3.5 w-3.5 text-slate-400 shrink-0 mt-0.5" />
-        <span className="italic">"{rawNotes}"</span>
+      <div className="mt-2.5 space-y-1.5 w-full">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {badges.map((badge, idx) => (
+            <span
+              key={idx}
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] border ${badge.color}`}
+            >
+              {badge.text}
+            </span>
+          ))}
+        </div>
+
+        {guestText && (
+          <div className="text-xs text-slate-700 bg-amber-50/70 border border-amber-200/80 rounded-xl p-2.5 flex items-start gap-1.5">
+            <MessageCircle className="h-3.5 w-3.5 text-amber-700 shrink-0 mt-0.5" />
+            <span>
+              <strong className="text-amber-950 font-bold">Guest Notes:</strong> {guestText}
+            </span>
+          </div>
+        )}
       </div>
     )
   }
 
-  const parts = match[1].split('|').map((p) => p.trim())
-  const guestText = match[2]?.trim()
+  // 2. Legacy bookings (price_usd is null/0):
+  // If notes starts with [Vehicle: ..., parse legacy brackets
+  if (rawNotes.startsWith('[Vehicle:')) {
+    const match = rawNotes.match(/^\[(.*?)\](?:\s*•?\s*Guest notes:\s*(.*))?$/s)
+    if (match) {
+      const parts = match[1].split('|').map((p) => p.trim())
+      const guestText = match[2]?.trim()
+
+      return (
+        <div className="mt-2.5 space-y-1.5 w-full">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {parts.map((p, idx) => {
+              let badgeColor = 'bg-slate-100 text-slate-700 border-slate-200'
+              const lower = p.toLowerCase()
+              if (lower.includes('hiace') || lower.includes('luxury') || lower.includes('sedan') || lower.includes('vehicle')) {
+                badgeColor = 'bg-blue-50 text-blue-800 border-blue-200 font-bold'
+              } else if (lower.includes('round-trip')) {
+                badgeColor = 'bg-purple-50 text-purple-800 border-purple-200 font-bold'
+              } else if (lower.includes('meet & greet')) {
+                badgeColor = 'bg-amber-50 text-amber-900 border-amber-300 font-semibold'
+              } else if (lower.includes('total') || lower.includes('usd')) {
+                badgeColor = 'bg-emerald-50 text-emerald-800 border-emerald-200 font-bold'
+              }
+              return (
+                <span
+                  key={idx}
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] border ${badgeColor}`}
+                >
+                  {p}
+                </span>
+              )
+            })}
+          </div>
+
+          {guestText && (
+            <div className="text-xs text-slate-700 bg-amber-50/70 border border-amber-200/80 rounded-xl p-2.5 flex items-start gap-1.5">
+              <MessageCircle className="h-3.5 w-3.5 text-amber-700 shrink-0 mt-0.5" />
+              <span>
+                <strong className="text-amber-950 font-bold">Guest Notes:</strong> {guestText}
+              </span>
+            </div>
+          )}
+        </div>
+      )
+    }
+  }
+
+  // Fallback: columns only when they carry real info, plus guest text
+  const badges: { text: string; color: string }[] = []
+
+  if (b.vehicle_type) {
+    badges.push({
+      text: `Vehicle: ${b.vehicle_type.toUpperCase()}`,
+      color: 'bg-blue-50 text-blue-800 border-blue-200 font-bold',
+    })
+  }
+
+  if (b.trip_type) {
+    const isRound = b.trip_type.toLowerCase().includes('round')
+    badges.push({
+      text: `Trip: ${b.trip_type.toUpperCase()}`,
+      color: isRound
+        ? 'bg-purple-50 text-purple-800 border-purple-200 font-bold'
+        : 'bg-slate-100 text-slate-700 border-slate-200 font-semibold',
+    })
+  }
+
+  const hasBadges = badges.length > 0
+  const hasNotes = Boolean(rawNotes)
+
+  if (!hasBadges && !hasNotes) return null
 
   return (
     <div className="mt-2.5 space-y-1.5 w-full">
-      <div className="flex flex-wrap items-center gap-1.5">
-        {parts.map((p, idx) => {
-          let badgeColor = 'bg-slate-100 text-slate-700 border-slate-200'
-          const lower = p.toLowerCase()
-          if (lower.includes('hiace') || lower.includes('luxury') || lower.includes('sedan') || lower.includes('vehicle')) {
-            badgeColor = 'bg-blue-50 text-blue-800 border-blue-200 font-bold'
-          } else if (lower.includes('round-trip')) {
-            badgeColor = 'bg-purple-50 text-purple-800 border-purple-200 font-bold'
-          } else if (lower.includes('meet & greet')) {
-            badgeColor = 'bg-amber-50 text-amber-900 border-amber-300 font-semibold'
-          } else if (lower.includes('total') || lower.includes('usd')) {
-            badgeColor = 'bg-emerald-50 text-emerald-800 border-emerald-200 font-bold'
-          }
-          return (
+      {hasBadges && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {badges.map((badge, idx) => (
             <span
               key={idx}
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] border ${badgeColor}`}
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] border ${badge.color}`}
             >
-              {p}
+              {badge.text}
             </span>
-          )
-        })}
-      </div>
+          ))}
+        </div>
+      )}
 
-      {guestText && (
+      {hasNotes && (
         <div className="text-xs text-slate-700 bg-amber-50/70 border border-amber-200/80 rounded-xl p-2.5 flex items-start gap-1.5">
           <MessageCircle className="h-3.5 w-3.5 text-amber-700 shrink-0 mt-0.5" />
           <span>
-            <strong className="text-amber-950 font-bold">Guest Notes:</strong> {guestText}
+            <strong className="text-amber-950 font-bold">Guest Notes:</strong> {rawNotes}
           </span>
         </div>
       )}
@@ -179,10 +286,13 @@ function extractBookingPrice(
   },
   dbDestinations?: Destination[]
 ): number {
+  // 1. final_price_egp: already decided by the driver (legacy column that holds USD)
   if (b.final_price_egp != null && Number(b.final_price_egp) > 0) return Number(b.final_price_egp)
-  if (b.est_price_usd != null && Number(b.est_price_usd) > 0) return Number(b.est_price_usd)
-  if (b.est_price_egp != null && Number(b.est_price_egp) > 0) return Number(b.est_price_egp)
-  if ((b as any).price_usd != null && Number((b as any).price_usd) > 0) return Number((b as any).price_usd)
+
+  // 2. price_usd: computed on the server if > 0
+  if (b.price_usd != null && Number(b.price_usd) > 0) return Number(b.price_usd)
+
+  // 3. Existing legacy fallbacks: notes regex
   if (b.notes) {
     const match =
       b.notes.match(/Total:\s*\$([0-9]+(?:\.[0-9]+)?)\s*USD/i) ||
@@ -190,7 +300,12 @@ function extractBookingPrice(
       b.notes.match(/Total:\s*([0-9]+(?:\.[0-9]+)?)/i)
     if (match && Number(match[1]) > 0) return Number(match[1])
   }
-  // Check destinations by ID
+
+  // 4. Legacy estimate columns
+  if (b.est_price_usd != null && Number(b.est_price_usd) > 0) return Number(b.est_price_usd)
+  if (b.est_price_egp != null && Number(b.est_price_egp) > 0) return Number(b.est_price_egp)
+
+  // 5. Destination lookup by ID
   if (b.destination_id && dbDestinations) {
     const dest = dbDestinations.find((d) => d.id === b.destination_id)
     if (dest) {
@@ -198,7 +313,8 @@ function extractBookingPrice(
       if (price > 0) return price
     }
   }
-  // Fallback to match static trips if available
+
+  // 6. Fallback to match static trips if available
   if (b.pickup_location && b.dropoff_location) {
     const p = b.pickup_location.toLowerCase()
     const d = b.dropoff_location.toLowerCase()
@@ -293,7 +409,12 @@ export default function Dashboard() {
 
   // Route Editor Modal
   const [editingTrip, setEditingTrip] = useState<Partial<Destination> | null>(null)
+  const [originalTrip, setOriginalTrip] = useState<Partial<Destination> | null>(null)
   const [isNewTrip, setIsNewTrip] = useState(false)
+  const [sedanEnabled, setSedanEnabled] = useState(true)
+  const [luxuryEnabled, setLuxuryEnabled] = useState(false)
+  const [hiaceEnabled, setHiaceEnabled] = useState(false)
+  const [perPersonEnabled, setPerPersonEnabled] = useState(false)
 
   // Tourist & Cars Gallery Photos Modal
   const [newGalleryModal, setNewGalleryModal] = useState(false)
@@ -448,11 +569,13 @@ export default function Dashboard() {
     setActiveBooking(b)
     setModalMode(mode)
     setModalErr('')
-    const resolvedPrice = extractBookingPrice(b, destinations) || 53
-    setFinalPrice(String(resolvedPrice))
+    const resolvedPrice = extractBookingPrice(b, destinations)
+    setFinalPrice(resolvedPrice > 0 ? String(resolvedPrice) : '')
     setDriverNote(
       mode === 'approved'
-        ? `Hello ${b.guest_name}! Your private journey with Submarina Trips has been confirmed. Fixed cash rate: $${resolvedPrice} USD on drop-off. Our executive chauffeur will meet you at ${b.pickup_location}.`
+        ? `Hello ${b.guest_name}! Your private journey with Submarina Trips has been confirmed.${
+            resolvedPrice > 0 ? ` Fixed cash rate: $${resolvedPrice} USD on drop-off.` : ''
+          } Our executive chauffeur will meet you at ${b.pickup_location}.`
         : 'Unfortunately we cannot accommodate this trip schedule at this time.'
     )
   }
@@ -476,6 +599,10 @@ export default function Dashboard() {
         setModalErr('Please enter a valid cash price greater than $0 USD.')
         return
       }
+      if (!Number.isInteger(numPrice)) {
+        setModalErr('Price must be a whole dollar amount (no decimals).')
+        return
+      }
     }
 
     setSaving(true)
@@ -484,45 +611,20 @@ export default function Dashboard() {
 
     const parsedPrice = modalMode === 'approved' ? Number(finalPrice.trim()) : null
 
-    // 1. Try official RPC decide_booking
-    let updateSuccess = false
-    try {
-      const { error: rpcErr } = await supabase.rpc('decide_booking', {
-        p_id: activeBooking.id,
-        p_decision: modalMode,
-        p_final_price: parsedPrice,
-        p_note: driverNote.trim() || null,
-      })
-      if (!rpcErr) {
-        updateSuccess = true
-      } else {
-        console.warn('RPC decide_booking returned notice, trying direct update fallback:', rpcErr)
-      }
-    } catch (e) {
-      console.warn('RPC decide_booking call exception:', e)
-    }
+    // Call official RPC decide_booking
+    const { error: rpcErr } = await supabase.rpc('decide_booking', {
+      p_id: activeBooking.id,
+      p_decision: modalMode,
+      p_final_price: parsedPrice,
+      p_note: driverNote.trim() || null,
+    })
 
-    // 2. Direct update fallback with exact schema columns (driver_note, decided_at)
-    if (!updateSuccess) {
-      const { error: updErr } = await supabase
-        .from('bookings')
-        .update({
-          status: modalMode,
-          final_price_egp: parsedPrice,
-          driver_note: driverNote.trim() || null,
-          decided_at: new Date().toISOString(),
-        })
-        .eq('id', activeBooking.id)
-
-      if (!updErr) {
-        updateSuccess = true
-      } else {
-        setSaving(false)
-        const errMsg = updErr.message || 'Failed to update booking status. Please try again.'
-        setModalErr(errMsg)
-        setErr(errMsg)
-        return
-      }
+    if (rpcErr) {
+      setSaving(false)
+      const errMsg = rpcErr.message || 'Failed to update booking status. Please try again.'
+      setModalErr(errMsg)
+      setErr(errMsg)
+      return
     }
 
     setSaving(false)
@@ -576,7 +678,7 @@ export default function Dashboard() {
 
   async function handleDeleteBooking(id: string) {
     if (!window.confirm('Delete this booking record permanently?')) return
-    const { error } = await supabase.from('bookings').delete().eq('id', id)
+    const { error } = await supabase.rpc('delete_booking', { p_id: id })
     if (error) {
       setErr(error.message)
     } else {
@@ -587,18 +689,23 @@ export default function Dashboard() {
 
   // Route / Destination management
   function handleOpenCreateTrip() {
+    setErr('')
+    setOriginalTrip(null)
     setEditingTrip({
       name: '',
       slug: '',
       pickup_default: 'Luxor',
       dropoff_default: '',
       description: '',
-      est_price_egp: 53,
-      price_usd: 53,
-      luxury_price_usd: 65,
-      hiace_price_usd: 65,
-      roundtrip_price_usd: 95,
-      allow_roundtrip: true,
+      est_price_egp: null,
+      price_usd: null,
+      luxury_price_usd: null,
+      hiace_price_usd: null,
+      roundtrip_price_usd: null,
+      luxury_roundtrip_price_usd: null,
+      hiace_roundtrip_price_usd: null,
+      per_person_price_usd: null,
+      allow_roundtrip: false,
       duration: '3.5 - 4 hrs',
       distance: '235 km',
       badge: 'Popular Route',
@@ -606,59 +713,111 @@ export default function Dashboard() {
       image_url: 'https://images.unsplash.com/photo-1506197603052-3cc9c3a201bd?auto=format&fit=crop&w=800&q=75',
       is_active: true,
     })
+    setSedanEnabled(true)
+    setLuxuryEnabled(false)
+    setHiaceEnabled(false)
+    setPerPersonEnabled(false)
     setIsNewTrip(true)
   }
 
   function handleOpenEditTrip(dest: Destination) {
-    const sPrice = Number(dest.price_usd || dest.est_price_egp || 50)
+    setErr('')
+    setOriginalTrip({
+      name: dest.name,
+      description: dest.description,
+      pickup_default: dest.pickup_default,
+      dropoff_default: dest.dropoff_default,
+      translations: dest.translations,
+    })
+
+    const isPerPerson = dest.per_person_price_usd != null && Number(dest.per_person_price_usd) > 0
+    const hasSedan = dest.price_usd != null && Number(dest.price_usd) > 0
+    const hasLuxury = dest.luxury_price_usd != null && Number(dest.luxury_price_usd) > 0
+    const hasHiace = dest.hiace_price_usd != null && Number(dest.hiace_price_usd) > 0
+
     setEditingTrip({
       ...dest,
       category: dest.category || 'intercity',
-      price_usd: sPrice,
-      est_price_egp: sPrice,
-      luxury_price_usd: dest.luxury_price_usd ?? Math.round(sPrice * 1.25),
-      hiace_price_usd: dest.hiace_price_usd ?? Math.round(sPrice * 1.25),
-      roundtrip_price_usd: dest.roundtrip_price_usd ?? Math.round(sPrice * 1.85),
-      allow_roundtrip: dest.allow_roundtrip !== false,
+      price_usd: dest.price_usd ?? null,
+      roundtrip_price_usd: dest.roundtrip_price_usd ?? null,
+      luxury_price_usd: dest.luxury_price_usd ?? null,
+      luxury_roundtrip_price_usd: dest.luxury_roundtrip_price_usd ?? null,
+      hiace_price_usd: dest.hiace_price_usd ?? null,
+      hiace_roundtrip_price_usd: dest.hiace_roundtrip_price_usd ?? null,
+      per_person_price_usd: dest.per_person_price_usd ?? null,
     })
+
+    if (isPerPerson) {
+      setPerPersonEnabled(true)
+      setSedanEnabled(false)
+      setLuxuryEnabled(false)
+      setHiaceEnabled(false)
+    } else {
+      setPerPersonEnabled(false)
+      setSedanEnabled(hasSedan || (!hasLuxury && !hasHiace))
+      setLuxuryEnabled(hasLuxury)
+      setHiaceEnabled(hasHiace)
+    }
+
     setIsNewTrip(false)
   }
 
   function handleOpenEditStaticTrip(tr: typeof STATIC_TRIPS[0]) {
+    setErr('')
     const override = destinations.find((d) => d.slug === tr.id)
     if (override) {
-      const sPrice = Number(override.price_usd || override.est_price_egp || tr.sedanPrice.oneWay)
-      setEditingTrip({
-        ...override,
-        category: override.category || tr.category,
-        price_usd: sPrice,
-        est_price_egp: sPrice,
-        luxury_price_usd: override.luxury_price_usd ?? tr.luxuryPrice?.oneWay ?? Math.round(sPrice * 1.25),
-        hiace_price_usd: override.hiace_price_usd ?? tr.hiacePrice?.oneWay ?? Math.round(sPrice * 1.25),
-        roundtrip_price_usd: override.roundtrip_price_usd ?? tr.sedanPrice.roundTrip ?? Math.round(sPrice * 1.85),
-        allow_roundtrip: override.allow_roundtrip !== undefined ? override.allow_roundtrip : tr.allowRoundTrip,
-      })
-    } else {
-      setEditingTrip({
-        name: tr.title,
-        slug: tr.id,
-        pickup_default: tr.pickup,
-        dropoff_default: tr.dropoff,
-        description: tr.description,
-        est_price_egp: tr.sedanPrice.oneWay,
-        price_usd: tr.sedanPrice.oneWay,
-        luxury_price_usd: tr.luxuryPrice?.oneWay ?? Math.round(tr.sedanPrice.oneWay * 1.25),
-        hiace_price_usd: tr.hiacePrice?.oneWay ?? Math.round(tr.sedanPrice.oneWay * 1.25),
-        roundtrip_price_usd: tr.sedanPrice.roundTrip ?? Math.round(tr.sedanPrice.oneWay * 1.85),
-        allow_roundtrip: tr.allowRoundTrip ?? true,
-        duration: tr.duration,
-        distance: tr.distance || '',
-        badge: tr.badge || (tr.category === 'excursion' ? 'VIP Excursion' : 'Popular Route'),
-        category: tr.category,
-        image_url: tr.imageUrl,
-        is_active: true,
-      })
+      handleOpenEditTrip(override)
+      return
     }
+
+    setOriginalTrip({
+      name: tr.title,
+      description: tr.description,
+      pickup_default: tr.pickup,
+      dropoff_default: tr.dropoff,
+      translations: undefined,
+    })
+
+    const isPerPerson = Boolean(tr.isPerPerson)
+    const hasSedan = Boolean(tr.sedanPrice?.oneWay)
+    const hasLuxury = Boolean(tr.luxuryPrice?.oneWay)
+    const hasHiace = Boolean(tr.hiacePrice?.oneWay)
+
+    setEditingTrip({
+      name: tr.title,
+      slug: tr.id,
+      pickup_default: tr.pickup,
+      dropoff_default: tr.dropoff,
+      description: tr.description,
+      est_price_egp: isPerPerson ? (tr.perPersonRate ?? null) : tr.sedanPrice.oneWay,
+      price_usd: !isPerPerson && hasSedan ? tr.sedanPrice.oneWay : null,
+      roundtrip_price_usd: !isPerPerson && tr.allowRoundTrip && tr.sedanPrice.roundTrip ? tr.sedanPrice.roundTrip : null,
+      luxury_price_usd: !isPerPerson && hasLuxury ? (tr.luxuryPrice?.oneWay ?? null) : null,
+      luxury_roundtrip_price_usd: !isPerPerson && tr.allowRoundTrip && tr.luxuryPrice?.roundTrip ? tr.luxuryPrice.roundTrip : null,
+      hiace_price_usd: !isPerPerson && hasHiace ? (tr.hiacePrice?.oneWay ?? null) : null,
+      hiace_roundtrip_price_usd: !isPerPerson && tr.allowRoundTrip && tr.hiacePrice?.roundTrip ? tr.hiacePrice.roundTrip : null,
+      per_person_price_usd: isPerPerson ? (tr.perPersonRate ?? null) : null,
+      allow_roundtrip: tr.allowRoundTrip ?? true,
+      duration: tr.duration,
+      distance: tr.distance || '',
+      badge: tr.badge || (tr.category === 'excursion' ? 'VIP Excursion' : 'Popular Route'),
+      category: tr.category,
+      image_url: tr.imageUrl,
+      is_active: true,
+    })
+
+    if (isPerPerson) {
+      setPerPersonEnabled(true)
+      setSedanEnabled(false)
+      setLuxuryEnabled(false)
+      setHiaceEnabled(false)
+    } else {
+      setPerPersonEnabled(false)
+      setSedanEnabled(hasSedan)
+      setLuxuryEnabled(hasLuxury)
+      setHiaceEnabled(hasHiace)
+    }
+
     setIsNewTrip(false)
   }
 
@@ -676,46 +835,214 @@ export default function Dashboard() {
   async function handleSaveTrip(e: FormEvent) {
     e.preventDefault()
     if (!editingTrip) return
+
+    // Pre-network validation helper
+    function isValidPrice(val: unknown): boolean {
+      if (val === null || val === undefined || val === '') return false
+      const num = Number(val)
+      return !isNaN(num) && Number.isInteger(num) && num >= 1
+    }
+
+    if (!editingTrip.name || !editingTrip.name.trim()) {
+      setErr('Please enter a route name.')
+      return
+    }
+
+    if (perPersonEnabled) {
+      if (editingTrip.per_person_price_usd == null || editingTrip.per_person_price_usd === ('' as any)) {
+        setErr('Price per person is required when "Priced per person" is enabled.')
+        return
+      }
+      if (!isValidPrice(editingTrip.per_person_price_usd)) {
+        setErr('Price per person must be a whole dollar amount of at least $1 USD (no decimals).')
+        return
+      }
+    } else {
+      // (a) at least one vehicle available
+      if (!sedanEnabled && !luxuryEnabled && !hiaceEnabled) {
+        setErr('Please enable at least one vehicle class or select "Priced per person".')
+        return
+      }
+
+      // (b) & (c) validate prices for each enabled vehicle
+      if (sedanEnabled) {
+        if (editingTrip.price_usd == null || editingTrip.price_usd === ('' as any)) {
+          setErr('Sedan one-way price is required when Sedan is enabled.')
+          return
+        }
+        if (!isValidPrice(editingTrip.price_usd)) {
+          setErr('Sedan one-way price must be a whole dollar amount of at least $1 USD (no decimals).')
+          return
+        }
+        if (editingTrip.roundtrip_price_usd != null && editingTrip.roundtrip_price_usd !== ('' as any)) {
+          if (!isValidPrice(editingTrip.roundtrip_price_usd)) {
+            setErr('Sedan round-trip price must be a whole dollar amount of at least $1 USD (no decimals).')
+            return
+          }
+        }
+      }
+
+      if (luxuryEnabled) {
+        if (editingTrip.luxury_price_usd == null || editingTrip.luxury_price_usd === ('' as any)) {
+          setErr('VIP Luxury one-way price is required when VIP Luxury is enabled.')
+          return
+        }
+        if (!isValidPrice(editingTrip.luxury_price_usd)) {
+          setErr('VIP Luxury one-way price must be a whole dollar amount of at least $1 USD (no decimals).')
+          return
+        }
+        if (editingTrip.luxury_roundtrip_price_usd != null && editingTrip.luxury_roundtrip_price_usd !== ('' as any)) {
+          if (!isValidPrice(editingTrip.luxury_roundtrip_price_usd)) {
+            setErr('VIP Luxury round-trip price must be a whole dollar amount of at least $1 USD (no decimals).')
+            return
+          }
+        }
+      }
+
+      if (hiaceEnabled) {
+        if (editingTrip.hiace_price_usd == null || editingTrip.hiace_price_usd === ('' as any)) {
+          setErr('HiAce Van one-way price is required when HiAce Van is enabled.')
+          return
+        }
+        if (!isValidPrice(editingTrip.hiace_price_usd)) {
+          setErr('HiAce Van one-way price must be a whole dollar amount of at least $1 USD (no decimals).')
+          return
+        }
+        if (editingTrip.hiace_roundtrip_price_usd != null && editingTrip.hiace_roundtrip_price_usd !== ('' as any)) {
+          if (!isValidPrice(editingTrip.hiace_roundtrip_price_usd)) {
+            setErr('HiAce Van round-trip price must be a whole dollar amount of at least $1 USD (no decimals).')
+            return
+          }
+        }
+      }
+    }
+
     setSaving(true)
     setErr('')
 
-    const targetSlug =
-      editingTrip.slug ||
-      editingTrip.name
-        ?.toLowerCase()
-        .replace(/[↔<>\/\\_:]/g, '-')
-        .replace(/[^a-z0-9-]/g, '')
-        .replace(/-+/g, '-')
-        .replace(/^-|-$/g, '') ||
-      `route-${Date.now()}`
+    const existingSlugs = destinations.map((d) => d.slug).filter((s): s is string => Boolean(s))
+    const targetSlug = isNewTrip
+      ? makeSlug(editingTrip.name || '', existingSlugs)
+      : (editingTrip.slug || makeSlug(editingTrip.name || '', existingSlugs))
 
-    const sedanCash = Number(editingTrip.price_usd || editingTrip.est_price_egp) || 50
-    const luxCash = editingTrip.luxury_price_usd ? Number(editingTrip.luxury_price_usd) : Math.round(sedanCash * 1.25)
-    const vanCash = editingTrip.hiace_price_usd ? Number(editingTrip.hiace_price_usd) : Math.round(sedanCash * 1.25)
-    const rtCash = editingTrip.roundtrip_price_usd ? Number(editingTrip.roundtrip_price_usd) : Math.round(sedanCash * 1.85)
-    const allowRt = editingTrip.allow_roundtrip !== false
+    let priceUsd: number | null = null
+    let roundtripPriceUsd: number | null = null
+    let luxuryPriceUsd: number | null = null
+    let luxuryRoundtripPriceUsd: number | null = null
+    let hiacePriceUsd: number | null = null
+    let hiaceRoundtripPriceUsd: number | null = null
+    let perPersonPriceUsd: number | null = null
 
-    const autoTranslations = autoTranslateRoute({
-      name: editingTrip.name || '',
-      pickup: editingTrip.pickup_default || '',
-      dropoff: editingTrip.dropoff_default || '',
-      duration: editingTrip.duration || undefined,
-      description: editingTrip.description || undefined,
-      badge: editingTrip.badge || undefined,
-      category: (editingTrip.category as any) || 'intercity',
-    })
+    if (perPersonEnabled) {
+      perPersonPriceUsd = Number(editingTrip.per_person_price_usd)
+    } else {
+      if (sedanEnabled) {
+        priceUsd = Number(editingTrip.price_usd)
+        roundtripPriceUsd =
+          editingTrip.roundtrip_price_usd != null && editingTrip.roundtrip_price_usd !== ('' as any)
+            ? Number(editingTrip.roundtrip_price_usd)
+            : null
+      }
+      if (luxuryEnabled) {
+        luxuryPriceUsd = Number(editingTrip.luxury_price_usd)
+        luxuryRoundtripPriceUsd =
+          editingTrip.luxury_roundtrip_price_usd != null && editingTrip.luxury_roundtrip_price_usd !== ('' as any)
+            ? Number(editingTrip.luxury_roundtrip_price_usd)
+            : null
+      }
+      if (hiaceEnabled) {
+        hiacePriceUsd = Number(editingTrip.hiace_price_usd)
+        hiaceRoundtripPriceUsd =
+          editingTrip.hiace_roundtrip_price_usd != null && editingTrip.hiace_roundtrip_price_usd !== ('' as any)
+            ? Number(editingTrip.hiace_roundtrip_price_usd)
+            : null
+      }
+    }
 
-    const payload: any = {
+    // Legacy mirror: allow_roundtrip is true if ANY round-trip price is set, else false
+    const allowRt = roundtripPriceUsd != null || luxuryRoundtripPriceUsd != null || hiaceRoundtripPriceUsd != null
+
+    // Legacy mirror: est_price_egp holds USD "from price" (lowest available one-way or per-person)
+    let lowestPrice = 0
+    if (perPersonEnabled) {
+      lowestPrice = perPersonPriceUsd || 0
+    } else {
+      const oneWayPrices = [priceUsd, luxuryPriceUsd, hiacePriceUsd].filter((p): p is number => p != null && p > 0)
+      lowestPrice = oneWayPrices.length > 0 ? Math.min(...oneWayPrices) : 0
+    }
+
+    // Translations payload logic:
+    // The DB 'translations' column overrides static translations in src/data/tripTranslations.ts.
+    // - New custom routes (not matching STATIC_TRIPS): auto-generate multi-language translations.
+    // - Routes with existing DB translations: preserve them; only regenerate/merge if core text fields changed.
+    // - Routes matching a STATIC_TRIPS id with no DB translations: omit 'translations' key so curated translations apply.
+    let translationsPayload: any = undefined
+    const isStaticSlug = STATIC_TRIPS.some((st) => st.id === targetSlug || st.slug === targetSlug)
+    const hasDbTranslations = Boolean(
+      editingTrip.translations && Object.keys(editingTrip.translations).length > 0
+    )
+
+    if (isNewTrip && !isStaticSlug) {
+      translationsPayload = autoTranslateRoute({
+        name: editingTrip.name || '',
+        pickup: editingTrip.pickup_default || '',
+        dropoff: editingTrip.dropoff_default || '',
+        duration: editingTrip.duration || undefined,
+        description: editingTrip.description || undefined,
+        badge: editingTrip.badge || undefined,
+        category: (editingTrip.category as any) || 'intercity',
+      })
+    } else if (hasDbTranslations) {
+      const textChanged =
+        (editingTrip.name || '') !== (originalTrip?.name || '') ||
+        (editingTrip.description || '') !== (originalTrip?.description || '') ||
+        (editingTrip.pickup_default || '') !== (originalTrip?.pickup_default || '') ||
+        (editingTrip.dropoff_default || '') !== (originalTrip?.dropoff_default || '')
+
+      if (textChanged) {
+        const auto = autoTranslateRoute({
+          name: editingTrip.name || '',
+          pickup: editingTrip.pickup_default || '',
+          dropoff: editingTrip.dropoff_default || '',
+          duration: editingTrip.duration || undefined,
+          description: editingTrip.description || undefined,
+          badge: editingTrip.badge || undefined,
+          category: (editingTrip.category as any) || 'intercity',
+        })
+        // Fresh auto-translations take precedence over old translations for updated fields, while preserving other properties
+        translationsPayload = {
+          ...(editingTrip.translations || {}),
+          ...auto,
+        }
+      } else {
+        translationsPayload = editingTrip.translations
+      }
+    } else if (!isStaticSlug) {
+      translationsPayload = autoTranslateRoute({
+        name: editingTrip.name || '',
+        pickup: editingTrip.pickup_default || '',
+        dropoff: editingTrip.dropoff_default || '',
+        duration: editingTrip.duration || undefined,
+        description: editingTrip.description || undefined,
+        badge: editingTrip.badge || undefined,
+        category: (editingTrip.category as any) || 'intercity',
+      })
+    }
+
+    const payload: Record<string, any> = {
       name: editingTrip.name,
       slug: targetSlug,
       pickup_default: editingTrip.pickup_default || 'Luxor',
       dropoff_default: editingTrip.dropoff_default,
       description: editingTrip.description,
-      est_price_egp: sedanCash,
-      price_usd: sedanCash,
-      luxury_price_usd: luxCash,
-      hiace_price_usd: vanCash,
-      roundtrip_price_usd: rtCash,
+      est_price_egp: lowestPrice, // legacy "from price" mirror holding USD
+      price_usd: priceUsd,
+      roundtrip_price_usd: roundtripPriceUsd,
+      luxury_price_usd: luxuryPriceUsd,
+      luxury_roundtrip_price_usd: luxuryRoundtripPriceUsd,
+      hiace_price_usd: hiacePriceUsd,
+      hiace_roundtrip_price_usd: hiaceRoundtripPriceUsd,
+      per_person_price_usd: perPersonPriceUsd,
       allow_roundtrip: allowRt,
       image_url: editingTrip.image_url,
       duration: editingTrip.duration,
@@ -723,52 +1050,31 @@ export default function Dashboard() {
       badge: editingTrip.badge,
       category: editingTrip.category || 'intercity',
       is_active: editingTrip.is_active ?? true,
-      translations: {
-        ...autoTranslations,
-        ...(editingTrip.translations || {}),
-      },
+    }
+
+    if (translationsPayload !== undefined) {
+      payload.translations = translationsPayload
     }
 
     const existing = destinations.find((d) => (editingTrip.id && d.id === editingTrip.id) || d.slug === targetSlug)
 
-    let saveResult = await (isNewTrip
+    const saveResult = await (isNewTrip
       ? supabase.from('destinations').insert([payload])
       : existing?.id
       ? supabase.from('destinations').update(payload).eq('id', existing.id)
       : supabase.from('destinations').insert([payload]))
 
-    // Graceful fallback if extended database columns are not migrated yet
-    if (saveResult.error && (saveResult.error.message.includes('column') || saveResult.error.code === '42703')) {
-      console.warn('[Dashboard] Extended columns not in schema yet, falling back to base columns:', saveResult.error.message)
-      const basePayload = {
-        name: payload.name,
-        slug: payload.slug,
-        pickup_default: payload.pickup_default,
-        dropoff_default: payload.dropoff_default,
-        description: payload.description,
-        est_price_egp: payload.est_price_egp,
-        image_url: payload.image_url,
-        duration: payload.duration,
-        distance: payload.distance,
-        badge: payload.badge,
-        category: payload.category,
-        is_active: payload.is_active,
-      }
-      saveResult = await (isNewTrip
-        ? supabase.from('destinations').insert([basePayload])
-        : existing?.id
-        ? supabase.from('destinations').update(basePayload).eq('id', existing.id)
-        : supabase.from('destinations').insert([basePayload]))
-    }
-
     if (saveResult.error) {
       setErr(saveResult.error.message)
-    } else {
-      showNotification(`Route "${payload.name}" published with instant multi-language translation!`)
+      setSaving(false)
+      return
     }
 
+    showNotification(`Route "${payload.name}" published with instant multi-language translation!`)
     setSaving(false)
     setEditingTrip(null)
+    setOriginalTrip(null)
+    setErr('')
     loadData()
   }
 
@@ -1775,7 +2081,7 @@ export default function Dashboard() {
                             </div>
 
                             {/* Formatted Notes Badges on their own row to prevent mobile blowout */}
-                            {renderFormattedNotes(b.notes)}
+                            {renderBookingBadgesAndNotes(b)}
                           </div>
 
                           {/* Price Tag & Action Center */}
@@ -1925,21 +2231,102 @@ export default function Dashboard() {
                         </div>
 
                         <div className="mt-4 pt-3 border-t border-slate-100 space-y-2 text-xs">
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-500 font-medium">Sedan Rate:</span>
-                            <span className="font-black text-slate-900">${displayPrice} USD</span>
-                          </div>
-                          {tr.luxuryPrice && (
+                          {override ? (
+                            override.per_person_price_usd != null && Number(override.per_person_price_usd) > 0 ? (
+                              <div className="flex items-center justify-between">
+                                <span className="text-slate-500 font-medium">Rate:</span>
+                                <span className="font-black text-slate-900">${override.per_person_price_usd} USD / person</span>
+                              </div>
+                            ) : (
+                              <>
+                                {override.price_usd != null && Number(override.price_usd) > 0 && (
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-slate-500 font-medium">Sedan:</span>
+                                    <span className="font-black text-slate-900">
+                                      ${override.price_usd} USD
+                                      {override.roundtrip_price_usd != null && Number(override.roundtrip_price_usd) > 0 && (
+                                        <span className="text-slate-500 font-normal ml-1">
+                                          (RT: ${override.roundtrip_price_usd})
+                                        </span>
+                                      )}
+                                    </span>
+                                  </div>
+                                )}
+                                {override.luxury_price_usd != null && Number(override.luxury_price_usd) > 0 && (
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-slate-500 font-medium">VIP Luxury:</span>
+                                    <span className="font-bold text-slate-700">
+                                      ${override.luxury_price_usd} USD
+                                      {override.luxury_roundtrip_price_usd != null && Number(override.luxury_roundtrip_price_usd) > 0 && (
+                                        <span className="text-slate-500 font-normal ml-1">
+                                          (RT: ${override.luxury_roundtrip_price_usd})
+                                        </span>
+                                      )}
+                                    </span>
+                                  </div>
+                                )}
+                                {override.hiace_price_usd != null && Number(override.hiace_price_usd) > 0 && (
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-slate-500 font-medium">HiAce Van:</span>
+                                    <span className="font-bold text-slate-700">
+                                      ${override.hiace_price_usd} USD
+                                      {override.hiace_roundtrip_price_usd != null && Number(override.hiace_roundtrip_price_usd) > 0 && (
+                                        <span className="text-slate-500 font-normal ml-1">
+                                          (RT: ${override.hiace_roundtrip_price_usd})
+                                        </span>
+                                      )}
+                                    </span>
+                                  </div>
+                                )}
+                              </>
+                            )
+                          ) : tr.isPerPerson ? (
                             <div className="flex items-center justify-between">
-                              <span className="text-slate-500 font-medium">Luxury Car:</span>
-                              <span className="font-bold text-slate-700">${tr.luxuryPrice.oneWay} USD</span>
+                              <span className="text-slate-500 font-medium">Rate:</span>
+                              <span className="font-black text-slate-900">${tr.perPersonRate} USD / person</span>
                             </div>
-                          )}
-                          {tr.hiacePrice && (
-                            <div className="flex items-center justify-between">
-                              <span className="text-slate-500 font-medium">HiAce Van:</span>
-                              <span className="font-bold text-slate-700">${tr.hiacePrice.oneWay} USD</span>
-                            </div>
+                          ) : (
+                            <>
+                              {Boolean(tr.sedanPrice?.oneWay) && (
+                                <div className="flex items-center justify-between">
+                                  <span className="text-slate-500 font-medium">Sedan:</span>
+                                  <span className="font-black text-slate-900">
+                                    ${tr.sedanPrice.oneWay} USD
+                                    {tr.allowRoundTrip && tr.sedanPrice.roundTrip && (
+                                      <span className="text-slate-500 font-normal ml-1">
+                                        (RT: ${tr.sedanPrice.roundTrip})
+                                      </span>
+                                    )}
+                                  </span>
+                                </div>
+                              )}
+                              {Boolean(tr.luxuryPrice?.oneWay) && (
+                                <div className="flex items-center justify-between">
+                                  <span className="text-slate-500 font-medium">VIP Luxury:</span>
+                                  <span className="font-bold text-slate-700">
+                                    ${tr.luxuryPrice?.oneWay} USD
+                                    {tr.allowRoundTrip && tr.luxuryPrice?.roundTrip && (
+                                      <span className="text-slate-500 font-normal ml-1">
+                                        (RT: ${tr.luxuryPrice?.roundTrip})
+                                      </span>
+                                    )}
+                                  </span>
+                                </div>
+                              )}
+                              {Boolean(tr.hiacePrice?.oneWay) && (
+                                <div className="flex items-center justify-between">
+                                  <span className="text-slate-500 font-medium">HiAce Van:</span>
+                                  <span className="font-bold text-slate-700">
+                                    ${tr.hiacePrice?.oneWay} USD
+                                    {tr.allowRoundTrip && tr.hiacePrice?.roundTrip && (
+                                      <span className="text-slate-500 font-normal ml-1">
+                                        (RT: ${tr.hiacePrice?.roundTrip})
+                                      </span>
+                                    )}
+                                  </span>
+                                </div>
+                              )}
+                            </>
                           )}
 
                           <div className="pt-2 flex items-center gap-2">
@@ -2014,26 +2401,54 @@ export default function Dashboard() {
                       <h4 className="text-base font-black text-slate-900 mt-2">{d.name}</h4>
                       <p className="text-xs text-slate-500 mt-1 line-clamp-2">{d.description}</p>
                       <div className="mt-4 pt-3 border-t border-slate-100 space-y-1.5 text-xs">
-                        <div className="flex items-center justify-between">
-                          <span className="text-slate-500 font-medium">Sedan Rate:</span>
-                          <span className="font-black text-slate-900">${d.price_usd || d.est_price_egp || 50} USD</span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-slate-500 font-medium">Luxury Car:</span>
-                          <span className="font-bold text-slate-700">${d.luxury_price_usd || Math.round((d.price_usd || d.est_price_egp || 50) * 1.25)} USD</span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-slate-500 font-medium">HiAce Van:</span>
-                          <span className="font-bold text-slate-700">${d.hiace_price_usd || Math.round((d.price_usd || d.est_price_egp || 50) * 1.25)} USD</span>
-                        </div>
-                        <div className="flex items-center justify-between text-[11px] pt-1 border-t border-slate-100 text-slate-500">
-                          <span>Round-Trip:</span>
-                          <span className="font-semibold text-slate-700">
-                            {d.allow_roundtrip !== false
-                              ? `$${d.roundtrip_price_usd || Math.round((d.price_usd || d.est_price_egp || 50) * 1.85)} USD`
-                              : 'One-Way Only'}
-                          </span>
-                        </div>
+                        {d.per_person_price_usd != null && Number(d.per_person_price_usd) > 0 ? (
+                          <div className="flex items-center justify-between">
+                            <span className="text-slate-500 font-medium">Rate:</span>
+                            <span className="font-black text-slate-900">${d.per_person_price_usd} USD / person</span>
+                          </div>
+                        ) : (
+                          <>
+                            {d.price_usd != null && Number(d.price_usd) > 0 && (
+                              <div className="flex items-center justify-between">
+                                <span className="text-slate-500 font-medium">Sedan:</span>
+                                <span className="font-black text-slate-900">
+                                  ${d.price_usd} USD
+                                  {d.roundtrip_price_usd != null && Number(d.roundtrip_price_usd) > 0 && (
+                                    <span className="text-slate-500 font-normal ml-1">
+                                      (RT: ${d.roundtrip_price_usd})
+                                    </span>
+                                  )}
+                                </span>
+                              </div>
+                            )}
+                            {d.luxury_price_usd != null && Number(d.luxury_price_usd) > 0 && (
+                              <div className="flex items-center justify-between">
+                                <span className="text-slate-500 font-medium">VIP Luxury:</span>
+                                <span className="font-bold text-slate-700">
+                                  ${d.luxury_price_usd} USD
+                                  {d.luxury_roundtrip_price_usd != null && Number(d.luxury_roundtrip_price_usd) > 0 && (
+                                    <span className="text-slate-500 font-normal ml-1">
+                                      (RT: ${d.luxury_roundtrip_price_usd})
+                                    </span>
+                                  )}
+                                </span>
+                              </div>
+                            )}
+                            {d.hiace_price_usd != null && Number(d.hiace_price_usd) > 0 && (
+                              <div className="flex items-center justify-between">
+                                <span className="text-slate-500 font-medium">HiAce Van:</span>
+                                <span className="font-bold text-slate-700">
+                                  ${d.hiace_price_usd} USD
+                                  {d.hiace_roundtrip_price_usd != null && Number(d.hiace_roundtrip_price_usd) > 0 && (
+                                    <span className="text-slate-500 font-normal ml-1">
+                                      (RT: ${d.hiace_roundtrip_price_usd})
+                                    </span>
+                                  )}
+                                </span>
+                              </div>
+                            )}
+                          </>
+                        )}
                         <div className="pt-2">
                           <button
                             type="button"
@@ -2654,7 +3069,11 @@ export default function Dashboard() {
               </div>
               <button
                 type="button"
-                onClick={() => setEditingTrip(null)}
+                onClick={() => {
+                  setEditingTrip(null)
+                  setOriginalTrip(null)
+                  setErr('')
+                }}
                 className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
                 title="Close"
               >
@@ -2664,6 +3083,14 @@ export default function Dashboard() {
 
             {/* Scrollable Form Body */}
             <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 text-xs">
+              {err && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs flex items-center justify-between">
+                  <span>⚠ {err}</span>
+                  <button type="button" onClick={() => setErr('')} className="p-1 hover:text-rose-900">
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
               <div>
                 <label className="block text-slate-700 font-bold mb-1">Route Name</label>
                 <input
@@ -2811,21 +3238,15 @@ export default function Dashboard() {
                 </div>
               </div>
 
-              {/* Vehicle Rates & Round-Trip Pricing Section */}
+              {/* Vehicle Rates & Pricing Section */}
               <div className="rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100/70 border border-slate-200/90 p-4 sm:p-5 space-y-4 shadow-xs">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200/80">
                   <div>
                     <h4 className="text-xs sm:text-sm font-black text-slate-900 tracking-wide">
-                      {editingTrip.category === 'excursion'
-                        ? 'Full-Day Excursion Rates (USD $)'
-                        : 'Vehicle Class Rates (USD $)'}
+                      Route Pricing (USD $)
                     </h4>
                     <p className="text-[11px] text-slate-500 mt-0.5">
-                      {editingTrip.category === 'excursion'
-                        ? 'Fixed all-inclusive full-day excursion rates (round-trip included).'
-                        : editingTrip.category === 'airport'
-                        ? 'One-way fixed airport terminal rates (arrival or departure).'
-                        : 'Set upfront cash rates in US Dollars ($) for each vehicle type.'}
+                      Set whole US Dollar ($) rates. Uncheck vehicles not offered on this route.
                     </p>
                   </div>
                   <span className="self-start sm:self-auto text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 shadow-xs">
@@ -2833,145 +3254,268 @@ export default function Dashboard() {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {/* 1. Comfort Sedan */}
-                  <div className="rounded-2xl bg-white border border-slate-200 p-3.5 shadow-xs hover:border-slate-300 transition-colors">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs font-black text-slate-800">
-                        {editingTrip.category === 'excursion' ? 'Sedan Full-Day' : 'Sedan (1-3 Pax)'}
-                      </span>
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">
-                        Base
+                {/* Priced Per Person Toggle */}
+                <div className="rounded-2xl bg-white border border-slate-200 p-3.5 shadow-xs">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-xs font-black text-slate-900 block">Priced per person</span>
+                      <span className="text-[11px] text-slate-500 block">
+                        Charge per traveler instead of vehicle class (e.g. group excursions)
                       </span>
                     </div>
-                    <div className="relative">
-                      <span className="absolute left-3 top-2.5 text-slate-400 font-black text-xs">$</span>
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
                       <input
-                        type="number"
-                        min="1"
-                        required
-                        value={editingTrip.price_usd ?? editingTrip.est_price_egp ?? ''}
+                        type="checkbox"
+                        checked={perPersonEnabled}
                         onChange={(e) => {
-                          const val = Number(e.target.value)
-                          setEditingTrip({
-                            ...editingTrip,
-                            est_price_egp: val,
-                            price_usd: val,
-                            // Auto-suggest luxury, hiace, round-trip if empty
-                            luxury_price_usd: editingTrip.luxury_price_usd || Math.round(val * 1.25),
-                            hiace_price_usd: editingTrip.hiace_price_usd || Math.round(val * 1.25),
-                            roundtrip_price_usd: editingTrip.roundtrip_price_usd || Math.round(val * 1.85),
-                          })
+                          const checked = e.target.checked
+                          setPerPersonEnabled(checked)
+                          if (checked) {
+                            setSedanEnabled(false)
+                            setLuxuryEnabled(false)
+                            setHiaceEnabled(false)
+                          } else {
+                            setSedanEnabled(true)
+                          }
                         }}
-                        placeholder="53"
-                        className="w-full rounded-xl bg-slate-50/80 border border-slate-300 pl-7 pr-3 py-2 text-xs font-black text-slate-900 focus:outline-none focus:border-nile focus:bg-white focus:ring-2 focus:ring-nile/20"
+                        className="h-4 w-4 rounded text-nile focus:ring-nile border-slate-300 cursor-pointer"
                       />
-                    </div>
-                    <span className="text-[10px] text-slate-400 font-medium mt-1 block">
-                      {editingTrip.category === 'excursion' ? 'Full-day tour' : 'Standard 1-way rate'}
-                    </span>
+                      <span className="text-xs font-bold text-slate-700">Per Person</span>
+                    </label>
                   </div>
 
-                  {/* 2. VIP Luxury Car */}
-                  <div className="rounded-2xl bg-white border border-slate-200 p-3.5 shadow-xs hover:border-slate-300 transition-colors">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs font-black text-slate-800">
-                        {editingTrip.category === 'excursion' ? 'VIP Luxury Full-Day' : 'VIP Luxury Car'}
-                      </span>
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">
-                        Executive
-                      </span>
+                  {perPersonEnabled && (
+                    <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+                      <label className="text-xs font-bold text-slate-700">
+                        Price per person (USD) *
+                      </label>
+                      <div className="relative w-36">
+                        <span className="absolute left-3 top-2 text-slate-400 font-black text-xs">$</span>
+                        <input
+                          type="number"
+                          min="1"
+                          step="1"
+                          required
+                          value={editingTrip.per_person_price_usd != null ? editingTrip.per_person_price_usd : ''}
+                          onChange={(e) => {
+                            const val = e.target.value === '' ? null : Number(e.target.value)
+                            setEditingTrip({ ...editingTrip, per_person_price_usd: val })
+                          }}
+                          placeholder="e.g. 25"
+                          className="w-full rounded-xl bg-slate-50 border border-slate-300 pl-7 pr-3 py-1.5 text-xs font-black text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                        />
+                      </div>
                     </div>
-                    <div className="relative">
-                      <span className="absolute left-3 top-2.5 text-slate-400 font-black text-xs">$</span>
-                      <input
-                        type="number"
-                        min="1"
-                        value={editingTrip.luxury_price_usd ?? ''}
-                        onChange={(e) => setEditingTrip({ ...editingTrip, luxury_price_usd: Number(e.target.value) })}
-                        placeholder="65"
-                        className="w-full rounded-xl bg-slate-50/80 border border-slate-300 pl-7 pr-3 py-2 text-xs font-black text-slate-900 focus:outline-none focus:border-nile focus:bg-white focus:ring-2 focus:ring-nile/20"
-                      />
-                    </div>
-                    <span className="text-[10px] text-slate-400 font-medium mt-1 block">Mercedes / Luxury sedan</span>
-                  </div>
-
-                  {/* 3. Toyota HiAce Van */}
-                  <div className="rounded-2xl bg-white border border-slate-200 p-3.5 shadow-xs hover:border-slate-300 transition-colors">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs font-black text-slate-800">
-                        {editingTrip.category === 'excursion' ? 'HiAce Full-Day' : 'HiAce Van (Groups)'}
-                      </span>
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">
-                        Up to 10 Pax
-                      </span>
-                    </div>
-                    <div className="relative">
-                      <span className="absolute left-3 top-2.5 text-slate-400 font-black text-xs">$</span>
-                      <input
-                        type="number"
-                        min="1"
-                        value={editingTrip.hiace_price_usd ?? ''}
-                        onChange={(e) => setEditingTrip({ ...editingTrip, hiace_price_usd: Number(e.target.value) })}
-                        placeholder="65"
-                        className="w-full rounded-xl bg-slate-50/80 border border-slate-300 pl-7 pr-3 py-2 text-xs font-black text-slate-900 focus:outline-none focus:border-nile focus:bg-white focus:ring-2 focus:ring-nile/20"
-                      />
-                    </div>
-                    <span className="text-[10px] text-slate-400 font-medium mt-1 block">Family & group minibus</span>
-                  </div>
+                  )}
                 </div>
 
-                {/* Conditional Category Logic: Round-Trip is ONLY for Intercity trips */}
-                {editingTrip.category === 'excursion' ? (
-                  <div className="rounded-xl bg-amber-50/90 border border-amber-200/90 p-3 flex items-center gap-2.5 text-xs text-amber-900 font-bold">
-                    <ShieldCheck className="h-4 w-4 text-amber-600 shrink-0" />
-                    <span>Day Excursions are all-inclusive full-day tours (round-trip journey included automatically).</span>
-                  </div>
-                ) : editingTrip.category === 'airport' ? (
-                  <div className="rounded-xl bg-blue-50/90 border border-blue-200/90 p-3 flex items-center gap-2.5 text-xs text-blue-900 font-bold">
-                    <Car className="h-4 w-4 text-blue-600 shrink-0" />
-                    <span>Airport Transfers are strictly one-way terminal pickups or drop-offs (no round-trip).</span>
-                  </div>
-                ) : (
-                  /* Intercity Route: Clean Round-Trip Toggle & Rate */
-                  <div className="pt-3 border-t border-slate-200">
-                    <div className="rounded-2xl bg-white border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
-                      <label className="flex items-center gap-3 cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          checked={editingTrip.allow_roundtrip !== false}
-                          onChange={(e) => setEditingTrip({ ...editingTrip, allow_roundtrip: e.target.checked })}
-                          className="h-4 w-4 rounded text-nile focus:ring-nile border-slate-300 cursor-pointer"
-                        />
-                        <div>
-                          <span className="text-xs font-black text-slate-900 block">
-                            Allow Round-Trip Bookings
-                          </span>
-                          <span className="text-[11px] text-slate-500 block">
-                            Enables travelers to select Round-Trip option for this intercity route
-                          </span>
-                        </div>
-                      </label>
+                {/* 3 Vehicle Blocks (Hidden when Priced Per Person is ON) */}
+                {!perPersonEnabled && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {/* 1. Comfort Sedan */}
+                    <div className={`rounded-2xl border p-3.5 shadow-xs transition-colors ${
+                      sedanEnabled ? 'bg-white border-slate-200' : 'bg-slate-100/60 border-slate-200/60 opacity-75'
+                    }`}>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs font-black text-slate-800">Sedan (1-3 Pax)</span>
+                        <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={sedanEnabled}
+                            onChange={(e) => setSedanEnabled(e.target.checked)}
+                            className="h-3.5 w-3.5 rounded text-nile focus:ring-nile border-slate-300 cursor-pointer"
+                          />
+                          <span className="text-[10px] font-bold text-slate-600">Available</span>
+                        </label>
+                      </div>
 
-                      {editingTrip.allow_roundtrip !== false && (
-                        <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-auto">
-                          <label className="text-xs font-bold text-slate-700 whitespace-nowrap">
-                            Sedan Round-Trip:
-                          </label>
-                          <div className="relative w-28">
-                            <span className="absolute left-2.5 top-2 text-slate-400 font-bold text-xs">$</span>
-                            <input
-                              type="number"
-                              min="1"
-                              value={editingTrip.roundtrip_price_usd ?? ''}
-                              onChange={(e) =>
-                                setEditingTrip({ ...editingTrip, roundtrip_price_usd: Number(e.target.value) })
-                              }
-                              placeholder="95"
-                              className="w-full rounded-xl bg-slate-50 border border-slate-300 pl-6 pr-2 py-1.5 text-xs font-black text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
-                            />
+                      {sedanEnabled ? (
+                        <div className="space-y-2 mt-2">
+                          <div>
+                            <label className="text-[10px] font-bold text-slate-600 block mb-1">
+                              One-way price (USD) *
+                            </label>
+                            <div className="relative">
+                              <span className="absolute left-2.5 top-2 text-slate-400 font-black text-xs">$</span>
+                              <input
+                                type="number"
+                                min="1"
+                                step="1"
+                                required
+                                value={editingTrip.price_usd != null ? editingTrip.price_usd : ''}
+                                onChange={(e) => {
+                                  const val = e.target.value === '' ? null : Number(e.target.value)
+                                  setEditingTrip({ ...editingTrip, price_usd: val })
+                                }}
+                                placeholder="e.g. 53"
+                                className="w-full rounded-xl bg-slate-50 border border-slate-300 pl-6 pr-2.5 py-1.5 text-xs font-black text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                              />
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="text-[10px] font-medium text-slate-500 block mb-1">
+                              Round-trip price (USD) (optional)
+                            </label>
+                            <div className="relative">
+                              <span className="absolute left-2.5 top-2 text-slate-400 font-bold text-xs">$</span>
+                              <input
+                                type="number"
+                                min="1"
+                                step="1"
+                                value={editingTrip.roundtrip_price_usd != null ? editingTrip.roundtrip_price_usd : ''}
+                                onChange={(e) => {
+                                  const val = e.target.value === '' ? null : Number(e.target.value)
+                                  setEditingTrip({ ...editingTrip, roundtrip_price_usd: val })
+                                }}
+                                placeholder="Empty = not offered"
+                                className="w-full rounded-xl bg-slate-50 border border-slate-300 pl-6 pr-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                              />
+                            </div>
                           </div>
                         </div>
+                      ) : (
+                        <p className="text-[11px] text-slate-400 italic py-4 text-center">
+                          Not offered on this route
+                        </p>
+                      )}
+                    </div>
+
+                    {/* 2. VIP Luxury Car */}
+                    <div className={`rounded-2xl border p-3.5 shadow-xs transition-colors ${
+                      luxuryEnabled ? 'bg-white border-slate-200' : 'bg-slate-100/60 border-slate-200/60 opacity-75'
+                    }`}>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs font-black text-slate-800">VIP Luxury</span>
+                        <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={luxuryEnabled}
+                            onChange={(e) => setLuxuryEnabled(e.target.checked)}
+                            className="h-3.5 w-3.5 rounded text-nile focus:ring-nile border-slate-300 cursor-pointer"
+                          />
+                          <span className="text-[10px] font-bold text-slate-600">Available</span>
+                        </label>
+                      </div>
+
+                      {luxuryEnabled ? (
+                        <div className="space-y-2 mt-2">
+                          <div>
+                            <label className="text-[10px] font-bold text-slate-600 block mb-1">
+                              One-way price (USD) *
+                            </label>
+                            <div className="relative">
+                              <span className="absolute left-2.5 top-2 text-slate-400 font-black text-xs">$</span>
+                              <input
+                                type="number"
+                                min="1"
+                                step="1"
+                                required
+                                value={editingTrip.luxury_price_usd != null ? editingTrip.luxury_price_usd : ''}
+                                onChange={(e) => {
+                                  const val = e.target.value === '' ? null : Number(e.target.value)
+                                  setEditingTrip({ ...editingTrip, luxury_price_usd: val })
+                                }}
+                                placeholder="e.g. 65"
+                                className="w-full rounded-xl bg-slate-50 border border-slate-300 pl-6 pr-2.5 py-1.5 text-xs font-black text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                              />
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="text-[10px] font-medium text-slate-500 block mb-1">
+                              Round-trip price (USD) (optional)
+                            </label>
+                            <div className="relative">
+                              <span className="absolute left-2.5 top-2 text-slate-400 font-bold text-xs">$</span>
+                              <input
+                                type="number"
+                                min="1"
+                                step="1"
+                                value={editingTrip.luxury_roundtrip_price_usd != null ? editingTrip.luxury_roundtrip_price_usd : ''}
+                                onChange={(e) => {
+                                  const val = e.target.value === '' ? null : Number(e.target.value)
+                                  setEditingTrip({ ...editingTrip, luxury_roundtrip_price_usd: val })
+                                }}
+                                placeholder="Empty = not offered"
+                                className="w-full rounded-xl bg-slate-50 border border-slate-300 pl-6 pr-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-slate-400 italic py-4 text-center">
+                          Not offered on this route
+                        </p>
+                      )}
+                    </div>
+
+                    {/* 3. Toyota HiAce Van */}
+                    <div className={`rounded-2xl border p-3.5 shadow-xs transition-colors ${
+                      hiaceEnabled ? 'bg-white border-slate-200' : 'bg-slate-100/60 border-slate-200/60 opacity-75'
+                    }`}>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs font-black text-slate-800">HiAce Van</span>
+                        <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={hiaceEnabled}
+                            onChange={(e) => setHiaceEnabled(e.target.checked)}
+                            className="h-3.5 w-3.5 rounded text-nile focus:ring-nile border-slate-300 cursor-pointer"
+                          />
+                          <span className="text-[10px] font-bold text-slate-600">Available</span>
+                        </label>
+                      </div>
+
+                      {hiaceEnabled ? (
+                        <div className="space-y-2 mt-2">
+                          <div>
+                            <label className="text-[10px] font-bold text-slate-600 block mb-1">
+                              One-way price (USD) *
+                            </label>
+                            <div className="relative">
+                              <span className="absolute left-2.5 top-2 text-slate-400 font-black text-xs">$</span>
+                              <input
+                                type="number"
+                                min="1"
+                                step="1"
+                                required
+                                value={editingTrip.hiace_price_usd != null ? editingTrip.hiace_price_usd : ''}
+                                onChange={(e) => {
+                                  const val = e.target.value === '' ? null : Number(e.target.value)
+                                  setEditingTrip({ ...editingTrip, hiace_price_usd: val })
+                                }}
+                                placeholder="e.g. 65"
+                                className="w-full rounded-xl bg-slate-50 border border-slate-300 pl-6 pr-2.5 py-1.5 text-xs font-black text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                              />
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="text-[10px] font-medium text-slate-500 block mb-1">
+                              Round-trip price (USD) (optional)
+                            </label>
+                            <div className="relative">
+                              <span className="absolute left-2.5 top-2 text-slate-400 font-bold text-xs">$</span>
+                              <input
+                                type="number"
+                                min="1"
+                                step="1"
+                                value={editingTrip.hiace_roundtrip_price_usd != null ? editingTrip.hiace_roundtrip_price_usd : ''}
+                                onChange={(e) => {
+                                  const val = e.target.value === '' ? null : Number(e.target.value)
+                                  setEditingTrip({ ...editingTrip, hiace_roundtrip_price_usd: val })
+                                }}
+                                placeholder="Empty = not offered"
+                                className="w-full rounded-xl bg-slate-50 border border-slate-300 pl-6 pr-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-slate-400 italic py-4 text-center">
+                          Not offered on this route
+                        </p>
                       )}
                     </div>
                   </div>
@@ -3028,7 +3572,11 @@ export default function Dashboard() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setEditingTrip(null)}
+                  onClick={() => {
+                    setEditingTrip(null)
+                    setOriginalTrip(null)
+                    setErr('')
+                  }}
                   className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition-colors"
                 >
                   Cancel
