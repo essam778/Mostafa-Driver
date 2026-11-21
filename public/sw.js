@@ -1,46 +1,19 @@
-const CACHE_NAME = 'ride-luxor-v1'
+// Kill switch service worker for Submarina Trips.
+// Replaces legacy caching service worker ('ride-luxor-v1') to eliminate stale-asset errors.
+// Purges all caches and unregisters immediately.
+// NOTE: Keep this file deployed for several months so returning visitors with
+// stale service workers installed receive this script and clean themselves up.
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(['/', '/logo.webp', '/favicon.ico', '/manifest.json'])
-    }).catch(() => {})
-  )
+self.addEventListener('install', () => {
   self.skipWaiting()
 })
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
-      return Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
-      )
+      return Promise.all(keys.map((key) => caches.delete(key)))
+    }).then(() => {
+      return self.registration.unregister()
     })
   )
-  self.clients.claim()
-})
-
-self.addEventListener('fetch', (event) => {
-  // Let browser handle navigation and API calls directly
-  if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request).catch(() => caches.match('/'))
-    )
-    return
-  }
-
-  // Cache static assets
-  if (event.request.url.includes('/assets/') || event.request.url.includes('/logo.webp')) {
-    event.respondWith(
-      caches.match(event.request).then((cached) => {
-        return cached || fetch(event.request).then((res) => {
-          if (res.status === 200) {
-            const clone = res.clone()
-            caches.open(CACHE_NAME).then((c) => c.put(event.request, clone))
-          }
-          return res
-        })
-      }).catch(() => fetch(event.request))
-    )
-  }
 })
