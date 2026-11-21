@@ -9,51 +9,47 @@ import { buildTripCard } from '../lib/destinations'
 import type { Destination } from '../lib/supabase'
 import type { TripCard } from '../data/trips'
 
-const { mockDestination, mockPerPersonDestination } = vi.hoisted(() => {
-  const dest1 = {
-    id: '00000000-0000-0000-0000-000000000001',
-    slug: 'luxor-aswan',
-    name: 'Luxor to Aswan Transfer',
-    description: null,
-    image_url: null,
-    est_price_egp: null,
-    pickup_default: 'Luxor hotel or airport',
-    dropoff_default: 'Aswan hotel or cruise',
-    category: 'intercity',
-    price_usd: 53,
-    roundtrip_price_usd: 85,
-    luxury_price_usd: 65,
-    luxury_roundtrip_price_usd: 105,
-    hiace_price_usd: 65,
-    hiace_roundtrip_price_usd: 105,
-    per_person_price_usd: null,
-    is_active: true,
-    sort_order: 1,
-  }
+const mockDestination: Destination = {
+  id: '00000000-0000-0000-0000-000000000001',
+  slug: 'luxor-aswan',
+  name: 'Luxor to Aswan Transfer',
+  description: null,
+  image_url: null,
+  est_price_egp: null,
+  pickup_default: 'Luxor hotel or airport',
+  dropoff_default: 'Aswan hotel or cruise',
+  category: 'intercity',
+  price_usd: 53,
+  roundtrip_price_usd: 85,
+  luxury_price_usd: 65,
+  luxury_roundtrip_price_usd: 105,
+  hiace_price_usd: 65,
+  hiace_roundtrip_price_usd: 105,
+  per_person_price_usd: null,
+  is_active: true,
+  sort_order: 1,
+}
 
-  const dest2 = {
-    id: '00000000-0000-0000-0000-000000000002',
-    slug: 'luxor-hot-air-balloon',
-    name: 'Luxor Hot Air Balloon Experience',
-    description: null,
-    image_url: null,
-    est_price_egp: null,
-    pickup_default: 'Luxor hotel or Nile cruise',
-    dropoff_default: 'Luxor hotel or Nile cruise',
-    category: 'excursion',
-    price_usd: null,
-    roundtrip_price_usd: null,
-    luxury_price_usd: null,
-    luxury_roundtrip_price_usd: null,
-    hiace_price_usd: null,
-    hiace_roundtrip_price_usd: null,
-    per_person_price_usd: 70,
-    is_active: true,
-    sort_order: 2,
-  }
-
-  return { mockDestination: dest1, mockPerPersonDestination: dest2 }
-})
+const mockPerPersonDestination: Destination = {
+  id: '00000000-0000-0000-0000-000000000002',
+  slug: 'luxor-hot-air-balloon',
+  name: 'Luxor Hot Air Balloon Experience',
+  description: null,
+  image_url: null,
+  est_price_egp: null,
+  pickup_default: 'Luxor hotel or Nile cruise',
+  dropoff_default: 'Luxor hotel or Nile cruise',
+  category: 'excursion',
+  price_usd: null,
+  roundtrip_price_usd: null,
+  luxury_price_usd: null,
+  luxury_roundtrip_price_usd: null,
+  hiace_price_usd: null,
+  hiace_roundtrip_price_usd: null,
+  per_person_price_usd: 70,
+  is_active: true,
+  sort_order: 2,
+}
 
 const mockTrip = buildTripCard(mockDestination)
 const mockPerPersonTrip = buildTripCard(mockPerPersonDestination)
@@ -147,7 +143,7 @@ describe('BookingForm Integration Component', () => {
   it('correctly handles per-person routes with price calculated per passenger', () => {
     renderBookingForm(mockPerPersonTrip)
 
-    expect(screen.getByText(/Per-Person Excursion Rate/i)).toBeInTheDocument()
+    expect(screen.getByText(/Per-Person Experience/i)).toBeInTheDocument()
     // Default passengers = 2, rate = $70, total = $140
     expect(screen.getByText('$140')).toBeInTheDocument()
 

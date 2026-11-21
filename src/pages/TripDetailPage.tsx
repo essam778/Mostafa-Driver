@@ -686,16 +686,11 @@ export default function TripDetailPage() {
       {/* 7. Frequently Asked Questions (FAQ) with Accordion */}
       <section className="py-12 sm:py-16 px-4 sm:px-6 bg-paper border-b border-ink/10">
         <div className="mx-auto max-w-[800px]">
-          <div className="text-center mb-10">
-            <div className="inline-flex items-center justify-center h-10 w-10 rounded-2xl bg-nile/10 text-nile mb-2">
-              <HelpCircle className="h-5 w-5" />
-            </div>
-            <h2 className="text-2xl sm:text-4xl font-black text-ink">
-              {t('trips.faqsHeading')}
+          <div className="text-center mb-8">
+            <p className="label text-nile">{t('faq.label')}</p>
+            <h2 className="mt-1.5 text-2xl sm:text-3xl font-black text-ink">
+              {t('trips.faqHeading')}
             </h2>
-            <p className="mt-2 text-xs sm:text-sm text-muted">
-              {t('trips.faqsSub')}
-            </p>
           </div>
 
           <div className="space-y-3">
@@ -731,16 +726,17 @@ export default function TripDetailPage() {
       </section>
 
       {/* 8. Bottom Booking Call-to-Action Bar */}
-      <section className="py-16 px-4 sm:px-6 bg-gradient-to-r from-nile via-ink to-slate-950 text-white text-center">
-        <div className="mx-auto max-w-2xl">
-          <span className="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-white/20 text-amber-300 mb-4 inline-block">
-            {t('trips.guaranteedTitle')}
+      <section className="py-14 sm:py-20 px-4 sm:px-6 bg-gradient-to-br from-nile to-ink text-white">
+        <div className="mx-auto max-w-4xl text-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 backdrop-blur-xs px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-amber-300 mb-3 border border-white/10">
+            <ShieldCheck className="h-4 w-4 text-amber-400" />
+            <span>{t('trips.meetAndGreetBadge')}</span>
           </span>
-          <h2 className="text-2xl sm:text-4xl font-black tracking-tight mb-3">
-            {localized.title}
+          <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight mb-4">
+            {t('trips.reserveCta')}
           </h2>
-          <p className="text-xs sm:text-sm text-sand/80 max-w-md mx-auto mb-8">
-            Fixed USD rates. Free waiting at airports. Zero cancellation fees up to 2 hours before pickup.
+          <p className="text-sm sm:text-base text-white/80 max-w-2xl mx-auto mb-8 leading-relaxed">
+            {t('trips.transparentRatesSub')}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4">
             {trip.isBookable ? (
@@ -772,9 +768,9 @@ export default function TripDetailPage() {
         <div className="mx-auto max-w-[1280px]">
           <div className="flex items-center justify-between mb-8">
             <div>
-              <p className="label text-nile">{t('trips.relatedRoutes')}</p>
-              <h2 className="mt-1 text-xl sm:text-2xl font-black text-ink">
-                {t('trips.exploreMoreRoutes')}
+              <p className="label text-nile">{t('trips.label')}</p>
+              <h2 className="text-xl sm:text-3xl font-black text-ink">
+                {t('trips.exploreMore')}
               </h2>
             </div>
             <Link
