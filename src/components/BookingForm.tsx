@@ -368,21 +368,27 @@ export default function BookingForm({
       <div className="w-full max-w-full rounded-3xl bg-white p-8 sm:p-12 text-center shadow-xl border border-ink/10">
         <AlertCircle className="mx-auto h-12 w-12 text-amber-500 mb-3" />
         <h3 className="text-xl font-bold text-ink mb-2">
-          Prices are temporarily unavailable, please contact us on WhatsApp
+          {lang === 'ar'
+            ? 'الأسعار غير متوفرة حالياً، يرجى التواصل معنا عبر واتساب'
+            : 'Prices are temporarily unavailable, please contact us on WhatsApp'}
         </h3>
         <p className="text-xs text-muted mb-6 max-w-md mx-auto">
-          Online pricing is momentarily refreshing. Please reach out directly on WhatsApp to get instant pricing and confirm your reservation.
+          {lang === 'ar'
+            ? 'يتم تحديث الأسعار أونلاين في هذه اللحظات. يرجى التواصل مباشرة عبر واتساب للحصول على السعر الفوري وتأكيد الحجز.'
+            : 'Online pricing is momentarily refreshing. Please reach out directly on WhatsApp to get instant pricing and confirm your reservation.'}
         </p>
         <a
           href={`https://wa.me/${driverPhone}?text=${encodeURIComponent(
-            'Hello Submarina Trips! I would like to inquire about booking a transfer.'
+            lang === 'ar'
+              ? 'مرحباً كابتن مصطفى! أود الاستفسار عن حجز رحلة مع سوبمارينا تريبس.'
+              : 'Hello Submarina Trips! I would like to inquire about booking a transfer.'
           )}`}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 text-sm shadow-md transition-all"
         >
           <MessageCircle className="h-4 w-4 fill-white" />
-          <span>Chat on WhatsApp</span>
+          <span>{lang === 'ar' ? 'تواصل عبر واتساب' : 'Chat on WhatsApp'}</span>
         </a>
       </div>
     )

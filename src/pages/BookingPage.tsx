@@ -2,8 +2,8 @@ import { useState, useEffect } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import type { TripCard, VehicleType } from '../data/trips'
 import { useI18n } from '../context/I18nContext'
-import { supabase, resolveDriverPhone } from '../lib/supabase'
-import { buildTripCard, isPhotoDestination } from '../lib/destinations'
+import { supabase, Destination, resolveDriverPhone } from '../lib/supabase'
+import { buildTripCard, filterActiveDestinations } from '../lib/destinations'
 import BookingForm from '../components/BookingForm'
 import SeoHead from '../components/SeoHead'
 import { ShieldCheck, ArrowLeft, Clock, Award, CheckCircle, MessageCircle, AlertCircle } from 'lucide-react'
@@ -25,44 +25,41 @@ export default function BookingPage() {
 
     async function loadDestination() {
       try {
-        let query = supabase
+        const { data, error: dbErr } = await supabase
           .from('destinations')
           .select('*')
           .eq('is_active', true)
-
-        if (tripParam) {
-          query = query.eq('slug', tripParam)
-        } else {
-          query = query.order('sort_order', { ascending: true }).limit(1)
-        }
-
-        const { data, error: dbErr } = await query.maybeSingle()
+          .order('sort_order', { ascending: true })
 
         if (!active) return
 
-        if (dbErr || !data || isPhotoDestination(data.slug)) {
-          // If a specific trip wasn't found by slug, fallback to any active route
-          if (tripParam) {
-            const fallbackRes = await supabase
-              .from('destinations')
-              .select('*')
-              .eq('is_active', true)
-              .order('sort_order', { ascending: true })
-              .limit(1)
-              .maybeSingle()
-
-            if (fallbackRes.data && !isPhotoDestination(fallbackRes.data.slug)) {
-              setSelectedTrip(buildTripCard(fallbackRes.data))
-              setLoading(false)
-              return
-            }
-          }
+        if (dbErr || !data) {
+          console.warn('[BookingPage] Database fetch notice:', dbErr)
           setError(true)
           setLoading(false)
           return
         }
 
-        setSelectedTrip(buildTripCard(data))
+        const validTrips = filterActiveDestinations(data as Destination[])
+        if (validTrips.length === 0) {
+          setError(true)
+          setLoading(false)
+          return
+        }
+
+        if (tripParam) {
+          const match = validTrips.find((d) => d.slug === tripParam)
+          if (match) {
+            setSelectedTrip(buildTripCard(match))
+          } else {
+            // Fallback to first valid route if requested slug was not found
+            setSelectedTrip(buildTripCard(validTrips[0]))
+          }
+        } else {
+          // Default to first valid route when visiting /book directly
+          setSelectedTrip(buildTripCard(validTrips[0]))
+        }
+
         setLoading(false)
       } catch (err) {
         console.error('[BookingPage] Load error:', err)
@@ -136,21 +133,27 @@ export default function BookingPage() {
             <div className="p-8 sm:p-12 text-center">
               <AlertCircle className="mx-auto h-12 w-12 text-amber-500 mb-3" />
               <h2 className="text-xl font-bold text-ink mb-2">
-                Prices are temporarily unavailable, please contact us on WhatsApp
+                {lang === 'ar'
+                  ? 'الأسعار غير متوفرة حالياً، يرجى التواصل معنا عبر واتساب'
+                  : 'Prices are temporarily unavailable, please contact us on WhatsApp'}
               </h2>
               <p className="text-xs text-muted mb-6 max-w-md mx-auto">
-                We could not load real-time database rates at this moment. Please message our driver team directly for immediate assistance and booking.
+                {lang === 'ar'
+                  ? 'يتم تحديث الأسعار حالياً من قاعدة البيانات. يرجى مراسلة السواق مباشرة للحصول على الأسعار وتأكيد الحجز الفوري.'
+                  : 'We could not load real-time database rates at this moment. Please message our driver team directly for immediate assistance and booking.'}
               </p>
               <a
                 href={`https://wa.me/${driverPhone}?text=${encodeURIComponent(
-                  'Hello Submarina Trips! I would like to inquire about booking a transfer.'
+                  lang === 'ar'
+                    ? 'مرحباً كابتن مصطفى! أود الاستفسار عن حجز رحلة مع سوبمارينا تريبس.'
+                    : 'Hello Submarina Trips! I would like to inquire about booking a transfer.'
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 text-sm shadow-md transition-all"
               >
                 <MessageCircle className="h-4 w-4 fill-white" />
-                <span>Chat on WhatsApp</span>
+                <span>{lang === 'ar' ? 'تواصل عبر واتساب' : 'Chat on WhatsApp'}</span>
               </a>
             </div>
           ) : loading ? (

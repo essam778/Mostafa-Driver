@@ -205,21 +205,27 @@ export default function TripDetailPage() {
         <div className="max-w-md mx-auto text-center rounded-3xl bg-white p-8 sm:p-10 border border-ink/10 shadow-lg">
           <AlertCircle className="mx-auto h-12 w-12 text-amber-500 mb-3" />
           <h2 className="text-xl font-bold text-ink mb-2">
-            Prices are temporarily unavailable, please contact us on WhatsApp
+            {lang === 'ar'
+              ? 'الأسعار غير متوفرة حالياً، يرجى التواصل معنا عبر واتساب'
+              : 'Prices are temporarily unavailable, please contact us on WhatsApp'}
           </h2>
           <p className="text-xs text-muted mb-6">
-            We are currently updating real-time rates for this route. Please message us on WhatsApp for an immediate quotation.
+            {lang === 'ar'
+              ? 'يتم تحديث أسعار هذه الرحلة حالياً. يرجى مراسلتنا مباشرة عبر واتساب للحصول على السعر الفوري.'
+              : 'We are currently updating real-time rates for this route. Please message us on WhatsApp for an immediate quotation.'}
           </p>
           <a
             href={`https://wa.me/${driverPhone}?text=${encodeURIComponent(
-              `Hello Submarina Trips! I would like to inquire about the ${slug} transfer.`
+              lang === 'ar'
+                ? `مرحباً كابتن مصطفى! أود الاستفسار عن تفاصيل وسعر رحلة: ${slug}`
+                : `Hello Submarina Trips! I would like to inquire about the ${slug} transfer.`
             )}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 text-sm shadow-md transition-all"
           >
             <MessageCircle className="h-4 w-4 fill-white" />
-            <span>Chat on WhatsApp</span>
+            <span>{lang === 'ar' ? 'تواصل عبر واتساب' : 'Chat on WhatsApp'}</span>
           </a>
         </div>
       </div>
