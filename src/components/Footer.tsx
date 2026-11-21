@@ -87,8 +87,8 @@ export default function Footer({ phone }: { phone?: string | null }) {
               </li>
               <li className="flex items-center gap-1.5">
                 <Mail className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                <a href="mailto:sumbrina.tours@gmail.com" className="hover:text-white transition-colors truncate">
-                  sumbrina.tours@gmail.com
+                <a href="mailto:submarinatrips@gmail.com" className="hover:text-white transition-colors truncate">
+                  submarinatrips@gmail.com
                 </a>
               </li>
               <li className="text-[10px] sm:text-[11px] text-sand/60">

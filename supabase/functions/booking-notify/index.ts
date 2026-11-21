@@ -168,7 +168,7 @@ Deno.serve(async (request: Request) => {
     const statusUrl = `${siteUrl}/trip/${booking.public_token}`
 
     // 4. Resolve recipient driver email strictly server-side (profile -> env -> fallback)
-    const defaultDriverEmail = 'sumbrina.tours@gmail.com'
+    const defaultDriverEmail = 'submarinatrips@gmail.com'
     const driverEmail =
       profile?.email?.trim() ||
       Deno.env.get('DRIVER_EMAIL')?.trim() ||

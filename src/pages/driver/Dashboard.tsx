@@ -2891,7 +2891,7 @@ export default function Dashboard() {
                     required
                     value={driverEmailSetting}
                     onChange={(e) => setDriverEmailSetting(e.target.value)}
-                    placeholder="e.g. sumbrina.tours@gmail.com"
+                    placeholder="e.g. submarinatrips@gmail.com"
                     className="w-full rounded-xl bg-slate-50 border border-slate-300 p-3 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
                   />
                   <p className="text-[11px] text-slate-500 mt-1">

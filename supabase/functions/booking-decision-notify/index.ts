@@ -494,6 +494,7 @@ Deno.serve(async (request: Request) => {
         body: JSON.stringify({
           from: fromAddress,
           to: [guestEmail],
+          reply_to: 'submarinatrips@gmail.com',
           subject,
           text: textBody,
           html: htmlBody,
