@@ -73,7 +73,7 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
   )
 
   const renderTripCard = (trip: TripCard) => {
-    const isVipOverDay = trip.slug === 'luxor-over-day-tour' || trip.slug === 'aswan-over-day-tour'
+    const isVipOverDay = trip.category === 'excursion'
     const isBalloon = trip.slug === 'luxor-hot-air-balloon'
 
     return (
@@ -414,19 +414,24 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
             {/* GROUP 3: Day Excursions */}
             {excursionTrips.length > 0 && (
               <div id="day-excursions" className="space-y-6 scroll-mt-24">
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-ink/10">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-amber-300/40">
                   <div>
-                    <h3 className="text-2xl sm:text-3xl font-black text-ink tracking-tight">
-                      {t('trips.tabExcursions')}
-                    </h3>
-                    <p className="mt-1 text-xs sm:text-sm text-muted">
+                    <div className="flex items-center gap-2.5">
+                      <h3 className="text-2xl sm:text-3xl font-black text-amber-950 tracking-tight">
+                        {t('trips.tabExcursions')}
+                      </h3>
+                      <span className="inline-flex items-center rounded-full bg-gradient-to-r from-amber-600 to-amber-500 text-white px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-xs">
+                        VIP
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs sm:text-sm text-amber-900/80">
                       {lang === 'ar'
                         ? 'جولات يوم كامل خاصة لاستكشاف معالم مصر الأثرية والطبيعية بأعلى درجات الراحة والخصوصية.'
                         : "Curated full-day private itineraries covering Egypt's most famous monuments and experiences."}
                     </p>
                   </div>
-                  <span className="text-xs font-bold text-nile bg-nile/10 px-3.5 py-1.5 rounded-full self-start sm:self-auto shrink-0">
-                    {excursionTrips.length} {lang === 'ar' ? 'جولات' : 'Excursions'}
+                  <span className="text-xs font-black text-amber-900 bg-amber-400/25 px-3.5 py-1.5 rounded-full self-start sm:self-auto border border-amber-400/40 shadow-xs shrink-0">
+                    {excursionTrips.length} {lang === 'ar' ? 'رحلات فاخرة' : 'VIP Tours'}
                   </span>
                 </div>
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
