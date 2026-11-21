@@ -7,7 +7,7 @@ interface FleetAndExperienceProps {
   phone?: string | null
 }
 
-export default function FleetAndExperience({ phone = '201098459135' }: FleetAndExperienceProps) {
+export default function FleetAndExperience({ phone = '201146075858' }: FleetAndExperienceProps) {
   return (
     <>
       <FleetSection phone={phone} />

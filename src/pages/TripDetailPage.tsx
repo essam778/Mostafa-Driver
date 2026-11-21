@@ -167,7 +167,7 @@ export default function TripDetailPage() {
           '@type': 'TravelAgency',
           name: 'Submarina Trips',
           url: 'https://submarinatrips.com',
-          telephone: '+201098459135',
+          telephone: '+201146075858',
         },
       },
       {
@@ -309,7 +309,7 @@ export default function TripDetailPage() {
                 </Link>
 
                 <a
-                  href={`https://wa.me/201098459135?text=${encodeURIComponent(
+                  href={`https://wa.me/201146075858?text=${encodeURIComponent(
                     `Hello Submarina Trips! I would like to inquire about booking the ${localized.title} transfer.`
                   )}`}
                   target="_blank"
@@ -712,7 +712,7 @@ export default function TripDetailPage() {
               <ArrowRight className={`h-5 w-5 ${isRtl ? 'rotate-180' : ''}`} />
             </Link>
             <a
-              href={`https://wa.me/201098459135?text=${encodeURIComponent(
+              href={`https://wa.me/201146075858?text=${encodeURIComponent(
                 `Hello Submarina Trips! I would like to reserve the ${localized.title} transfer.`
               )}`}
               target="_blank"
