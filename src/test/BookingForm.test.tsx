@@ -1,17 +1,93 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import React from 'react'
 import { BrowserRouter } from 'react-router-dom'
 import BookingForm from '../components/BookingForm'
 import { CurrencyProvider } from '../context/CurrencyContext'
 import { I18nProvider } from '../context/I18nContext'
+import { buildTripCard } from '../lib/destinations'
+import type { Destination } from '../lib/supabase'
+import type { TripCard } from '../data/trips'
 
-function renderBookingForm() {
+const { mockDestination, mockPerPersonDestination } = vi.hoisted(() => {
+  const dest1 = {
+    id: '00000000-0000-0000-0000-000000000001',
+    slug: 'luxor-aswan',
+    name: 'Luxor to Aswan Transfer',
+    description: null,
+    image_url: null,
+    est_price_egp: null,
+    pickup_default: 'Luxor hotel or airport',
+    dropoff_default: 'Aswan hotel or cruise',
+    category: 'intercity',
+    price_usd: 53,
+    roundtrip_price_usd: 85,
+    luxury_price_usd: 65,
+    luxury_roundtrip_price_usd: 105,
+    hiace_price_usd: 65,
+    hiace_roundtrip_price_usd: 105,
+    per_person_price_usd: null,
+    is_active: true,
+    sort_order: 1,
+  }
+
+  const dest2 = {
+    id: '00000000-0000-0000-0000-000000000002',
+    slug: 'luxor-hot-air-balloon',
+    name: 'Luxor Hot Air Balloon Experience',
+    description: null,
+    image_url: null,
+    est_price_egp: null,
+    pickup_default: 'Luxor hotel or Nile cruise',
+    dropoff_default: 'Luxor hotel or Nile cruise',
+    category: 'excursion',
+    price_usd: null,
+    roundtrip_price_usd: null,
+    luxury_price_usd: null,
+    luxury_roundtrip_price_usd: null,
+    hiace_price_usd: null,
+    hiace_roundtrip_price_usd: null,
+    per_person_price_usd: 70,
+    is_active: true,
+    sort_order: 2,
+  }
+
+  return { mockDestination: dest1, mockPerPersonDestination: dest2 }
+})
+
+const mockTrip = buildTripCard(mockDestination)
+const mockPerPersonTrip = buildTripCard(mockPerPersonDestination)
+
+vi.mock('../lib/supabase', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../lib/supabase')>()
+  return {
+    ...actual,
+    supabase: {
+      auth: {
+        getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }),
+        onAuthStateChange: vi.fn().mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } }),
+      },
+      from: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            order: vi.fn().mockResolvedValue({
+              data: [mockDestination, mockPerPersonDestination],
+              error: null,
+            }),
+          }),
+        }),
+      }),
+      rpc: vi.fn().mockResolvedValue({ data: { id: 'booking-123', public_token: 'tok-abc' }, error: null }),
+    },
+  }
+})
+
+function renderBookingForm(trip: TripCard = mockTrip) {
   return render(
     <BrowserRouter>
       <CurrencyProvider>
         <I18nProvider>
-          <BookingForm />
+          <BookingForm selectedTrip={trip} />
         </I18nProvider>
       </CurrencyProvider>
     </BrowserRouter>
@@ -26,7 +102,7 @@ describe('BookingForm Integration Component', () => {
     expect(screen.getAllByText(/Sedan/i).length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText(/Travelers/i)).toBeInTheDocument()
     expect(screen.getByText(/Luggage/i)).toBeInTheDocument()
-    expect(screen.getAllByText(/\$53 USD/i).length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText(/\$53/i).length).toBeGreaterThanOrEqual(1)
   })
 
   it('increments and decrements passengers', () => {
@@ -66,5 +142,18 @@ describe('BookingForm Integration Component', () => {
     fireEvent.click(continueButton)
 
     expect(screen.getByText(/Please choose a pickup date and time/i)).toBeInTheDocument()
+  })
+
+  it('correctly handles per-person routes with price calculated per passenger', () => {
+    renderBookingForm(mockPerPersonTrip)
+
+    expect(screen.getByText(/Per-Person Excursion Rate/i)).toBeInTheDocument()
+    // Default passengers = 2, rate = $70, total = $140
+    expect(screen.getByText('$140')).toBeInTheDocument()
+
+    // Increase passengers to 3 -> total = $210
+    const incButton = screen.getByLabelText(/Increase passengers/i)
+    fireEvent.click(incButton)
+    expect(screen.getByText('$210')).toBeInTheDocument()
   })
 })

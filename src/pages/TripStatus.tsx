@@ -137,10 +137,29 @@ export default function TripStatus() {
   const currentConfig = STATUS_CONFIG[statusKey]
   const StatusIcon = currentConfig.icon
 
-  const rawCashPrice = t.final_price_egp ?? t.est_price_egp
+  const confirmedPrice =
+    t.final_price_egp != null && Number(t.final_price_egp) > 0 ? Number(t.final_price_egp) : null
+  const estimatedPrice =
+    t.price_usd != null && Number(t.price_usd) > 0
+      ? Number(t.price_usd)
+      : t.est_price_egp != null && Number(t.est_price_egp) > 0
+      ? Number(t.est_price_egp)
+      : null
+
+  const displayPrice = confirmedPrice ?? estimatedPrice
+  const priceLabel = confirmedPrice
+    ? 'Confirmed Cash Price'
+    : estimatedPrice
+    ? 'Estimated Cash Price'
+    : 'To be confirmed'
+
+  const guestOwnNotes = t.notes
+    ? t.notes.replace(/^\[.*?\]\s*(•\s*Guest notes:\s*)?/i, '').trim()
+    : null
+
   const whatsappUrl = driverPhone
     ? `https://wa.me/${driverPhone}?text=${encodeURIComponent(
-        `Hello Submarina Trips! Inquiring about my booking (${t.pickup_location} to ${t.dropoff_location}) under the name ${t.guest_name}.`
+        `Hello Submarina Trips! Inquiring about my booking (${t.pickup_location} to ${t.dropoff_location}) under the name ${t.guest_name || 'Traveler'}.`
       )}`
     : null
 
@@ -226,15 +245,35 @@ export default function TripStatus() {
               </span>
             </div>
 
+            {t.vehicle_type && (
+              <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                <span className="flex items-center gap-1.5 text-sm text-muted">
+                  <Car className="h-4 w-4 shrink-0 text-nile" /> Vehicle & Trip
+                </span>
+                <span className="whitespace-nowrap text-sm font-bold text-ink sm:text-right uppercase">
+                  {t.vehicle_type} · {t.trip_type ? t.trip_type.replace('-', ' ') : 'one-way'}
+                </span>
+              </div>
+            )}
+
+            {guestOwnNotes && (
+              <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                <span className="text-sm text-muted">Special Requests</span>
+                <span className="min-w-0 break-words text-sm font-medium text-ink sm:text-right">
+                  {guestOwnNotes}
+                </span>
+              </div>
+            )}
+
             {/* Price Row */}
             <div className="mt-2 -mx-4 rounded-xl border border-ink/10 bg-sand/50 px-4 py-4 sm:-mx-5 sm:px-5">
               <span className="block whitespace-nowrap text-sm font-bold uppercase tracking-wide text-muted">
-                {t.final_price_egp ? 'Confirmed Cash Price' : 'Estimated Cash Price'}
+                {priceLabel}
               </span>
 
-              {rawCashPrice ? (
+              {displayPrice != null ? (
                 <div className="mt-1 whitespace-nowrap text-[2rem] font-black leading-tight text-ink sm:text-4xl">
-                  {format(rawCashPrice)} USD
+                  {format(displayPrice)} USD
                 </div>
               ) : (
                 <div className="mt-1 text-2xl font-black text-ink">To be confirmed</div>

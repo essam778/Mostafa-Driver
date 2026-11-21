@@ -1,3 +1,5 @@
+import type { TripPricingOffer } from '../lib/tripPricing'
+
 export type VehicleType = 'sedan' | 'luxury' | 'hiace'
 export type TripType = 'one-way' | 'round-trip'
 export type TripCategory = 'intercity' | 'airport' | 'excursion'
@@ -20,16 +22,19 @@ export interface TripCard {
   description: string
   highlights: string[]
   imageUrl: string
-  // Vehicle-specific pricing in USD
+  // Vehicle-specific pricing in USD (derived from DB)
   sedanPrice: VehiclePricing
   luxuryPrice?: VehiclePricing
   hiacePrice?: VehiclePricing
-  allowRoundTrip: boolean
+  allowRoundTrip?: boolean
   isPerPerson?: boolean
   perPersonRate?: number
   landmarks?: string[]
   translations?: any
   dbId?: string
+  pricing?: TripPricingOffer
+  isBookable?: boolean
+  fromPrice?: number | null
 }
 
 // Fixed Routes & Excursions for Submarina Trips (submarinatrips.com)
