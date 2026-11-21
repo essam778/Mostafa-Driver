@@ -2,7 +2,7 @@ import { MessageCircle } from 'lucide-react'
 import { useI18n } from '../context/I18nContext'
 
 // Default WhatsApp number for Submarina Trips
-const DEFAULT_WHATSAPP_NUMBER = '201146075858'
+const DEFAULT_WHATSAPP_NUMBER = '201010846281'
 
 export default function WhatsAppButton({ phone = DEFAULT_WHATSAPP_NUMBER }: { phone?: string }) {
   const { isRtl } = useI18n()

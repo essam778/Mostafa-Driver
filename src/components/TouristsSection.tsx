@@ -15,9 +15,9 @@ interface PhotoItem {
   caption: string
 }
 
-export default function TouristsSection({ phone = '201146075858' }: TouristsSectionProps) {
+export default function TouristsSection({ phone = '201010846281' }: TouristsSectionProps) {
   const { t, lang } = useI18n()
-  const formattedPhone = cleanPhone(phone || '201146075858')
+  const formattedPhone = cleanPhone(phone || '201010846281')
   const [photos, setPhotos] = useState<PhotoItem[]>([])
   const [loading, setLoading] = useState(true)
 

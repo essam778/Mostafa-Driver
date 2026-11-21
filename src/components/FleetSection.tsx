@@ -15,9 +15,9 @@ interface PhotoItem {
   caption: string
 }
 
-export default function FleetSection({ phone = '201146075858' }: FleetSectionProps) {
+export default function FleetSection({ phone = '201010846281' }: FleetSectionProps) {
   const { t, lang } = useI18n()
-  const formattedPhone = cleanPhone(phone || '201146075858')
+  const formattedPhone = cleanPhone(phone || '201010846281')
   const [photos, setPhotos] = useState<PhotoItem[]>([])
   const [loading, setLoading] = useState(true)
 

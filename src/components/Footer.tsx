@@ -5,8 +5,8 @@ import InstallPwaButton from './InstallPwaButton'
 
 export default function Footer({ phone }: { phone?: string | null }) {
   const { t, isRtl } = useI18n()
-  const displayPhone = phone || '+20 114 607 5858'
-  const cleanPhone = (phone || '201146075858').replace(/\D/g, '')
+  const displayPhone = phone || '+20 101 084 6281'
+  const cleanPhone = (phone || '201010846281').replace(/\D/g, '')
 
   return (
     <footer className="bg-ink text-sand/80 py-8 sm:pt-16 sm:pb-12 px-4 sm:px-6 border-t border-white/10">

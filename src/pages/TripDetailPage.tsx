@@ -146,7 +146,7 @@ export default function TripDetailPage() {
           '@type': 'TravelAgency',
           name: 'Submarina Trips',
           url: 'https://submarinatrips.com',
-          telephone: '+201146075858',
+          telephone: '+201010846281',
         },
       },
       {

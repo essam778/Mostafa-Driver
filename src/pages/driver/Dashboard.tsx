@@ -434,7 +434,7 @@ export default function Dashboard() {
 
   // Platform & Dispatch Settings
   const [driverEmailSetting, setDriverEmailSetting] = useState('')
-  const [driverPhoneSetting, setDriverPhoneSetting] = useState('+201146075858')
+  const [driverPhoneSetting, setDriverPhoneSetting] = useState('+201010846281')
   const [savingSettings, setSavingSettings] = useState(false)
 
   const loadData = useCallback(async () => {
@@ -2909,7 +2909,7 @@ export default function Dashboard() {
                     required
                     value={driverPhoneSetting}
                     onChange={(e) => setDriverPhoneSetting(e.target.value)}
-                    placeholder="e.g. +201146075858"
+                    placeholder="e.g. +201010846281"
                     className="w-full rounded-xl bg-slate-50 border border-slate-300 p-3 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-nile focus:bg-white font-mono"
                   />
                   <p className="text-[11px] text-slate-500 mt-1">
