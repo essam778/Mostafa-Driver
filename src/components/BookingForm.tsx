@@ -198,11 +198,19 @@ export default function BookingForm({
       setActiveTrip(propSelectedTrip)
       setPickup(propSelectedTrip.pickup)
       setDropoff(propSelectedTrip.dropoff)
-      setVehicle('sedan')
-      setTripType(propSelectedTrip.allowRoundTrip ? initialTripType : 'one-way')
+      if (initialVehicle) setVehicle(initialVehicle)
+      setTripType(
+        propSelectedTrip.category === 'excursion'
+          ? 'round-trip'
+          : propSelectedTrip.category === 'airport'
+          ? 'one-way'
+          : propSelectedTrip.allowRoundTrip
+          ? initialTripType
+          : 'one-way'
+      )
       setStep(1)
     }
-  }, [propSelectedTrip, initialTripType])
+  }, [propSelectedTrip, initialTripType, initialVehicle])
 
   // Fetch logged in user details if available
   useEffect(() => {
@@ -762,7 +770,17 @@ export default function BookingForm({
             )}
 
             {/* Trip Type (One-Way vs Round-Trip) */}
-            {activeTrip.allowRoundTrip && (
+            {activeTrip.category === 'excursion' ? (
+              <div className="rounded-2xl bg-amber-50 border border-amber-200/80 p-3.5 flex items-center gap-2.5 text-xs font-bold text-amber-900 shadow-xs">
+                <ShieldCheck className="h-4 w-4 text-amber-600 shrink-0" />
+                <span>{t('trips.excursionIncluded')}</span>
+              </div>
+            ) : activeTrip.category === 'airport' ? (
+              <div className="rounded-2xl bg-blue-50 border border-blue-200/80 p-3.5 flex items-center gap-2.5 text-xs font-bold text-blue-900 shadow-xs">
+                <Car className="h-4 w-4 text-blue-600 shrink-0" />
+                <span>{t('trips.doorToDoor')} · {t('booking.oneWay')}</span>
+              </div>
+            ) : activeTrip.allowRoundTrip ? (
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-2">
                   {t('booking.tripType')}
@@ -792,7 +810,7 @@ export default function BookingForm({
                   </button>
                 </div>
               </div>
-            )}
+            ) : null}
 
             {/* Pickup & Dropoff Input Fields */}
             <div className="grid gap-4 sm:grid-cols-2">

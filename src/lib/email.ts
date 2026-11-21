@@ -29,18 +29,6 @@ declare global {
  * when a tourist books any trip.
  */
 export async function sendDriverBookingEmail(payload: BookingEmailPayload): Promise<boolean> {
-  let driverEmail = 'sumbrina.tours@gmail.com'
-
-  // Read configured dispatch notification email dynamically from database
-  try {
-    const { data: prof } = await supabase.from('driver_profile').select('email').limit(1).maybeSingle()
-    if (prof?.email?.trim()) {
-      driverEmail = prof.email.trim()
-    }
-  } catch (e) {
-    console.warn('[Submarina Trips Dispatch] Could not fetch driver_profile email, using fallback:', e)
-  }
-
   const formattedDate = new Date(payload.pickupAt).toLocaleString('en-GB', {
     dateStyle: 'full',
     timeStyle: 'short',
@@ -91,7 +79,6 @@ Status Link: https://submarinatrips.com/trip/${payload.token}
     const { data, error } = await supabase.functions.invoke('booking-notify', {
       body: {
         token: payload.token,
-        driver_email: driverEmail,
         booking: {
           public_token: payload.token,
           guest_name: payload.guestName,
@@ -125,7 +112,7 @@ Status Link: https://submarinatrips.com/trip/${payload.token}
     if (typeof window !== 'undefined' && window.emailjs) {
       console.log('[Submarina Trips Dispatch] Attempting EmailJS secondary notification...')
       await window.emailjs.send('default_service', 'booking_template', {
-        to_email: driverEmail,
+        to_email: 'sumbrina.tours@gmail.com',
         subject: emailSubject,
         message: emailBodyText,
       })
