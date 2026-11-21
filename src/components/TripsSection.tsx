@@ -325,12 +325,9 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
       <div className="mx-auto max-w-[1280px] space-y-16 sm:space-y-24">
         {/* Main Section Header */}
         <div className="max-w-3xl pb-6 border-b border-ink/10">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-nile/10 text-nile px-3.5 py-1 text-xs font-bold uppercase tracking-wider mb-3">
-            <Car className="h-3.5 w-3.5" />
-            <span>{t('trips.tag')}</span>
-          </span>
-          <h2 className="text-3xl sm:text-5xl font-black text-ink tracking-tight leading-tight">
-            {t('trips.title')}
+          <p className="label text-nile">{t('trips.label')}</p>
+          <h2 className="mt-1.5 text-2xl sm:text-4xl lg:text-5xl font-black leading-tight text-ink">
+            {t('trips.heading')}
           </h2>
           <p className="mt-3 text-sm sm:text-base text-muted leading-relaxed">
             {t('trips.sub')}
@@ -368,18 +365,20 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
           <>
             {/* GROUP 1: Intercity Transfers */}
             {intercityTrips.length > 0 && (
-              <div className="space-y-8">
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-ink/10 pb-4">
+              <div id="intercity-routes" className="space-y-6 scroll-mt-24">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-ink/10">
                   <div>
-                    <h3 className="text-xl sm:text-2xl font-black text-ink">
+                    <h3 className="text-2xl sm:text-3xl font-black text-ink tracking-tight">
                       {t('trips.tabIntercity')}
                     </h3>
-                    <p className="text-xs sm:text-sm text-muted mt-1">
-                      {t('trips.groupIntercitySub')}
+                    <p className="mt-1 text-xs sm:text-sm text-muted">
+                      {lang === 'ar'
+                        ? 'تنقلات خاصة ومريحة بين مدن مصر الأثرية والساحلية مع إمكانية التوقف للزيارة.'
+                        : "Private long-distance transfers between Egypt's ancient and coastal cities with scenic stops."}
                     </p>
                   </div>
-                  <span className="text-xs font-bold text-nile bg-sand/60 px-3 py-1 rounded-full self-start sm:self-auto">
-                    {intercityTrips.length} {t('trips.routesAvailable')}
+                  <span className="text-xs font-bold text-nile bg-nile/10 px-3.5 py-1.5 rounded-full self-start sm:self-auto shrink-0">
+                    {intercityTrips.length} {lang === 'ar' ? 'رحلات' : 'Routes'}
                   </span>
                 </div>
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -390,18 +389,20 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
 
             {/* GROUP 2: Airport Transfers */}
             {airportTrips.length > 0 && (
-              <div className="space-y-8">
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-ink/10 pb-4">
+              <div id="airport-transfers" className="space-y-6 scroll-mt-24">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-ink/10">
                   <div>
-                    <h3 className="text-xl sm:text-2xl font-black text-ink">
-                      {t('trips.tabAirport')}
+                    <h3 className="text-2xl sm:text-3xl font-black text-ink tracking-tight">
+                      {t('trips.tabAirports')}
                     </h3>
-                    <p className="text-xs sm:text-sm text-muted mt-1">
-                      {t('trips.groupAirportSub')}
+                    <p className="mt-1 text-xs sm:text-sm text-muted">
+                      {lang === 'ar'
+                        ? 'استقبال VIP بلا انتظار عند بوابة الوصول مع المساعدة في الحقائب حتى الفندق أو الكروز.'
+                        : 'Prompt flight tracking, terminal meet & greet, and direct hotel or cruise arrival transfer.'}
                     </p>
                   </div>
-                  <span className="text-xs font-bold text-nile bg-sand/60 px-3 py-1 rounded-full self-start sm:self-auto">
-                    {airportTrips.length} {t('trips.airportsAvailable')}
+                  <span className="text-xs font-bold text-nile bg-nile/10 px-3.5 py-1.5 rounded-full self-start sm:self-auto shrink-0">
+                    {airportTrips.length} {lang === 'ar' ? 'مطارات' : 'Airports'}
                   </span>
                 </div>
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -412,18 +413,20 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
 
             {/* GROUP 3: Day Excursions */}
             {excursionTrips.length > 0 && (
-              <div className="space-y-8">
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-ink/10 pb-4">
+              <div id="day-excursions" className="space-y-6 scroll-mt-24">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-ink/10">
                   <div>
-                    <h3 className="text-xl sm:text-2xl font-black text-ink">
-                      {t('trips.tabExcursion')}
+                    <h3 className="text-2xl sm:text-3xl font-black text-ink tracking-tight">
+                      {t('trips.tabExcursions')}
                     </h3>
-                    <p className="text-xs sm:text-sm text-muted mt-1">
-                      {t('trips.groupExcursionSub')}
+                    <p className="mt-1 text-xs sm:text-sm text-muted">
+                      {lang === 'ar'
+                        ? 'جولات يوم كامل خاصة لاستكشاف معالم مصر الأثرية والطبيعية بأعلى درجات الراحة والخصوصية.'
+                        : "Curated full-day private itineraries covering Egypt's most famous monuments and experiences."}
                     </p>
                   </div>
-                  <span className="text-xs font-bold text-nile bg-sand/60 px-3 py-1 rounded-full self-start sm:self-auto">
-                    {excursionTrips.length} {t('trips.excursionsAvailable')}
+                  <span className="text-xs font-bold text-nile bg-nile/10 px-3.5 py-1.5 rounded-full self-start sm:self-auto shrink-0">
+                    {excursionTrips.length} {lang === 'ar' ? 'جولات' : 'Excursions'}
                   </span>
                 </div>
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
