@@ -12,48 +12,32 @@ const ALLOWED_ORIGINS = [
   'https://submarinatrips.com',
   'https://www.submarinatrips.com',
   'http://localhost:5173',
-  'http://localhost:4173',
 ]
 
 const WHATSAPP_API_VERSION = 'v21.0'
 
 function getCorsHeaders(request: Request): Record<string, string> {
   const origin = request.headers.get('origin') || ''
-  const configuredOrigin = Deno.env.get('SITE_ORIGIN')
+  const configuredOrigin = Deno.env.get('SITE_ORIGIN')?.trim()
 
   const isAllowed =
     ALLOWED_ORIGINS.includes(origin) ||
-    origin.endsWith('.vercel.app') ||
-    origin === configuredOrigin
+    (Boolean(configuredOrigin) && origin === configuredOrigin)
 
-  const allowedOrigin = isAllowed
-    ? origin
-    : (configuredOrigin || 'https://submarinatrips.com')
+  const allowedOrigin = isAllowed ? origin : 'https://submarinatrips.com'
 
   return {
     'Access-Control-Allow-Origin': allowedOrigin,
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Max-Age': '86400',
+    'Vary': 'Origin',
   }
-}
-
-type Booking = {
-  public_token: string
-  guest_name: string
-  guest_phone: string
-  guest_email: string | null
-  pickup_location: string
-  dropoff_location: string
-  pickup_at: string
-  passengers: number
-  bags: number
-  notes: string | null
 }
 
 function json(body: unknown, status = 200, request?: Request): Response {
   const corsHeaders = request ? getCorsHeaders(request) : {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': 'https://submarinatrips.com',
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
   }
@@ -84,6 +68,11 @@ function formatPickup(value: string): string {
   }
 }
 
+function sanitizeHeader(str: string | null | undefined): string {
+  if (!str) return ''
+  return str.replace(/[\r\n\t]+/g, ' ').trim()
+}
+
 Deno.serve(async (request: Request) => {
   const corsHeaders = getCorsHeaders(request)
 
@@ -102,6 +91,8 @@ Deno.serve(async (request: Request) => {
     return json({ error: 'Method not allowed' }, 405, request)
   }
 
+  let token: string | null = null
+
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
@@ -110,83 +101,86 @@ Deno.serve(async (request: Request) => {
       return json({ error: 'Notifications unavailable: server configuration missing' }, 503, request)
     }
 
-  const body = (await request.json().catch(() => null)) as {
-    token?: unknown
-    driver_email?: unknown
-    subject?: unknown
-    body?: unknown
-    booking?: Partial<Booking>
-  } | null
+    const body = (await request.json().catch(() => null)) as {
+      token?: unknown
+    } | null
 
-  const token = typeof body?.token === 'string' ? body.token.trim() : null
-  if (!token) {
-    console.warn('[booking-notify] Bad request: "token" parameter is required.')
-    return json({ error: 'Invalid request: token is required' }, 400, request)
-  }
-
-  const supabase = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  })
-
-  // Query existing booking
-  const { data: existing, error: findError } = await supabase
-    .from('bookings')
-    .select('id, notified_at, public_token, guest_name, guest_phone, guest_email, pickup_location, dropoff_location, pickup_at, passengers, bags, notes')
-    .eq('public_token', token)
-    .maybeSingle()
-
-  if (findError) {
-    console.error(`[booking-notify] Database error querying booking for token "${token}":`, findError)
-  }
-
-  const fallbackBooking = body?.booking
-  if (!existing && !fallbackBooking) {
-    console.warn(`[booking-notify] Booking not found in database for token: "${token}"`)
-    return json({ error: 'Booking not found' }, 404, request)
-  }
-
-  // Read driver profile for recipient email & phone
-  const { data: profile, error: profileError } = await supabase
-    .from('driver_profile')
-    .select('phone, email')
-    .limit(1)
-    .maybeSingle()
-
-  if (profileError) {
-    console.warn('[booking-notify] Notice: Could not read driver_profile:', profileError)
-  }
-
-  // Update notified_at if booking exists in database
-  if (existing) {
-    try {
-      await supabase
-        .from('bookings')
-        .update({ notified_at: new Date().toISOString() })
-        .eq('public_token', token)
-    } catch (err) {
-      console.warn('[booking-notify] Notice: Could not update notified_at timestamp:', err)
+    token = typeof body?.token === 'string' ? body.token.trim() : null
+    if (!token) {
+      console.warn('[booking-notify] Bad request: "token" parameter is required.')
+      return json({ error: 'Invalid request: token is required' }, 400, request)
     }
-  }
 
-  const booking = (existing || fallbackBooking) as Booking
-  const pickup = formatPickup(booking.pickup_at)
-  const siteUrl = (Deno.env.get('SITE_URL') ?? 'https://submarinatrips.com').replace(/\/$/, '')
-  const statusUrl = `${siteUrl}/trip/${booking.public_token}`
+    const supabase = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
 
-  // 1. Email Notification Dispatch via Resend
-  let emailSent = false
-  let emailErrorDetails: unknown = null
-  const resendApiKey = Deno.env.get('RESEND_API_KEY')?.trim()
+    // 1. Atomic claim: update notified_at only if it is currently null
+    const { data: booking, error: claimError } = await supabase
+      .from('bookings')
+      .update({ notified_at: new Date().toISOString() })
+      .eq('public_token', token)
+      .is('notified_at', null)
+      .select('id, notified_at, public_token, guest_name, guest_phone, guest_email, pickup_location, dropoff_location, pickup_at, passengers, bags, notes')
+      .maybeSingle()
 
-  const defaultDriverEmail = 'sumbrina.tours@gmail.com'
-  const driverEmail =
-    profile?.email?.trim() ||
-    Deno.env.get('DRIVER_EMAIL')?.trim() ||
-    (typeof body?.driver_email === 'string' && body.driver_email.trim() ? body.driver_email.trim() : null) ||
-    defaultDriverEmail
+    if (claimError) {
+      console.error('[booking-notify] Database error claiming booking token:', claimError)
+      return json({ error: 'Internal server error' }, 500, request)
+    }
 
-  const verifiedSubject = `🚕 New Submarina Trips Booking: ${booking.pickup_location} → ${booking.dropoff_location}`
-  const verifiedBody = `
+    // 2. If no row returned, check if booking exists or was already notified
+    if (!booking) {
+      const { data: existingCheck, error: checkError } = await supabase
+        .from('bookings')
+        .select('id, notified_at')
+        .eq('public_token', token)
+        .maybeSingle()
+
+      if (checkError) {
+        console.error('[booking-notify] Database error checking existing booking token:', checkError)
+        return json({ error: 'Internal server error' }, 500, request)
+      }
+
+      if (!existingCheck) {
+        console.warn(`[booking-notify] Booking token not found in database: "${token}"`)
+        return json({ error: 'Booking not found' }, 404, request)
+      }
+
+      // Booking exists but was already claimed/notified: idempotent no-op
+      console.log(`[booking-notify] Booking token "${token}" was already notified. Skipping email dispatch.`)
+      return json({ ok: true, already_notified: true, token }, 200, request)
+    }
+
+    // 3. Read driver profile for recipient email & phone (Service Role bypasses RLS)
+    const { data: profile, error: profileError } = await supabase
+      .from('driver_profile')
+      .select('phone, email')
+      .limit(1)
+      .maybeSingle()
+
+    if (profileError) {
+      console.warn('[booking-notify] Notice: Could not read driver_profile:', profileError)
+    }
+
+    const pickup = formatPickup(booking.pickup_at)
+    const siteUrl = (Deno.env.get('SITE_URL') ?? 'https://submarinatrips.com').replace(/\/$/, '')
+    const statusUrl = `${siteUrl}/trip/${booking.public_token}`
+
+    // 4. Resolve recipient driver email strictly server-side (profile -> env -> fallback)
+    const defaultDriverEmail = 'sumbrina.tours@gmail.com'
+    const driverEmail =
+      profile?.email?.trim() ||
+      Deno.env.get('DRIVER_EMAIL')?.trim() ||
+      defaultDriverEmail
+
+    // 5. Sanitize subject against Header Injection (strip CR/LF)
+    const cleanPickup = sanitizeHeader(booking.pickup_location)
+    const cleanDropoff = sanitizeHeader(booking.dropoff_location)
+    const verifiedSubject = `🚕 New Submarina Trips Booking: ${cleanPickup} → ${cleanDropoff}`
+
+    // 6. Plain text email body
+    const verifiedBody = `
 SUBMARINA TRIPS - NEW BOOKING NOTIFICATION
 =============================================
 CUSTOMER DETAILS:
@@ -204,137 +198,134 @@ TRIP & ROUTE:
 
 Manage / View Status: ${statusUrl}
 =============================================
-  `.trim()
+    `.trim()
 
-  if (resendApiKey) {
-    const envFromEmail = Deno.env.get('RESEND_FROM_EMAIL')?.trim()
-    const fromAddress = envFromEmail || 'Submarina Trips <info@submarinatrips.com>'
+    // 7. Email Notification Dispatch via Resend
+    let emailSent = false
+    const resendApiKey = Deno.env.get('RESEND_API_KEY')?.trim()
 
-    console.log(`[booking-notify] Dispatching Resend email for token "${booking.public_token}":`)
-    console.log(`  - To: ${driverEmail}`)
-    console.log(`  - From: ${fromAddress}`)
+    if (resendApiKey) {
+      const envFromEmail = Deno.env.get('RESEND_FROM_EMAIL')?.trim()
+      const fromAddress = envFromEmail || 'Submarina Trips <info@submarinatrips.com>'
 
-    try {
-      let emailRes = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${resendApiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: fromAddress,
-          to: [driverEmail],
-          subject: verifiedSubject,
-          text: verifiedBody,
-        }),
-      })
-
-      if (!emailRes.ok) {
-        const errText = await emailRes.text().catch(() => 'unknown error')
-        console.error(`[booking-notify] Primary Resend send failed (status ${emailRes.status}) with from="${fromAddress}":`, errText)
-        emailErrorDetails = { status: emailRes.status, response: errText, sender: fromAddress }
-
-        // If domain is unverified on Resend, automatically fallback to Resend verified test address
-        if (!fromAddress.includes('onboarding@resend.dev')) {
-          console.log('[booking-notify] Retrying Resend dispatch with fallback sender: "Submarina Trips <onboarding@resend.dev>"')
-          const fallbackRes = await fetch('https://api.resend.com/emails', {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${resendApiKey}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              from: 'Submarina Trips <onboarding@resend.dev>',
-              to: [driverEmail],
-              subject: verifiedSubject,
-              text: verifiedBody,
-            }),
-          })
-
-          if (fallbackRes.ok) {
-            emailSent = true
-            const fallbackJson = await fallbackRes.json().catch(() => ({}))
-            console.log('[booking-notify] Resend email successfully delivered via fallback sender:', fallbackJson)
-          } else {
-            const fallbackErr = await fallbackRes.text().catch(() => 'unknown error')
-            console.error(`[booking-notify] Fallback Resend dispatch also failed (status ${fallbackRes.status}):`, fallbackErr)
-            emailErrorDetails = {
-              status: fallbackRes.status,
-              response: fallbackErr,
-              primary_error: errText,
-              sender: 'onboarding@resend.dev',
-            }
-          }
-        }
-      } else {
-        emailSent = true
-        const successData = await emailRes.json().catch(() => ({}))
-        console.log('[booking-notify] Resend email successfully delivered:', successData)
-      }
-    } catch (e) {
-      console.error('[booking-notify] Network exception calling Resend API:', e)
-      emailErrorDetails = String(e)
-    }
-  } else {
-    console.error('[booking-notify] Missing RESEND_API_KEY environment variable. Email could not be sent.')
-    emailErrorDetails = 'Missing RESEND_API_KEY environment variable in Supabase'
-  }
-
-  // 2. WhatsApp Notification (optional if configured)
-  let whatsappSent = false
-  const accessToken = Deno.env.get('WHATSAPP_ACCESS_TOKEN')
-  const phoneNumberId = Deno.env.get('WHATSAPP_PHONE_NUMBER_ID')
-  const recipient = digits(Deno.env.get('WHATSAPP_DRIVER_NUMBER') ?? profile?.phone ?? '')
-
-  if (accessToken && phoneNumberId && recipient) {
-    const message =
-      `🚕 Submarina Trips - New booking\n\n` +
-      `Guest: ${booking.guest_name}\n` +
-      `Phone: ${booking.guest_phone}\n` +
-      (booking.guest_email ? `Email: ${booking.guest_email}\n` : '') +
-      `Route: ${booking.pickup_location} → ${booking.dropoff_location}\n` +
-      `Pickup: ${pickup} (Cairo time)\n` +
-      `Travelers: ${booking.passengers} | Bags: ${booking.bags}\n` +
-      (booking.notes ? `Details: ${booking.notes}\n` : '') +
-      `\nOpen: ${statusUrl}`
-
-    try {
-      const waRes = await fetch(
-        `https://graph.facebook.com/${WHATSAPP_API_VERSION}/${phoneNumberId}/messages`,
-        {
+      try {
+        let emailRes = await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: {
-            Authorization: `Bearer ${accessToken}`,
+            Authorization: `Bearer ${resendApiKey}`,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            messaging_product: 'whatsapp',
-            to: recipient,
-            type: 'text',
-            text: { preview_url: false, body: message },
+            from: fromAddress,
+            to: [driverEmail],
+            subject: verifiedSubject,
+            text: verifiedBody,
           }),
-        },
-      )
-      whatsappSent = waRes.ok
-      if (!waRes.ok) {
-        const waErr = await waRes.text().catch(() => '')
-        console.warn('[booking-notify] WhatsApp dispatch returned error:', waErr)
-      }
-    } catch (waErr) {
-      console.warn('[booking-notify] WhatsApp dispatch exception:', waErr)
-    }
-  }
+        })
 
+        if (!emailRes.ok) {
+          const errText = await emailRes.text().catch(() => 'unknown error')
+          console.error(`[booking-notify] Primary Resend send failed (status ${emailRes.status}):`, errText)
+
+          // Fallback to Resend verified test address if custom domain is unverified
+          if (!fromAddress.includes('onboarding@resend.dev')) {
+            console.log('[booking-notify] Retrying Resend dispatch with fallback sender: "Submarina Trips <onboarding@resend.dev>"')
+            const fallbackRes = await fetch('https://api.resend.com/emails', {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${resendApiKey}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                from: 'Submarina Trips <onboarding@resend.dev>',
+                to: [driverEmail],
+                subject: verifiedSubject,
+                text: verifiedBody,
+              }),
+            })
+
+            if (fallbackRes.ok) {
+              emailSent = true
+            } else {
+              const fallbackErr = await fallbackRes.text().catch(() => 'unknown error')
+              console.error(`[booking-notify] Fallback Resend dispatch failed (status ${fallbackRes.status}):`, fallbackErr)
+            }
+          }
+        } else {
+          emailSent = true
+        }
+      } catch (e) {
+        console.error('[booking-notify] Network exception calling Resend API:', e)
+      }
+    } else {
+      console.error('[booking-notify] Missing RESEND_API_KEY environment variable. Email could not be sent.')
+    }
+
+    // 8. WhatsApp Notification (optional if configured)
+    let whatsappSent = false
+    const accessToken = Deno.env.get('WHATSAPP_ACCESS_TOKEN')
+    const phoneNumberId = Deno.env.get('WHATSAPP_PHONE_NUMBER_ID')
+    const recipient = digits(Deno.env.get('WHATSAPP_DRIVER_NUMBER') ?? profile?.phone ?? '')
+
+    if (accessToken && phoneNumberId && recipient) {
+      const message =
+        `🚕 Submarina Trips - New booking\n\n` +
+        `Guest: ${booking.guest_name}\n` +
+        `Phone: ${booking.guest_phone}\n` +
+        (booking.guest_email ? `Email: ${booking.guest_email}\n` : '') +
+        `Route: ${booking.pickup_location} → ${booking.dropoff_location}\n` +
+        `Pickup: ${pickup} (Cairo time)\n` +
+        `Travelers: ${booking.passengers} | Bags: ${booking.bags}\n` +
+        (booking.notes ? `Details: ${booking.notes}\n` : '') +
+        `\nOpen: ${statusUrl}`
+
+      try {
+        const waRes = await fetch(
+          `https://graph.facebook.com/${WHATSAPP_API_VERSION}/${phoneNumberId}/messages`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              messaging_product: 'whatsapp',
+              to: recipient,
+              type: 'text',
+              text: { preview_url: false, body: message },
+            }),
+          },
+        )
+        whatsappSent = waRes.ok
+        if (!waRes.ok) {
+          const waErr = await waRes.text().catch(() => '')
+          console.warn('[booking-notify] WhatsApp dispatch returned error status:', waRes.status)
+        }
+      } catch (waErr) {
+        console.warn('[booking-notify] WhatsApp dispatch exception:', waErr)
+      }
+    }
+
+    // 9. Rollback atomic claim if email failed to send, allowing a clean retry
+    if (!emailSent) {
+      console.warn(`[booking-notify] Email send failed. Rolling back notified_at for token "${token}".`)
+      try {
+        await supabase
+          .from('bookings')
+          .update({ notified_at: null })
+          .eq('public_token', token)
+      } catch (rollbackErr) {
+        console.error('[booking-notify] Rollback of notified_at failed:', rollbackErr)
+      }
+    }
+
+    // 10. Minimal response without PII, recipient email, or provider internal error strings
     return json(
       {
         ok: emailSent,
-        email_sent: emailSent,
-        whatsapp_sent: whatsappSent,
         token: booking.public_token,
-        recipient: driverEmail,
-        error: emailSent ? null : emailErrorDetails,
       },
-      200,
+      emailSent ? 200 : 502,
       request
     )
   } catch (fatalErr: unknown) {
@@ -342,8 +333,7 @@ Manage / View Status: ${statusUrl}
     return json(
       {
         ok: false,
-        email_sent: false,
-        error: fatalErr instanceof Error ? fatalErr.message : String(fatalErr),
+        token: token || undefined,
       },
       500,
       request
