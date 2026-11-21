@@ -11,29 +11,58 @@ import { Language } from '../context/I18nContext'
  * - All other countries -> fallback to navigator.language, then en.
  */
 export const COUNTRY_TO_LANG: Record<string, Language> = {
+  // English explicitly mapped
+  US: 'en',
+  GB: 'en',
+  CA: 'en',
+  AU: 'en',
+  NZ: 'en',
+  IE: 'en',
+  ZA: 'en',
+
   // French
   FR: 'fr',
   BE: 'fr',
   MC: 'fr',
+  LU: 'fr',
 
   // German
   DE: 'de',
   AT: 'de',
   CH: 'de',
+  LI: 'de',
 
   // Italian
   IT: 'it',
+  SM: 'it',
+  VA: 'it',
 
   // Spanish
   ES: 'es',
   MX: 'es',
   AR: 'es',
   CO: 'es',
+  CL: 'es',
+  PE: 'es',
+  VE: 'es',
+  EC: 'es',
+  GT: 'es',
+  CU: 'es',
+  BO: 'es',
+  DO: 'es',
+  HN: 'es',
+  PY: 'es',
+  SV: 'es',
+  NI: 'es',
+  CR: 'es',
+  PA: 'es',
+  UY: 'es',
 
   // Chinese
   CN: 'zh',
   TW: 'zh',
   HK: 'zh',
+  MO: 'zh',
   SG: 'zh',
 
   // Arabic
@@ -43,16 +72,36 @@ export const COUNTRY_TO_LANG: Record<string, Language> = {
   KW: 'ar',
   QA: 'ar',
   JO: 'ar',
+  OM: 'ar',
+  BH: 'ar',
+  LB: 'ar',
+  IQ: 'ar',
+  LY: 'ar',
+  SD: 'ar',
+  MA: 'ar',
+  DZ: 'ar',
+  TN: 'ar',
+  YE: 'ar',
+  SY: 'ar',
+  PS: 'ar',
 }
 
 /**
- * Maps a 2-letter ISO country code to one of our 7 supported languages.
- * Returns null if the country is not mapped to a specific language.
+ * Maps a 2-letter ISO country code to one of our 7 supported languages:
+ * - Arabic countries -> ar
+ * - French countries -> fr
+ * - German countries -> de
+ * - Italian countries -> it
+ * - Spanish countries -> es
+ * - Chinese countries -> zh
+ * - All other countries in the world (US, GB, CA, and any country outside the 6 groups) -> en
+ * Returns null ONLY when countryCode is missing or empty.
  */
 export function mapCountryToLanguage(countryCode: string | null | undefined): Language | null {
   if (!countryCode) return null
   const code = countryCode.trim().toUpperCase()
-  return COUNTRY_TO_LANG[code] || null
+  if (!code) return null
+  return COUNTRY_TO_LANG[code] || 'en'
 }
 
 /**

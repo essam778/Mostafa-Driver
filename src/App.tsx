@@ -50,7 +50,7 @@ function RootRedirect() {
 
     let isMounted = true
     const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 1200)
+    const timer = setTimeout(() => controller.abort(), 2500)
 
     detectGeoLanguage(controller.signal)
       .then((detected) => {

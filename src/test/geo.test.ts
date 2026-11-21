@@ -54,11 +54,11 @@ describe('Geo-Routing & Country Language Mapping', () => {
       expect(mapCountryToLanguage('JO')).toBe('ar')
     })
 
-    it('returns null for unmapped countries, triggering fallback to browser language', () => {
-      expect(mapCountryToLanguage('US')).toBeNull()
-      expect(mapCountryToLanguage('GB')).toBeNull()
-      expect(mapCountryToLanguage('JP')).toBeNull()
-      expect(mapCountryToLanguage('BR')).toBeNull()
+    it('maps English and all other international countries to en: US, GB, JP, BR', () => {
+      expect(mapCountryToLanguage('US')).toBe('en')
+      expect(mapCountryToLanguage('GB')).toBe('en')
+      expect(mapCountryToLanguage('JP')).toBe('en')
+      expect(mapCountryToLanguage('BR')).toBe('en')
       expect(mapCountryToLanguage(null)).toBeNull()
       expect(mapCountryToLanguage(undefined)).toBeNull()
       expect(mapCountryToLanguage('')).toBeNull()
@@ -116,11 +116,23 @@ describe('Geo-Routing & Country Language Mapping', () => {
       expect(result).toBe('ar')
     })
 
-    it('falls back to browser language if country is not mapped', async () => {
-      vi.spyOn(navigator, 'language', 'get').mockReturnValue('it-IT')
+    it('maps US and international visitors to en', async () => {
+      vi.spyOn(navigator, 'language', 'get').mockReturnValue('ar-EG')
       const mockFetch = vi.fn().mockResolvedValue({
         ok: true,
         json: async () => ({ country: 'US' }),
+      } as unknown as Response)
+      vi.stubGlobal('fetch', mockFetch)
+
+      const result = await detectGeoLanguage()
+      expect(result).toBe('en')
+    })
+
+    it('falls back to browser language if country could not be detected from /api/geo', async () => {
+      vi.spyOn(navigator, 'language', 'get').mockReturnValue('it-IT')
+      const mockFetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ country: '' }),
       } as unknown as Response)
       vi.stubGlobal('fetch', mockFetch)
 
