@@ -48,6 +48,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { autoTranslateRoute } from '../../lib/translateRoute'
+import { sendCustomerDecisionEmail } from '../../lib/email'
 
 interface CustomWindow extends Window {
   webkitAudioContext?: typeof AudioContext
@@ -466,11 +467,22 @@ export default function Dashboard() {
 
   async function handleConfirmDecision(openWhatsApp = false) {
     if (!activeBooking || !modalMode) return
+
+    // 1. Validate price when approving
+    if (modalMode === 'approved') {
+      const trimmedPrice = finalPrice.trim()
+      const numPrice = Number(trimmedPrice)
+      if (!trimmedPrice || isNaN(numPrice) || numPrice <= 0) {
+        setModalErr('Please enter a valid cash price greater than $0 USD.')
+        return
+      }
+    }
+
     setSaving(true)
     setErr('')
     setModalErr('')
 
-    const parsedPrice = modalMode === 'approved' && finalPrice ? Number(finalPrice) : null
+    const parsedPrice = modalMode === 'approved' ? Number(finalPrice.trim()) : null
 
     // 1. Try official RPC decide_booking
     let updateSuccess = false
@@ -515,12 +527,6 @@ export default function Dashboard() {
 
     setSaving(false)
 
-    showNotification(
-      modalMode === 'approved'
-        ? `Trip for ${activeBooking.guest_name} confirmed at $${parsedPrice || 0} USD!`
-        : `Reservation for ${activeBooking.guest_name} declined.`
-    )
-
     if (openWhatsApp && activeBooking.guest_phone) {
       const cleanPhone = activeBooking.guest_phone.replace(/\D/g, '')
       const msg = encodeURIComponent(
@@ -530,8 +536,42 @@ export default function Dashboard() {
       window.open(`https://wa.me/${cleanPhone}?text=${msg}`, '_blank')
     }
 
+    // Capture booking values before closing modal
+    const bookingToken = activeBooking.public_token
+    const guestName = activeBooking.guest_name
+
     closeBookingModal()
     loadData()
+
+    // Notify customer via email if guest_email exists on the booking
+    let emailFeedback = ''
+    if (bookingToken) {
+      try {
+        const emailResult = await sendCustomerDecisionEmail(bookingToken)
+        if (emailResult === 'sent') {
+          emailFeedback = 'Confirmation email sent to customer.'
+        } else if (emailResult === 'skipped_no_email') {
+          emailFeedback = 'No customer email on file, contact the customer on WhatsApp.'
+        } else if (emailResult === 'already_sent') {
+          emailFeedback = 'Customer was already emailed for this status.'
+        } else {
+          emailFeedback = 'Email delivery failed, please contact customer on WhatsApp.'
+        }
+      } catch (err) {
+        if (import.meta.env.DEV) {
+          console.error('[Dashboard] Error sending customer decision email:', err)
+        }
+        emailFeedback = 'Email delivery failed, please contact customer on WhatsApp.'
+      }
+    } else {
+      emailFeedback = 'No customer email on file, contact the customer on WhatsApp.'
+    }
+
+    showNotification(
+      modalMode === 'approved'
+        ? `Trip for ${guestName} confirmed at $${parsedPrice || 0} USD! ${emailFeedback}`
+        : `Reservation for ${guestName} declined. ${emailFeedback}`
+    )
   }
 
   async function handleDeleteBooking(id: string) {
@@ -1698,9 +1738,16 @@ export default function Dashboard() {
 
                             {/* Guest Name & Route */}
                             <div className="min-w-0 max-w-full">
-                              <h3 className="text-base sm:text-lg font-black text-slate-900 truncate">
-                                {b.guest_name}
-                              </h3>
+                              <div className="flex items-center gap-2">
+                                <h3 className="text-base sm:text-lg font-black text-slate-900 truncate">
+                                  {b.guest_name}
+                                </h3>
+                                {!b.guest_email && (
+                                  <span className="text-[10px] font-semibold text-slate-400 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 shrink-0">
+                                    No email
+                                  </span>
+                                )}
+                              </div>
                               <p className="text-xs sm:text-sm font-bold text-nile mt-0.5 flex items-start gap-1.5 min-w-0">
                                 <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400 mt-0.5" />
                                 <span className="break-words min-w-0">
