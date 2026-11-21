@@ -83,7 +83,7 @@ export default function Home() {
     logo: 'https://submarinatrips.com/logo-512.png',
     image: 'https://images.unsplash.com/photo-1539650116574-8efeb43e2750?auto=format&fit=crop&w=1200&q=80',
     description: t('hero.sub'),
-    telephone: '+201098459135',
+    telephone: '+201146075858',
     address: {
       '@type': 'PostalAddress',
       addressLocality: 'Luxor',
