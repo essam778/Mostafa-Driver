@@ -50,3 +50,45 @@ export async function sendDriverBookingEmail(payload: BookingEmailPayload): Prom
 
   return false
 }
+
+export type CustomerDecisionEmailResult = 'sent' | 'skipped_no_email' | 'already_sent' | 'failed'
+
+/**
+ * Dispatches an email notification to the customer when the driver approves or rejects a booking.
+ */
+export async function sendCustomerDecisionEmail(token: string): Promise<CustomerDecisionEmailResult> {
+  if (import.meta.env.DEV) {
+    console.log('[Submarina Trips Dispatch] Invoking customer decision notification')
+  }
+
+  try {
+    const { data, error } = await supabase.functions.invoke('booking-decision-notify', {
+      body: { token },
+    })
+
+    if (error) {
+      if (import.meta.env.DEV) {
+        console.error('[Submarina Trips Dispatch] Customer decision notification invocation error:', error)
+      }
+      return 'failed'
+    }
+
+    if (data?.skipped === 'no_email') {
+      return 'skipped_no_email'
+    }
+    if (data?.skipped === 'already_sent') {
+      return 'already_sent'
+    }
+    if (data?.ok) {
+      return 'sent'
+    }
+
+    return 'failed'
+  } catch (err) {
+    if (import.meta.env.DEV) {
+      console.error('[Submarina Trips Dispatch] Network or invocation error calling booking-decision-notify:', err)
+    }
+    return 'failed'
+  }
+}
+
