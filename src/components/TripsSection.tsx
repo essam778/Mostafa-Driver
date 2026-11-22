@@ -1,6 +1,8 @@
 import { useState, useMemo, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { supabase, Destination, resolveDriverPhone } from '../lib/supabase'
+import type { Destination } from '../lib/types'
+import { resolveDriverPhone } from '../lib/types'
+import { fetchDestinations } from '../lib/publicApi'
 import type { TripCard } from '../data/trips'
 import { getLocalizedTrip } from '../data/tripTranslations'
 import { useI18n } from '../context/I18nContext'
@@ -25,25 +27,14 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
   const driverPhone = resolveDriverPhone()
 
   useEffect(() => {
-    supabase
-      .from('destinations')
-      .select('*')
-      .eq('is_active', true)
-      .order('sort_order', { ascending: true })
-      .then(
-        ({ data, error }) => {
-          if (error || !data) {
-            console.warn('[TripsSection] Destinations load notice:', error)
-            setDbError(true)
-            return
-          }
-          setDbTrips(filterActiveDestinations(data as Destination[]))
-        },
-        (err: unknown) => {
-          console.warn('[TripsSection] Custom destinations load notice:', err)
-          setDbError(true)
-        }
-      )
+    fetchDestinations()
+      .then((data) => {
+        setDbTrips(filterActiveDestinations(data))
+      })
+      .catch((err: unknown) => {
+        console.warn('[TripsSection] Custom destinations load notice:', err)
+        setDbError(true)
+      })
   }, [])
 
   // Build unified trip cards strictly from the DB destinations rows
@@ -89,20 +80,22 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
         <Link
           to={`/${lang}/trips/${trip.slug}`}
           className="relative h-48 sm:h-52 w-full overflow-hidden bg-sand/30 block cursor-pointer"
-          aria-label={`View full details for ${trip.title}`}
+          aria-label={`${trip.title} - ${t('trips.details')}`}
         >
           <img
             src={trip.imageUrl}
-            alt={trip.title}
+            alt=""
+            aria-hidden="true"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
             loading="lazy"
+            decoding="async"
             width="600"
             height="340"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
 
           {/* Badges */}
-          <div className="absolute top-3 inset-x-3 flex items-center justify-between gap-2 pointer-events-none">
+          <div aria-hidden="true" className="absolute top-3 inset-x-3 flex items-center justify-between gap-2 pointer-events-none">
             {isVipOverDay ? (
               <span className="rounded-full bg-gradient-to-r from-amber-600 to-amber-500 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white shadow-md">
                 {lang === 'ar' ? 'جولة VIP فاخرة' : 'VIP EXCURSION'}
@@ -137,7 +130,7 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
             <Link
               to={`/${lang}/trips/${trip.slug}`}
               className={`${isVipOverDay ? 'hover:text-amber-700' : 'hover:text-nile'} transition-colors`}
-              aria-label={`View full details for ${trip.title}`}
+              aria-label={trip.title}
             >
               {trip.title}
             </Link>
@@ -283,7 +276,7 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
               <Link
                 to={`/${lang}/trips/${trip.slug}`}
                 className="inline-flex h-10 min-h-[40px] items-center justify-center rounded-xl bg-sand/80 px-2.5 sm:px-3 text-xs font-bold text-ink hover:bg-sand transition-all border border-ink/10 whitespace-nowrap shrink-0"
-                aria-label={`View full details for ${trip.title}`}
+                aria-label={`${t('trips.details')}: ${trip.title}`}
               >
                 {t('trips.details')}
               </Link>
@@ -295,7 +288,7 @@ export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
                       ? 'bg-gradient-to-r from-amber-600 via-amber-500 to-amber-700 hover:from-ink hover:to-ink shadow-amber-600/25'
                       : 'bg-nile hover:bg-ink'
                   }`}
-                  aria-label={`Book trip ${trip.title}`}
+                  aria-label={`${isBalloon ? (lang === 'ar' ? 'احجز الآن' : 'Book Now') : t('trips.bookBtn')}: ${trip.title}`}
                 >
                   <span className="whitespace-nowrap">{isBalloon ? (lang === 'ar' ? 'احجز الآن' : 'Book Now') : t('trips.bookBtn')}</span>
                   <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180 shrink-0" />

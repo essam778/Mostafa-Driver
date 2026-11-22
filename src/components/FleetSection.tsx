@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { PhoneCall, Car } from 'lucide-react'
 import { useI18n } from '../context/I18nContext'
-import { supabase, cleanPhone } from '../lib/supabase'
+import { cleanPhone } from '../lib/types'
+import { fetchPhotos } from '../lib/publicApi'
 
 interface FleetSectionProps {
   phone?: string | null
@@ -22,35 +23,10 @@ export default function FleetSection({ phone = '201010846281' }: FleetSectionPro
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    supabase
-      .from('destinations')
-      .select('id, name, badge, image_url, description')
-      .ilike('slug', 'fleet-photo-%')
-      .eq('is_active', true)
-      .order('slug', { ascending: false })
-      .then(
-        ({ data }) => {
-          if (data && data.length > 0) {
-            const mapped = data
-              .map((d) => ({
-                id: d.id,
-                url: d.image_url || '',
-                tag: d.badge || 'Executive Fleet',
-                caption: d.name || d.description || 'Submarina Modern Fleet',
-              }))
-              .filter((p) => p.url)
-            setPhotos(mapped)
-          } else {
-            setPhotos([])
-          }
-          setLoading(false)
-        },
-        (err: unknown) => {
-          console.warn('[FleetSection] Custom fleet photos load notice:', err)
-          setPhotos([])
-          setLoading(false)
-        }
-      )
+    fetchPhotos('fleet-photo-%').then((items) => {
+      setPhotos(items)
+      setLoading(false)
+    })
   }, [])
 
   return (
@@ -99,6 +75,8 @@ export default function FleetSection({ phone = '201010846281' }: FleetSectionPro
                   className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                   loading="lazy"
                   decoding="async"
+                  width="400"
+                  height="300"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
                 <div className="absolute bottom-3.5 left-3.5 right-3.5 text-white">

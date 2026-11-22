@@ -1,0 +1,98 @@
+{
+  "runs": {
+    "mobile": [
+      {
+        "performance": 50,
+        "accessibility": 91,
+        "best-practices": 96,
+        "seo": 100,
+        "fcp": 768.565,
+        "lcp": 4999.585,
+        "tbt": 2894.2850000000003,
+        "cls": 0.003981513562116141,
+        "speed_index": 4446.784918716479
+      },
+      {
+        "performance": 51,
+        "accessibility": 91,
+        "best-practices": 96,
+        "seo": 100,
+        "fcp": 769.886,
+        "lcp": 5309.657999999999,
+        "tbt": 1731.5570000000002,
+        "cls": 0.003981513562116141,
+        "speed_index": 4030.7579795552265
+      },
+      {
+        "performance": 49,
+        "accessibility": 91,
+        "best-practices": 96,
+        "seo": 100,
+        "fcp": 773.6107999999999,
+        "lcp": 5170.8324,
+        "tbt": 3185.1946,
+        "cls": 0.003981513562116141,
+        "speed_index": 4502.513682320435
+      }
+    ],
+    "desktop": [
+      {
+        "performance": 74,
+        "accessibility": 91,
+        "best-practices": 96,
+        "seo": 100,
+        "fcp": 219.63479999999998,
+        "lcp": 1090.2584999999995,
+        "tbt": 580,
+        "cls": 0.01158892996196483,
+        "speed_index": 1218.9799314881352
+      },
+      {
+        "performance": 68,
+        "accessibility": 91,
+        "best-practices": 96,
+        "seo": 100,
+        "fcp": 226.06719999999996,
+        "lcp": 1908.94868,
+        "tbt": 480.9999999999999,
+        "cls": 0.01158892996196483,
+        "speed_index": 1748.7802370500926
+      },
+      {
+        "performance": 67,
+        "accessibility": 91,
+        "best-practices": 96,
+        "seo": 100,
+        "fcp": 217.88039999999995,
+        "lcp": 1379.5288,
+        "tbt": 711.0000000000001,
+        "cls": 0.01158892996196483,
+        "speed_index": 1870.9064489774214
+      }
+    ]
+  },
+  "medians": {
+    "mobile": {
+      "performance": 50,
+      "accessibility": 91,
+      "best-practices": 96,
+      "seo": 100,
+      "fcp": 769.886,
+      "lcp": 5170.8324,
+      "tbt": 2894.2850000000003,
+      "cls": 0.003981513562116141,
+      "speed_index": 4446.784918716479
+    },
+    "desktop": {
+      "performance": 68,
+      "accessibility": 91,
+      "best-practices": 96,
+      "seo": 100,
+      "fcp": 219.63479999999998,
+      "lcp": 1379.5288,
+      "tbt": 580,
+      "cls": 0.01158892996196483,
+      "speed_index": 1748.7802370500926
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { STATIC_TRIPS, type TripCard, type TripCategory } from '../data/trips'
-import type { Destination } from './supabase'
+import type { Destination } from './types'
 import {
   getTripPricingOffer,
   isBookable,

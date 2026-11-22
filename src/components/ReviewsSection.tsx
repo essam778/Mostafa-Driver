@@ -1,8 +1,8 @@
 import { useState, useEffect, FormEvent } from 'react'
 import { Star, CheckCircle, Plus, X, MessageSquareQuote, ShieldCheck, Heart } from 'lucide-react'
-import { supabase } from '../lib/supabase'
 import CountrySelect, { COUNTRIES } from './CountrySelect'
 import { useI18n } from '../context/I18nContext'
+import { fetchApprovedReviews } from '../lib/publicApi'
 
 export interface RealReview {
   id: string
@@ -34,28 +34,58 @@ export default function ReviewsSection() {
 
   async function loadReviews() {
     setLoading(true)
-    const { data, error } = await supabase
-      .from('reviews')
-      // Only the columns rendered in the card — omit any server-only fields
-      .select('id,guest_name,guest_country,guest_flag,trip_route,rating,review_text,is_verified,created_at')
-      .eq('is_approved', true)
-      .order('created_at', { ascending: false })
-      .limit(30) // cap at 30 — plenty for social proof, prevents unbounded fetches
-
-    if (!error && data) {
+    const data = await fetchApprovedReviews()
+    if (data && data.length > 0) {
       setReviews(data as RealReview[])
     }
     setLoading(false)
   }
 
   useEffect(() => {
+    let channel: any = null
+    let isMounted = true
+
     loadReviews()
-    const ch = supabase
-      .channel('reviews-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'reviews' }, loadReviews)
-      .subscribe()
+
+    async function setupRealtime() {
+      try {
+        const { supabase } = await import('../lib/supabase')
+        if (!isMounted) return
+        channel = supabase
+          .channel('reviews-realtime')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'reviews' }, () => {
+            loadReviews()
+          })
+          .subscribe()
+      } catch (err) {
+        console.warn('[ReviewsSection] Realtime setup notice:', err)
+      }
+    }
+
+    const onPageHide = () => {
+      if (channel) {
+        try {
+          channel.unsubscribe()
+        } catch {}
+        channel = null
+      }
+    }
+
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        setupRealtime()
+      }
+    }
+
+    window.addEventListener('pagehide', onPageHide)
+    window.addEventListener('pageshow', onPageShow)
+    setupRealtime()
+
     return () => {
-      supabase.removeChannel(ch)
+      isMounted = false
+      window.removeEventListener('pagehide', onPageHide)
+      window.removeEventListener('pageshow', onPageShow)
+      onPageHide()
     }
   }, [])
 
@@ -75,6 +105,7 @@ export default function ReviewsSection() {
       review_text: text.trim(),
     }
 
+    const { supabase } = await import('../lib/supabase')
     const { error } = await supabase.from('reviews').insert([payload])
     setSubmitting(false)
 

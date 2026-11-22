@@ -1,12 +1,31 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Route, Routes, Navigate, useParams, Outlet } from 'react-router-dom'
-import { Analytics } from '@vercel/analytics/react'
 import Navbar from './components/Navbar'
 import { CurrencyProvider } from './context/CurrencyContext'
 import { I18nProvider, useI18n, Language, LANGUAGES } from './context/I18nContext'
-import { detectGeoLanguage, getBrowserLanguage } from './lib/geo'
 
-const Home = lazy(() => import('./pages/Home'))
+const AnalyticsDeferred = lazy(() => {
+  return new Promise<{ default: React.ComponentType }>((resolve) => {
+    const isLocal =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+
+    if (isLocal) {
+      resolve({ default: () => null })
+      return
+    }
+
+    const load = () =>
+      import('@vercel/analytics/react').then((m) => ({ default: m.Analytics }))
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      ;(window as any).requestIdleCallback(() => resolve(load()))
+    } else {
+      setTimeout(() => resolve(load()), 2000)
+    }
+  })
+})
+
+import Home from './pages/Home'
 const TripDetailPage = lazy(() => import('./pages/TripDetailPage'))
 const TripStatus = lazy(() => import('./pages/TripStatus'))
 const Dashboard = lazy(() => import('./pages/driver/Dashboard'))
@@ -52,16 +71,15 @@ function RootRedirect() {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 2500)
 
-    detectGeoLanguage(controller.signal)
-      .then((detected) => {
-        if (isMounted) {
-          setTargetLang(detected)
-        }
-      })
-      .catch(() => {
-        if (isMounted) {
-          setTargetLang(getBrowserLanguage())
-        }
+    import('./lib/geo')
+      .then(({ detectGeoLanguage, getBrowserLanguage }) => {
+        return detectGeoLanguage(controller.signal)
+          .then((detected) => {
+            if (isMounted) setTargetLang(detected)
+          })
+          .catch(() => {
+            if (isMounted) setTargetLang(getBrowserLanguage())
+          })
       })
       .finally(() => {
         clearTimeout(timer)
@@ -124,7 +142,9 @@ export default function App() {
             <Route path="*" element={<Navigate to="/en" replace />} />
           </Routes>
         </Suspense>
-        <Analytics />
+        <Suspense fallback={null}>
+          <AnalyticsDeferred />
+        </Suspense>
       </CurrencyProvider>
     </I18nProvider>
   )

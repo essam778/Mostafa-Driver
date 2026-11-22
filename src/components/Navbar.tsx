@@ -4,7 +4,6 @@ import { Menu, X, Car, UserCheck, User, ArrowRight, ShieldCheck, LogOut, Globe }
 import LanguageSwitcher from './LanguageSwitcher'
 import { useI18n, LANGUAGES, Language, getLocalizedPath } from '../context/I18nContext'
 import { FlagIcon } from './FlagIcon'
-import { supabase } from '../lib/supabase'
 import InstallPwaButton from './InstallPwaButton'
 
 export default function Navbar() {
@@ -18,30 +17,73 @@ export default function Navbar() {
   const [isAdmin, setIsAdmin] = useState(false)
 
   useEffect(() => {
-    let lastUserId: string | null | undefined = undefined
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      const u = session?.user ?? null
-      const currentId = u?.id ?? null
-
-      if (lastUserId === currentId) return
-      lastUserId = currentId
-
-      setUser(u)
-      if (u) {
-        const { data: isDrv } = await supabase.rpc('is_driver')
-        setIsAdmin(Boolean(isDrv))
-      } else {
-        setIsAdmin(false)
+    let hasToken = false
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i)
+        if (key && key.startsWith('sb-') && key.endsWith('-auth-token')) {
+          hasToken = true
+          break
+        }
       }
-    })
+    } catch {}
 
-    return () => subscription.unsubscribe()
+    if (!hasToken) {
+      return
+    }
+
+    let lastUserId: string | null | undefined = undefined
+    let isMounted = true
+    let unsub: (() => void) | undefined
+
+    const initAuth = async () => {
+      try {
+        const { supabase } = await import('../lib/supabase')
+        if (!isMounted) return
+
+        const {
+          data: { subscription },
+        } = supabase.auth.onAuthStateChange(async (_event, session) => {
+          const u = session?.user ?? null
+          const currentId = u?.id ?? null
+
+          if (lastUserId === currentId) return
+          lastUserId = currentId
+
+          setUser(u)
+          if (u) {
+            const { data: isDrv } = await supabase.rpc('is_driver')
+            if (isMounted) setIsAdmin(Boolean(isDrv))
+          } else {
+            if (isMounted) setIsAdmin(false)
+          }
+        })
+
+        unsub = () => subscription.unsubscribe()
+      } catch (err) {
+        console.warn('[Navbar] Auth check notice:', err)
+      }
+    }
+
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      const id = (window as any).requestIdleCallback(initAuth)
+      return () => {
+        isMounted = false
+        ;(window as any).cancelIdleCallback(id)
+        unsub?.()
+      }
+    } else {
+      const timer = setTimeout(initAuth, 1200)
+      return () => {
+        isMounted = false
+        clearTimeout(timer)
+        unsub?.()
+      }
+    }
   }, [])
 
   const handleSignOut = async () => {
+    const { supabase } = await import('../lib/supabase')
     await supabase.auth.signOut()
     setUser(null)
     setIsAdmin(false)
@@ -165,6 +207,7 @@ export default function Navbar() {
                   onClick={handleSignOut}
                   className="rounded-full p-1.5 text-muted hover:text-ink hover:bg-sand transition-colors"
                   title={t('nav.logout')}
+                  aria-label={t('nav.logout')}
                 >
                   <LogOut className="h-3.5 w-3.5" />
                 </button>
@@ -184,6 +227,7 @@ export default function Navbar() {
                   onClick={handleSignOut}
                   className="rounded-full p-1.5 text-muted hover:text-ink hover:bg-sand transition-colors"
                   title={t('nav.logout')}
+                  aria-label={t('nav.logout')}
                 >
                   <LogOut className="h-3.5 w-3.5" />
                 </button>

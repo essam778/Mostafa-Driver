@@ -40,6 +40,7 @@ export default function LanguageSwitcher({ className = '' }: { className?: strin
         className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-ink/15 bg-white/95 px-3.5 py-2 text-xs font-bold text-ink shadow-sm transition-all hover:bg-sand/80 focus:outline-none focus:ring-2 focus:ring-nile"
         aria-expanded={open}
         aria-haspopup="true"
+        aria-label="Change Language"
         title="Change Language / Changer de langue / Sprache wählen / 语言选择"
       >
         <FlagIcon code={currentOption.code} className="w-4 h-3 rounded-[2px]" />

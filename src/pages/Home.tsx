@@ -1,9 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { HelpCircle, ChevronDown } from 'lucide-react'
-import { supabase, DriverProfile } from '../lib/supabase'
+import type { DriverProfile } from '../lib/types'
+import { fetchDriverProfile } from '../lib/publicApi'
 import WhatsAppButton from '../components/WhatsAppButton'
-import Footer from '../components/Footer'
 import HeroSection from '../components/HeroSection'
 import { useI18n } from '../context/I18nContext'
 import SeoHead from '../components/SeoHead'
@@ -13,10 +13,11 @@ const FleetSection = lazy(() => import('../components/FleetSection'))
 const TouristsSection = lazy(() => import('../components/TouristsSection'))
 const ReviewsSection = lazy(() => import('../components/ReviewsSection'))
 const TripsSection = lazy(() => import('../components/TripsSection'))
+const Footer = lazy(() => import('../components/Footer'))
 
-function SectionSkeleton() {
+function SectionSkeleton({ minHeight = 'min-h-[400px]' }: { minHeight?: string }) {
   return (
-    <div className="py-16 px-4 animate-pulse">
+    <div className={`py-16 px-4 animate-pulse ${minHeight} [contain-intrinsic-size:auto_400px]`}>
       <div className="mx-auto max-w-[1280px] space-y-4">
         <div className="h-4 w-32 bg-sand rounded" />
         <div className="h-8 w-64 bg-sand rounded" />
@@ -30,7 +31,7 @@ function DeferredSection({
   children,
   id,
   className = '',
-  rootMargin = '150px 0px',
+  rootMargin = '200px 0px',
   fallback,
 }: {
   children: ReactNode
@@ -93,14 +94,9 @@ export default function Home() {
   }), [t])
 
   useEffect(() => {
-    supabase
-      .from('driver_profile')
-      .select('id,name,title,photo_url,bio,phone,experience_years,car_model,rating,reviews_count,is_available')
-      .limit(1)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data) setDriverProfile(data as DriverProfile)
-      })
+    fetchDriverProfile().then((data) => {
+      if (data) setDriverProfile(data)
+    })
   }, [])
 
   return (
@@ -119,7 +115,7 @@ export default function Home() {
 
       {/* Trips Section: Intercity, Airport, Over-Day Tours & Excursions */}
       <DeferredSection
-        rootMargin="250px 0px"
+        rootMargin="60px 0px"
         fallback={<div aria-hidden="true" className="min-h-[420px] bg-paper sm:min-h-[560px]" />}
       >
         <Suspense fallback={<SectionSkeleton />}>
@@ -213,7 +209,14 @@ export default function Home() {
       </section>
 
       {/* Footer */}
-      <Footer phone={driverProfile?.phone} />
+      <DeferredSection
+        rootMargin="200px 0px"
+        fallback={<div aria-hidden="true" className="min-h-[480px] bg-ink [contain-intrinsic-size:auto_480px]" />}
+      >
+        <Suspense fallback={<div aria-hidden="true" className="min-h-[480px] bg-ink" />}>
+          <Footer phone={driverProfile?.phone} />
+        </Suspense>
+      </DeferredSection>
 
       {/* Floating WhatsApp Button */}
       <WhatsAppButton phone={driverProfile?.phone} />

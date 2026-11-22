@@ -1,5 +1,5 @@
 import type { VehicleType, TripType } from '../data/trips'
-import type { Destination } from './supabase'
+import type { Destination } from './types'
 
 export interface VehiclePriceOffer {
   oneWay: number

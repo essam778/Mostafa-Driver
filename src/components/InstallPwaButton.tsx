@@ -61,9 +61,9 @@ export default function InstallPwaButton({ className = '' }: { className?: strin
     <button
       type="button"
       onClick={handleInstallClick}
-      className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs font-black text-emerald-800 hover:bg-emerald-500 hover:text-white transition-all shadow-sm ${className}`}
+      className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3.5 py-2 text-xs font-black text-emerald-300 hover:bg-emerald-500 hover:text-white transition-all shadow-sm ${className}`}
       title="Submarina Trips"
-      aria-label="Install Submarina Trips App"
+      aria-label={`${t('footer.installApp')} - Submarina Trips`}
     >
       <Smartphone className="h-3.5 w-3.5" />
       <span>{t('footer.installApp')}</span>

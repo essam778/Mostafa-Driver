@@ -48,11 +48,6 @@ export default defineConfig({
             return 'vendor-supabase'
           }
 
-          // Animation library
-          if (id.includes('/motion/')) {
-            return 'vendor-motion'
-          }
-
           // Icon library — tree-shaken at build time but still its own chunk
           if (id.includes('lucide-react')) {
             return 'vendor-icons'

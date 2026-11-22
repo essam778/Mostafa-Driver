@@ -5,61 +5,92 @@ import { useI18n } from '../context/I18nContext'
 
 interface HeroSlide {
   url: string
+  avifUrl?: string
   alt: string
   caption: string
   location: string
+  width: number
+  height: number
 }
 
 const HERO_SLIDES: HeroSlide[] = [
   {
     url: '/images/hero-1.webp',
+    avifUrl: '/images/hero-1-1600.avif',
     alt: 'Ancient Kom Ombo Temple on the Nile River illuminated at night',
     caption: 'Kom Ombo Temple & River Nile Highway',
     location: 'Aswan & Kom Ombo',
+    width: 1600,
+    height: 873,
   },
   {
     url: '/images/hero-2.webp',
+    avifUrl: '/images/hero-2.avif',
     alt: 'Luxor Day Tour ancient Thebes monument columns and tombs',
     caption: 'Luxor West Bank & Valley of the Kings',
     location: 'West Bank, Luxor',
+    width: 720,
+    height: 540,
   },
   {
     url: '/images/hero-3.webp',
+    avifUrl: '/images/hero-3.avif',
     alt: 'Luxor Temple illuminated at night with magnificent illuminated pillars',
     caption: 'Luxor Temple by Night & Avenue of Sphinxes',
     location: 'Luxor, Egypt',
+    width: 736,
+    height: 552,
   },
   {
     url: '/images/hero-4.webp',
+    avifUrl: '/images/hero-4.avif',
     alt: 'Crystal clear turquoise Red Sea coast and luxury chauffeur routes',
     caption: 'Red Sea Coastal Transfer & Resorts',
     location: 'Hurghada & El Gouna',
+    width: 735,
+    height: 490,
   },
   {
     url: '/images/hero-5.webp',
+    avifUrl: '/images/hero-5.avif',
     alt: 'Majestic ancient Egyptian temple architecture in Luxor',
     caption: 'Karnak & Luxor Temple Private Circuits',
     location: 'East Bank, Luxor',
+    width: 735,
+    height: 490,
   },
 ]
 
 export default function HeroSection() {
   const { t, lang, isRtl } = useI18n()
   const [currentIndex, setCurrentIndex] = useState(0)
+  const [slidesReady, setSlidesReady] = useState(false)
+
+  // Delay mounting background carousel slides 2-5 until after initial render is idle
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      const handle = (window as any).requestIdleCallback(() => setSlidesReady(true), { timeout: 3000 })
+      return () => (window as any).cancelIdleCallback(handle)
+    }
+    const timer = setTimeout(() => setSlidesReady(true), 2000)
+    return () => clearTimeout(timer)
+  }, [])
 
   // Cycle through 5 photos one after another with smooth animation
   useEffect(() => {
+    if (!slidesReady) return
     const timer = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % HERO_SLIDES.length)
     }, 4500)
     return () => clearInterval(timer)
-  }, [])
+  }, [slidesReady])
 
   return (
     <section className="relative flex min-h-[75vh] sm:min-h-[88vh] items-center justify-center overflow-hidden bg-ink pt-24 pb-14 sm:pt-32 sm:pb-20">
       {/* 5-Photo Carousel Background with Smooth Cross-Fade Animation */}
       <div className="absolute inset-0 z-0 overflow-hidden">
         {HERO_SLIDES.map((slide, idx) => {
+          if (idx > 0 && !slidesReady) return null
           const isActive = idx === currentIndex
           return (
             <div
@@ -68,18 +99,48 @@ export default function HeroSection() {
                 isActive ? 'opacity-100 z-10' : 'opacity-0 z-0'
               }`}
             >
-              <img
-                src={slide.url}
-                alt={slide.alt}
-                className={`h-full w-full object-cover transition-transform duration-[6000ms] ease-out ${
-                  isActive ? 'scale-105' : 'scale-100'
-                }`}
-                loading={idx === 0 ? 'eager' : 'lazy'}
-                decoding={idx === 0 ? 'sync' : 'async'}
-                fetchPriority={idx === 0 ? 'high' : 'auto'}
-                width="1920"
-                height="1080"
-              />
+              {idx === 0 ? (
+                <picture>
+                  <source
+                    type="image/avif"
+                    srcSet="/images/hero-1-480.avif 480w, /images/hero-1-800.avif 800w, /images/hero-1-1200.avif 1200w, /images/hero-1-1600.avif 1600w"
+                    sizes="100vw"
+                  />
+                  <source
+                    type="image/webp"
+                    srcSet="/images/hero-1-480.webp 480w, /images/hero-1-800.webp 800w, /images/hero-1-1200.webp 1200w, /images/hero-1-1600.webp 1600w"
+                    sizes="100vw"
+                  />
+                  <img
+                    src="/images/hero-1-800.webp"
+                    alt={slide.alt}
+                    className={`h-full w-full object-cover transition-transform duration-[6000ms] ease-out ${
+                      isActive ? 'scale-105' : 'scale-100'
+                    }`}
+                    loading="eager"
+                    decoding="sync"
+                    {...({ fetchpriority: 'high' } as any)}
+                    width={slide.width}
+                    height={slide.height}
+                  />
+                </picture>
+              ) : (
+                <picture>
+                  {slide.avifUrl && <source type="image/avif" srcSet={slide.avifUrl} />}
+                  <img
+                    src={slide.url}
+                    alt={slide.alt}
+                    className={`h-full w-full object-cover transition-transform duration-[6000ms] ease-out ${
+                      isActive ? 'scale-105' : 'scale-100'
+                    }`}
+                    loading="lazy"
+                    decoding="async"
+                    {...({ fetchpriority: 'low' } as any)}
+                    width={slide.width}
+                    height={slide.height}
+                  />
+                </picture>
+              )}
             </div>
           )
         })}
@@ -144,17 +205,21 @@ export default function HeroSection() {
         </div>
 
         {/* Carousel Navigation Dots */}
-        <div className="mt-8 sm:mt-12 flex items-center justify-center gap-2">
+        <div className="mt-8 sm:mt-12 flex items-center justify-center gap-1 sm:gap-2">
           {HERO_SLIDES.map((slide, i) => (
             <button
               key={slide.caption}
               type="button"
               onClick={() => setCurrentIndex(i)}
               aria-label={`Go to slide ${i + 1}`}
-              className={`h-2 rounded-full transition-all duration-300 ${
-                i === currentIndex ? 'w-7 bg-amber-400 shadow-md' : 'w-2 bg-white/40 hover:bg-white/70'
-              }`}
-            />
+              className="flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            >
+              <span
+                className={`block h-2 rounded-full transition-all duration-300 ${
+                  i === currentIndex ? 'w-7 bg-amber-400 shadow-md' : 'w-2 bg-white/40 hover:bg-white/70'
+                }`}
+              />
+            </button>
           ))}
         </div>
       </div>
