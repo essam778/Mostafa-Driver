@@ -98,11 +98,19 @@ export default function TripStatus() {
   }
 
   const cancelTrip = async () => {
+    if (t?.pickup_at && new Date(t.pickup_at).getTime() <= Date.now() + 3 * 3600 * 1000) {
+      alert(
+        'Trips cannot be cancelled online within 3 hours of scheduled pickup. Please message Captain Mostafa directly on WhatsApp.'
+      )
+      return
+    }
     if (!window.confirm(tr('status.confirmCancelPrompt'))) return
     setCancelling(true)
     const { error } = await supabase.rpc('cancel_booking', { p_token: token })
     setCancelling(false)
-    if (!error) {
+    if (error) {
+      alert(error.message)
+    } else {
       if (token) {
         supabase.functions.invoke('booking-cancel-notify', { body: { token } }).catch(() => {})
       }

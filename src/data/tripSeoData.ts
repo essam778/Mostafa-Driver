@@ -400,37 +400,129 @@ export const TRIP_SEO_DATA: Record<string, Record<Language, LocalizedSeoContent>
   },
 }
 
+function formatHighIntentTitle(slug: string, lang: Language): { title: string; keyword: string; desc: string } {
+  const slugTitles: Record<string, { en: string; ar: string; de: string; fr: string; es: string; it: string; zh: string }> = {
+    'luxor-hurghada': {
+      en: 'Private Transfer Luxor to Hurghada | Private Car & HiAce Van',
+      de: 'Privater Transfer Luxor nach Hurghada | Auto & Van',
+      fr: 'Transfert Privé Louxor vers Hurghada | Voiture & Van',
+      es: 'Traslado Privado Lúxor a Hurghada | Coche & Van',
+      it: 'Transfer Privato Luxor a Hurghada | Auto & Van',
+      zh: '卢克索到赫尔格达专属包车 | 轿车与商务车',
+      ar: 'توصيل سياحي خاص من الأقصر إلى الغردقة | سيارة وفان',
+    },
+    'luxor-marsa-alam': {
+      en: 'Private Transfer Luxor to Marsa Alam | Red Sea Resort Chauffeur',
+      de: 'Privater Transfer Luxor nach Marsa Alam | Rotes Meer Chauffeur',
+      fr: 'Transfert Privé Louxor vers Marsa Alam | Chauffeur Mer Rouge',
+      es: 'Traslado Privado Lúxor a Marsa Alam | Chófer Mar Rojo',
+      it: 'Transfer Privato Luxor a Marsa Alam | Autista Mar Rosso',
+      zh: '卢克索到马萨阿拉姆专属包车 | 红海度假直达',
+      ar: 'توصيل سياحي خاص من الأقصر إلى مرسى علم | سيارة حديثة',
+    },
+    'aswan-marsa-alam': {
+      en: 'Private Transfer Aswan to Marsa Alam | Direct Desert Highway Car',
+      de: 'Privater Transfer Assuan nach Marsa Alam | Direkter Chauffeur',
+      fr: 'Transfert Privé Assouan vers Marsa Alam | Voiture Directe',
+      es: 'Traslado Privado Asuán a Marsa Alam | Coche Directo',
+      it: 'Transfer Privato Assuan a Marsa Alam | Auto Privata',
+      zh: '阿斯旺到马萨阿拉姆专属包车 | 沙漠公路直达',
+      ar: 'توصيل خاص من أسوان إلى مرسى علم | سيارة سياحية مكيفة',
+    },
+    'luxor-cairo': {
+      en: 'Private Transfer Luxor to Cairo | Long-Distance Executive Chauffeur',
+      de: 'Privater Transfer Luxor nach Kairo | Langstrecken-Chauffeur',
+      fr: 'Transfert Privé Louxor vers Le Caire | Chauffeur Longue Distance',
+      es: 'Traslado Privado Lúxor a El Cairo | Chófer Larga Distancia',
+      it: 'Transfer Privato Luxor a Il Cairo | Autista Lunga Distanza',
+      zh: '卢克索到开罗专属长途包车 | 豪华行政司导',
+      ar: 'توصيل سياحي خاص من الأقصر إلى القاهرة | سيارة وسائق محترف',
+    },
+    'aswan-airport': {
+      en: 'Aswan Airport Transfer (ASW) | Private Meet & Greet Chauffeur',
+      de: 'Flughafentransfer Assuan (ASW) | Privater Chauffeur mit Namensschild',
+      fr: 'Transfert Aéroport d’Assouan (ASW) | Accueil Privé Chauffeur',
+      es: 'Traslado Aeropuerto de Asuán (ASW) | Chófer Privado con Cartel',
+      it: 'Transfer Aeroporto di Assuan (ASW) | Accoglienza Privata',
+      zh: '阿斯旺机场专属接送机 (ASW) | 举牌接驾司导',
+      ar: 'استقبال وتوصيل مطار أسوان الدولي (ASW) | سائق خاص مع لافتة ترحيب',
+    },
+    'hurghada-airport': {
+      en: 'Hurghada Airport Transfer (HRG) | Private Hotel & Resort Chauffeur',
+      de: 'Flughafentransfer Hurghada (HRG) | Privater Hotel & Resort Chauffeur',
+      fr: 'Transfert Aéroport d’Hurghada (HRG) | Chauffeur Privé Hôtel & Resort',
+      es: 'Traslado Aeropuerto de Hurghada (HRG) | Chófer Privado a Hotel',
+      it: 'Transfer Aeroporto di Hurghada (HRG) | Autista Privato Hotel & Resort',
+      zh: '赫尔格达机场专属接送机 (HRG) | 红海度假村专属直达',
+      ar: 'استقبال وتوصيل مطار الغردقة الدولي (HRG) | سائق خاص للفنادق والمنتجعات',
+    },
+    'luxor-hot-air-balloon': {
+      en: 'Luxor Sunrise Hot Air Balloon Ride | VIP Flight & Hotel Transfers',
+      de: 'Luxor Heißluftballon zum Sonnenaufgang | VIP-Flug & Transfers',
+      fr: 'Vol en Montgolfière au Lever du Soleil à Louxor | Vol VIP & Transferts',
+      es: 'Paseo en Globo Aerostático al Amanecer en Lúxor | Vuelo VIP & Traslados',
+      it: 'Giro in Mongolfiera all’Alba a Luxor | Volo VIP & Transfer',
+      zh: '卢克索日出热气球体验 | VIP 飞行与酒店门到门接送',
+      ar: 'رحلة منطاد الهواء الساخن عند شروق الشمس بالأقصر | طيران VIP مع التوصيل',
+    },
+    'luxor-over-day-tour': {
+      en: 'Luxor East & West Bank Day Tour | Private Chauffeur & Temples',
+      de: 'Luxor Tagestour Ost- & Westufer | Privater Chauffeur & Tempel',
+      fr: 'Excursion d’une Journée à Louxor | Chauffeur Privé Rives Est et Ouest',
+      es: 'Tour de un Día en Lúxor | Chófer Privado Orilla Oriental y Occidental',
+      it: 'Tour Giornaliero a Luxor | Autista Privato Rive Est e Ovest',
+      zh: '卢克索东西两岸全日包车游览 | 专属司导随行带您畅游神庙与帝王谷',
+      ar: 'جولة سياحية خاصة ليوم كامل في الأقصر | البر الشرقي والغربي والمعابد',
+    },
+    'aswan-over-day-tour': {
+      en: 'Aswan Private Day Tour | Philae Temple, High Dam & Obelisk Chauffeur',
+      de: 'Assuan Private Tagestour | Philae-Tempel, Hochdamm & Obelisk Chauffeur',
+      fr: 'Excursion d’une Journée à Assouan | Temple de Philae, Haut Barrage & Obélisque',
+      es: 'Tour Privado de un Día en Asuán | Templo de File, Presa Alta y Obelisco',
+      it: 'Tour Privato Giornaliero ad Assuan | Tempio di File, Alta Diga e Obelisco',
+      zh: '阿斯旺专属全日包车游览 | 菲莱神庙、阿斯旺大坝与未完成方尖碑',
+      ar: 'جولة سياحية خاصة ليوم كامل في أسوان | معبد فيلة والسد العالي والمسلة',
+    },
+    'luxor-aswan-temple-route': {
+      en: 'Luxor to Aswan Temple Route Transfer | Edfu & Kom Ombo Stops Included',
+      de: 'Luxor nach Assuan Tempelroute Transfer | Inklusive Edfu & Kom Ombo',
+      fr: 'Transfert Louxor vers Assouan avec Arrêts Temples | Edfou & Kom Ombo',
+      es: 'Traslado Lúxor a Asuán con Paradas en Templos | Edfu y Kom Ombo Incluidos',
+      it: 'Transfer Luxor ad Assuan con Soste ai Templi | Edfu e Kom Ombo Inclusi',
+      zh: '卢克索至阿斯旺神庙文化专线包车 | 经停埃德夫神庙与双神庙',
+      ar: 'توصيل الأقصر إلى أسوان عبر طريق المعابد | يشمل التوقف في إدفو وكوم أمبو',
+    },
+  }
+
+  const custom = slugTitles[slug]?.[lang] || slugTitles[slug]?.en
+  if (custom) {
+    return {
+      title: `${custom} | Submarina Trips`,
+      keyword: custom.split('|')[0].trim(),
+      desc: `Book ${custom.split('|')[0].trim()} with Submarina Trips. Door-to-door private chauffeur, modern AC fleet, fixed cash USD rates, and zero advance deposit.`,
+    }
+  }
+
+  const cleanName = slug.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+  return {
+    title: `Private Transfer ${cleanName} | Submarina Trips`,
+    keyword: `Private transfer ${cleanName}`,
+    desc: `Book private transfer ${cleanName} with Submarina Trips. Door-to-door pickup, modern AC sedan or HiAce van, fixed cash USD rates.`,
+  }
+}
+
 // Fallback helper to construct high-intent SEO content for any trip slug
 export function getTripSeoContent(slug: string, lang: Language): LocalizedSeoContent {
   const specific = TRIP_SEO_DATA[slug]?.[lang]
   if (specific) return specific
 
-  // Generate dynamic fallback based on language
-  const titles: Record<Language, string> = {
-    en: 'Private Chauffeur & Excursion Transfer | Submarina Trips',
-    de: 'Privater Transfer & Ausflug | Submarina Trips',
-    fr: 'Transfert Privé & Excursion | Submarina Trips',
-    zh: '专属包车与精彩游览 | Submarina Trips',
-    it: 'Transfer Privato ed Escursione | Submarina Trips',
-    es: 'Traslado Privado y Excursión | Submarina Trips',
-    ar: 'توصيل سياحي خاص وجولات مميزة | Submarina Trips',
-  }
-
-  const descriptions: Record<Language, string> = {
-    en: 'Book fixed cash USD private transfers and bespoke excursions across Egypt with Submarina Trips. Modern AC fleet, licensed chauffeurs, and zero advance deposit.',
-    de: 'Buchen Sie private Transfers und Ausflüge in Ägypten mit Submarina Trips zum festen USD-Barpreis. Moderne Fahrzeugflotte mit Klimaanlage und Meet & Greet.',
-    fr: 'Réservez votre transfert privé et vos excursions en Égypte avec Submarina Trips. Véhicules modernes climatisés, chauffeurs agréés et paiement en espèces.',
-    zh: '预订 Submarina Trips 埃及专属包车与包车一日游。一口价固定美元现金，现代空调车队，持证专业司导，零预付款。',
-    it: 'Prenota transfer privati ed escursioni su misura in Egitto con Submarina Trips. Prezzi fissi in USD in contanti, flotta moderna e autisti autorizzati.',
-    es: 'Reserva traslados privados y excursiones en Egipto con Submarina Trips. Tarifas fijas en efectivo en USD, flota moderna con aire acondicionado y sin depósito.',
-    ar: 'احجز توصيل خاص وجولات سياحية مميزة في مصر مع Submarina Trips بأسعار ثابتة بالدولار بدون مقدم وسيارات حديثة مكيفة.',
-  }
+  const dynamicInfo = formatHighIntentTitle(slug, lang)
 
   return {
-    searchKeyword: 'Private transfer Egypt',
-    metaTitle: titles[lang] || titles.en,
-    metaDesc: descriptions[lang] || descriptions.en,
-    h1Title: titles[lang] || titles.en,
+    searchKeyword: dynamicInfo.keyword,
+    metaTitle: dynamicInfo.title,
+    metaDesc: dynamicInfo.desc,
+    h1Title: dynamicInfo.keyword,
     tagline: '100% Fixed Cash USD Rates · Complimentary Meet & Greet · Zero Deposit Required',
     itinerary: [
       { step: 1, title: 'Pickup & VIP Meet & Greet', time: '0 min', desc: 'Personal chauffeur meets you with a customized name sign.' },

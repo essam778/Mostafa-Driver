@@ -3,7 +3,9 @@ import { useNavigate, Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import { supabase, Booking, Destination } from '../../lib/supabase'
 import { STATIC_TRIPS } from '../../data/trips'
-import { validateRouteEditorInput, normalizeWhatsAppPhone } from '../../lib/validation'
+import { validateRouteEditorInput, normalizeWhatsAppPhone, detectBookingRiskSignals } from '../../lib/validation'
+import { getCountryInfo } from '../../lib/analytics'
+import CustomSelect, { SelectOption } from '../../components/ui/CustomSelect'
 import ImageUpload from '../../components/ImageUpload'
 import {
   Car,
@@ -47,6 +49,12 @@ import {
   Loader2,
   Plane,
   Sparkles,
+  Activity,
+  Globe,
+  Database,
+  AlertTriangle,
+  Archive,
+  Inbox,
 } from 'lucide-react'
 import { autoTranslateRoute } from '../../lib/translateRoute'
 import { translateRouteWithGemini } from '../../lib/geminiTranslate'
@@ -363,7 +371,61 @@ interface NewBookingAlert {
 }
 
 type DecisionType = 'approved' | 'rejected'
-type ViewMode = 'dispatch' | 'routes' | 'gallery' | 'reviews' | 'analytics' | 'settings'
+type ViewMode = 'dispatch' | 'routes' | 'gallery' | 'reviews' | 'analytics' | 'settings' | 'health'
+
+const REVIEW_ROUTE_OPTIONS: SelectOption[] = [
+  { value: 'Luxor ↔ Aswan', label: 'Luxor ↔ Aswan' },
+  { value: 'Luxor ↔ Hurghada', label: 'Luxor ↔ Hurghada' },
+  { value: 'Luxor ↔ Marsa Alam', label: 'Luxor ↔ Marsa Alam' },
+  { value: 'Hurghada to Luxor Full-Day Excursion', label: 'Hurghada to Luxor Full-Day' },
+  { value: 'Luxor Sunrise Hot Air Balloon', label: 'Hot Air Balloon' },
+  { value: 'Airport Transfer VIP', label: 'Airport Transfer VIP' },
+]
+
+const REVIEW_RATING_OPTIONS: SelectOption<number>[] = [
+  { value: 5, label: '⭐⭐⭐⭐⭐ (5 Stars)' },
+  { value: 4, label: '⭐⭐⭐⭐ (4 Stars)' },
+  { value: 3, label: '⭐⭐⭐ (3 Stars)' },
+]
+
+const EDIT_RATING_OPTIONS: SelectOption<number>[] = [
+  { value: 5, label: '⭐⭐⭐⭐⭐ (5 Stars)' },
+  { value: 4, label: '⭐⭐⭐⭐ (4 Stars)' },
+  { value: 3, label: '⭐⭐⭐ (3 Stars)' },
+  { value: 2, label: '⭐⭐ (2 Stars)' },
+  { value: 1, label: '⭐ (1 Star)' },
+]
+
+const FLEET_TAG_OPTIONS: SelectOption[] = [
+  { value: 'Executive Sedan', label: 'Executive Sedan' },
+  { value: 'VIP Luxury Vehicle', label: 'VIP Luxury Vehicle' },
+  { value: 'Modern Toyota HiAce Van', label: 'Modern Toyota HiAce Van' },
+  { value: 'Ice-Cold AC & Cleanliness', label: 'Ice-Cold AC & Cleanliness' },
+  { value: 'Licensed Tourism Chauffeur', label: 'Licensed Tourism Chauffeur' },
+  { value: 'Airport Terminal Fleet', label: 'Airport Terminal Fleet' },
+]
+
+const TOURIST_TAG_OPTIONS: SelectOption[] = [
+  { value: 'Meet & Greet VIP', label: 'Meet & Greet VIP' },
+  { value: 'Happy Travelers', label: 'Happy Travelers' },
+  { value: 'Airport Terminal Arrival', label: 'Airport Terminal Arrival' },
+  { value: 'Private Temple Excursion', label: 'Private Temple Excursion' },
+  { value: 'Family Egypt Journey', label: 'Family Egypt Journey' },
+]
+
+const ARCHIVE_MONTH_OPTIONS: SelectOption[] = (() => {
+  const options: SelectOption[] = []
+  const date = new Date()
+  for (let i = 0; i < 24; i++) {
+    const d = new Date(date.getFullYear(), date.getMonth() - i, 1)
+    const yyyy = d.getFullYear()
+    const mm = String(d.getMonth() + 1).padStart(2, '0')
+    const value = `${yyyy}-${mm}`
+    const label = d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    options.push({ value, label })
+  }
+  return options
+})()
 
 export default function Dashboard() {
   const nav = useNavigate()
@@ -383,6 +445,23 @@ export default function Dashboard() {
     return typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'default'
   })
   const [newBookingAlert, setNewBookingAlert] = useState<NewBookingAlert | null>(null)
+
+  // Dispatch Mode & Monthly Archive
+  const [dispatchMode, setDispatchMode] = useState<'active' | 'archive'>('active')
+  const [archiveMonth, setArchiveMonth] = useState<string>(() => {
+    const now = new Date()
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  })
+  const [archiveRows, setArchiveRows] = useState<Booking[] | null>(null)
+  const [archiveLoading, setArchiveLoading] = useState(false)
+
+  // Visitor Analytics & System Health Telemetry
+  const [siteVisits, setSiteVisits] = useState<{ id: string; country_code: string; page_path: string; device_type: string; created_at: string }[]>([])
+  const [clientErrorLogs, setClientErrorLogs] = useState<{ id: string; message: string; stack: string | null; page_path: string | null; user_agent: string | null; created_at: string }[]>([])
+  const [dbLatencyMs, setDbLatencyMs] = useState<number | null>(null)
+  const [testingPing, setTestingPing] = useState(false)
+  const [retryingEmailToken, setRetryingEmailToken] = useState<string | null>(null)
+  const [clearingLogs, setClearingLogs] = useState(false)
 
   // Booking filtering
   const [activeTab, setActiveTab] = useState<'pending' | 'approved' | 'rejected' | 'cancelled' | 'all'>('pending')
@@ -529,6 +608,42 @@ export default function Dashboard() {
       setReviews(rData)
     }
 
+    // Measure DB Ping Latency
+    try {
+      const pStart = performance.now()
+      const { error: pingErr } = await supabase.from('bookings').select('id', { count: 'exact', head: true }).limit(1)
+      const pEnd = performance.now()
+      if (!pingErr) {
+        setDbLatencyMs(Math.round(pEnd - pStart))
+      }
+    } catch {
+      // ignore ping error
+    }
+
+    // Load Visitor Analytics (Graceful if table not yet migrated)
+    try {
+      const { data: vData } = await supabase
+        .from('site_visits')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(500)
+      if (vData) setSiteVisits(vData)
+    } catch {
+      // table may not exist yet
+    }
+
+    // Load Client Error Logs (Graceful if table not yet migrated)
+    try {
+      const { data: errData } = await supabase
+        .from('client_error_logs')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(100)
+      if (errData) setClientErrorLogs(errData)
+    } catch {
+      // table may not exist yet
+    }
+
     if (queryErrors.length > 0) {
       setErr(queryErrors.join(' | '))
     } else {
@@ -537,6 +652,95 @@ export default function Dashboard() {
 
     setLoading(false)
   }, [nav])
+
+  const testDbPing = useCallback(async () => {
+    setTestingPing(true)
+    const start = performance.now()
+    try {
+      const { error } = await supabase.from('bookings').select('id', { count: 'exact', head: true }).limit(1)
+      const end = performance.now()
+      if (!error) {
+        setDbLatencyMs(Math.round(end - start))
+      } else {
+        setDbLatencyMs(-1)
+      }
+    } catch {
+      setDbLatencyMs(-1)
+    } finally {
+      setTestingPing(false)
+    }
+  }, [])
+
+  const loadArchiveBookings = useCallback(async (monthStr: string) => {
+    setArchiveLoading(true)
+    try {
+      const [year, month] = monthStr.split('-').map(Number)
+      const startIso = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0)).toISOString()
+      const endIso = new Date(Date.UTC(year, month, 1, 0, 0, 0)).toISOString()
+
+      const { data, error } = await supabase
+        .from('bookings')
+        .select('*')
+        .gte('pickup_at', startIso)
+        .lt('pickup_at', endIso)
+        .order('pickup_at', { ascending: false })
+
+      if (!error && data) {
+        setArchiveRows(data)
+      } else {
+        setArchiveRows(rows.filter((b) => (b.pickup_at || b.created_at || '').startsWith(monthStr)))
+      }
+    } catch {
+      setArchiveRows(rows.filter((b) => (b.pickup_at || b.created_at || '').startsWith(monthStr)))
+    } finally {
+      setArchiveLoading(false)
+    }
+  }, [rows])
+
+  const handleRetryNotify = async (booking: Booking) => {
+    const token = booking.public_token || booking.id
+    setRetryingEmailToken(token)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const { error } = await supabase.functions.invoke('booking-notify', {
+        body: { token },
+        headers: session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : undefined,
+      })
+      if (error) {
+        alert(`Email notification dispatch failed: ${error.message}`)
+      } else {
+        showNotification(`Driver notification email sent successfully for ${booking.guest_name}!`)
+        await loadData()
+      }
+    } catch (notifyErr: unknown) {
+      const msg = notifyErr instanceof Error ? notifyErr.message : 'Unknown error'
+      alert(`Failed to dispatch notification: ${msg}`)
+    } finally {
+      setRetryingEmailToken(null)
+    }
+  }
+
+  const handleClearClientLogs = async () => {
+    if (!window.confirm('Are you sure you want to clear all client error logs?')) return
+    setClearingLogs(true)
+    try {
+      const { error } = await supabase
+        .from('client_error_logs')
+        .delete()
+        .neq('id', '00000000-0000-0000-0000-000000000000')
+      if (error) {
+        alert(`Could not clear logs: ${error.message}`)
+      } else {
+        setClientErrorLogs([])
+        showNotification('Client error telemetry cleared.')
+      }
+    } catch (clearErr: unknown) {
+      const msg = clearErr instanceof Error ? clearErr.message : 'Unknown error'
+      alert(`Error clearing logs: ${msg}`)
+    } finally {
+      setClearingLogs(false)
+    }
+  }
 
   useEffect(() => {
     loadData()
@@ -1443,8 +1647,33 @@ export default function Dashboard() {
     }
   }
 
+  // Active / Upcoming vs Monthly Archive Data Resolution
+  const archiveData = archiveRows ?? rows.filter((b) => (b.pickup_at || b.created_at || '').startsWith(archiveMonth))
+  const archiveSummary = {
+    total: archiveData.length,
+    approved: archiveData.filter((b) => b.status === 'approved').length,
+    cancelled: archiveData.filter((b) => b.status === 'cancelled').length,
+    revenue: archiveData
+      .filter((b) => b.status === 'approved')
+      .reduce((sum, b) => sum + extractBookingPrice(b, destinations), 0),
+  }
+
+  const oneDayAgoIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+  const displaySourceBookings = dispatchMode === 'archive'
+    ? archiveData
+    : rows.filter((b) => {
+        if (b.status === 'pending') return true
+        if (b.status === 'approved') {
+          return !b.pickup_at || b.pickup_at >= oneDayAgoIso || (b.created_at && b.created_at >= oneDayAgoIso)
+        }
+        if (b.status === 'cancelled') {
+          return (b.created_at && b.created_at >= oneDayAgoIso) || (b.pickup_at && b.pickup_at >= oneDayAgoIso)
+        }
+        return (b.created_at && b.created_at >= oneDayAgoIso)
+      })
+
   // Filter Bookings
-  const filteredBookings = rows.filter((b) => {
+  const filteredBookings = displaySourceBookings.filter((b) => {
     if (activeTab !== 'all' && b.status !== activeTab) return false
     if (!search.trim()) return true
     const q = search.toLowerCase()
@@ -1477,11 +1706,82 @@ export default function Dashboard() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-800">
-        <div className="flex flex-col items-center gap-3">
-          <RefreshCw className="h-8 w-8 animate-spin text-nile" />
-          <p className="text-sm font-semibold tracking-wider text-slate-600">Loading Submarina Dispatch Hub…</p>
-        </div>
+      <div className="min-h-screen w-full max-w-full overflow-x-hidden flex flex-col lg:flex-row bg-slate-50 text-slate-800 antialiased font-sans animate-pulse">
+        {/* Sidebar Skeleton (hidden on mobile, visible on desktop) */}
+        <aside className="hidden lg:flex w-64 border-r border-slate-200 bg-white flex-col justify-between shrink-0 p-5 space-y-6">
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
+              <div className="size-9 rounded-xl bg-slate-200" />
+              <div className="space-y-1.5 flex-1">
+                <div className="h-4 w-28 bg-slate-200 rounded" />
+                <div className="h-3 w-16 bg-slate-100 rounded" />
+              </div>
+            </div>
+            <div className="space-y-2 pt-2">
+              {[...Array(6)].map((_, i) => (
+                <div key={i} className="h-9 w-full bg-slate-100 rounded-xl" />
+              ))}
+            </div>
+          </div>
+          <div className="p-3 bg-slate-100 rounded-xl h-16" />
+        </aside>
+
+        {/* Main Content Area Skeleton */}
+        <main className="flex-1 flex flex-col min-w-0">
+          {/* Header Skeleton */}
+          <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-4 flex items-center justify-between">
+            <div className="space-y-2">
+              <div className="h-6 w-48 bg-slate-200 rounded-lg" />
+              <div className="h-3.5 w-64 bg-slate-100 rounded" />
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="h-9 w-9 bg-slate-200 rounded-xl" />
+              <div className="h-9 w-24 bg-slate-200 rounded-xl" />
+            </div>
+          </div>
+
+          {/* Body Skeleton */}
+          <div className="p-4 sm:p-6 space-y-6 max-w-7xl">
+            {/* 4 KPI Cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="rounded-2xl bg-white border border-slate-200 p-4 space-y-3">
+                  <div className="h-3 w-20 bg-slate-200 rounded" />
+                  <div className="h-7 w-16 bg-slate-200 rounded-lg" />
+                </div>
+              ))}
+            </div>
+
+            {/* Filter / Search Bar Skeleton */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              <div className="h-10 w-full sm:w-80 bg-slate-200 rounded-xl" />
+              <div className="h-10 w-full sm:w-64 bg-slate-200 rounded-xl" />
+            </div>
+
+            {/* Booking Cards Skeleton */}
+            <div className="space-y-4">
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="h-5 w-20 bg-slate-200 rounded-full" />
+                      <div className="h-4 w-32 bg-slate-100 rounded" />
+                    </div>
+                    <div className="h-7 w-20 bg-slate-200 rounded-lg" />
+                  </div>
+                  <div className="space-y-2">
+                    <div className="h-5 w-44 bg-slate-200 rounded" />
+                    <div className="h-4 w-72 bg-slate-100 rounded" />
+                  </div>
+                  <div className="flex gap-2">
+                    <div className="h-7 w-24 bg-slate-100 rounded-lg" />
+                    <div className="h-7 w-24 bg-slate-100 rounded-lg" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </main>
       </div>
     )
   }
@@ -1658,6 +1958,26 @@ export default function Dashboard() {
                 <span>Platform Settings</span>
               </div>
             </button>
+
+            <button
+              type="button"
+              onClick={() => setCurrentView('health')}
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                currentView === 'health'
+                  ? 'bg-nile text-white font-black shadow-md shadow-nile/20'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Activity className="h-4 w-4" />
+                <span>System Health</span>
+              </div>
+              {clientErrorLogs.length > 0 && (
+                <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-800">
+                  {clientErrorLogs.length}
+                </span>
+              )}
+            </button>
           </nav>
         </div>
 
@@ -1698,7 +2018,7 @@ export default function Dashboard() {
           <button
             type="button"
             onClick={() => setMobileNavOpen(true)}
-            className="p-2 -ml-2 rounded-xl text-slate-700 hover:bg-slate-100 transition-colors"
+            className="min-h-[44px] min-w-[44px] p-2.5 -ml-2 rounded-xl text-slate-700 hover:bg-slate-100 transition-colors flex items-center justify-center touch-manipulation"
             aria-label="Open Navigation Menu"
           >
             <Menu className="h-6 w-6" />
@@ -1716,14 +2036,14 @@ export default function Dashboard() {
               setSoundEnabled(!soundEnabled)
               if (!soundEnabled) playBookingChime()
             }}
-            className={`p-2 rounded-xl border text-xs ${soundEnabled ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-white border-slate-200 text-slate-400'}`}
+            className={`min-h-[44px] min-w-[44px] p-2.5 rounded-xl border text-xs flex items-center justify-center touch-manipulation ${soundEnabled ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-white border-slate-200 text-slate-400'}`}
           >
             {soundEnabled ? <Volume2 className="h-4 w-4 text-amber-600" /> : <VolumeX className="h-4 w-4" />}
           </button>
           <button
             type="button"
             onClick={loadData}
-            className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 shadow-xs"
+            className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 shadow-xs flex items-center justify-center touch-manipulation"
           >
             <RefreshCw className="h-4 w-4" />
           </button>
@@ -1863,6 +2183,27 @@ export default function Dashboard() {
                     <span>Platform Settings</span>
                   </div>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCurrentView('health')
+                    setMobileNavOpen(false)
+                  }}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold ${
+                    currentView === 'health' ? 'bg-nile text-white font-black' : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Activity className="h-4 w-4" />
+                    <span>System Health & Diagnostics</span>
+                  </div>
+                  {clientErrorLogs.length > 0 && (
+                    <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-800">
+                      {clientErrorLogs.length}
+                    </span>
+                  )}
+                </button>
               </nav>
             </div>
 
@@ -1902,9 +2243,12 @@ export default function Dashboard() {
               {currentView === 'reviews' && 'Reviews Moderation & Management'}
               {currentView === 'analytics' && 'Operational Revenue & Analytics'}
               {currentView === 'settings' && 'Platform & Dispatch Settings'}
+              {currentView === 'health' && 'System Health & Diagnostic Monitor'}
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
-              Submarina Trips Dispatch Console · All rates fixed in USD ($)
+              {currentView === 'health'
+                ? 'Supabase latency, unnotified booking recovery, spam monitor & client error logs'
+                : 'Submarina Trips Dispatch Console · All rates fixed in USD ($)'}
             </p>
           </div>
 
@@ -2000,6 +2344,78 @@ export default function Dashboard() {
           {/* ========================================================================= */}
           {currentView === 'dispatch' && (
             <div className="space-y-6">
+              {/* Mode Switcher: Active / Upcoming vs Monthly Archive */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-white rounded-2xl border border-slate-200 shadow-xs">
+                <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+                  <button
+                    type="button"
+                    onClick={() => setDispatchMode('active')}
+                    className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                      dispatchMode === 'active'
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Inbox className="h-3.5 w-3.5" />
+                    <span>Active / Upcoming</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDispatchMode('archive')
+                      if (!archiveRows) loadArchiveBookings(archiveMonth)
+                    }}
+                    className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                      dispatchMode === 'archive'
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Archive className="h-3.5 w-3.5" />
+                    <span>Monthly Archive</span>
+                  </button>
+                </div>
+
+                {dispatchMode === 'archive' && (
+                  <div className="w-full sm:w-56 shrink-0 flex items-center gap-2">
+                    <div className="flex-1">
+                      <CustomSelect
+                        options={ARCHIVE_MONTH_OPTIONS}
+                        value={archiveMonth}
+                        onChange={(val) => {
+                          setArchiveMonth(val)
+                          loadArchiveBookings(val)
+                        }}
+                      />
+                    </div>
+                    {archiveLoading && <Loader2 className="h-4 w-4 animate-spin text-nile shrink-0" />}
+                  </div>
+                )}
+              </div>
+
+              {/* Monthly Archive Summary Bar when in archive mode */}
+              {dispatchMode === 'archive' && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-amber-50/50 border border-amber-200/80 rounded-2xl p-4 shadow-xs">
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Trips</span>
+                    <span className="text-xl font-black text-slate-900">{archiveSummary.total}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-emerald-600 block">Confirmed</span>
+                    <span className="text-xl font-black text-emerald-600">{archiveSummary.approved}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-rose-600 block">Cancelled</span>
+                    <span className="text-xl font-black text-rose-600">{archiveSummary.cancelled}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-nile block">Total USD Revenue</span>
+                    <span className="text-xl font-black text-slate-900">${archiveSummary.revenue}</span>
+                  </div>
+                </div>
+              )}
+
               {/* Quick KPI Stat Cards */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
@@ -2139,6 +2555,7 @@ export default function Dashboard() {
 
                     const resolvedPrice = extractBookingPrice(b, destinations)
                     const priceDisplay = resolvedPrice > 0 ? `$${resolvedPrice} USD` : 'Quote on request'
+                    const riskSignals = detectBookingRiskSignals(b, rows)
 
                     return (
                       <div
@@ -2211,6 +2628,25 @@ export default function Dashboard() {
                               </p>
                             </div>
 
+                            {/* Suspicious / Risk Signals Warning Pills */}
+                            {riskSignals.length > 0 && (
+                              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                {riskSignals.map((sig, sIdx) => (
+                                  <span
+                                    key={sIdx}
+                                    className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] sm:text-[11px] font-bold border ${
+                                      sig.level === 'danger'
+                                        ? 'bg-rose-50 text-rose-700 border-rose-300'
+                                        : 'bg-amber-50 text-amber-800 border-amber-300'
+                                    }`}
+                                  >
+                                    <AlertTriangle className="h-3 w-3 shrink-0" />
+                                    <span>{sig.reason}</span>
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+
                             {/* Trip Specs */}
                             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 pt-1">
                               <span className="flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 font-semibold text-slate-800">
@@ -2253,14 +2689,14 @@ export default function Dashboard() {
                                     )}`}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white transition-all shadow-sm border border-emerald-200 shrink-0"
+                                    className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white transition-all shadow-sm border border-emerald-200 shrink-0 flex items-center justify-center touch-manipulation"
                                     title="Open WhatsApp Chat"
                                   >
                                     <MessageCircle className="h-4 w-4" />
                                   </a>
                                   <a
                                     href={`tel:${b.guest_phone}`}
-                                    className="p-2 rounded-xl bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white transition-all shadow-sm border border-blue-200 shrink-0"
+                                    className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white transition-all shadow-sm border border-blue-200 shrink-0 flex items-center justify-center touch-manipulation"
                                     title="Call Traveler Phone"
                                   >
                                     <Phone className="h-4 w-4" />
@@ -2274,7 +2710,7 @@ export default function Dashboard() {
                                   <button
                                     type="button"
                                     onClick={() => openBookingModal(b, 'approved')}
-                                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-all shadow-md flex items-center gap-1 shrink-0"
+                                    className="min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-all shadow-md flex items-center justify-center gap-1.5 shrink-0 touch-manipulation"
                                   >
                                     <Check className="h-3.5 w-3.5" />
                                     <span>Accept</span>
@@ -2282,7 +2718,7 @@ export default function Dashboard() {
                                   <button
                                     type="button"
                                     onClick={() => openBookingModal(b, 'rejected')}
-                                    className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-700 text-xs font-bold transition-all border border-slate-200 shrink-0"
+                                    className="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-700 text-xs font-bold transition-all border border-slate-200 shrink-0 touch-manipulation flex items-center justify-center"
                                   >
                                     Decline
                                   </button>
@@ -2293,7 +2729,7 @@ export default function Dashboard() {
                               <button
                                 type="button"
                                 onClick={() => handleDeleteBooking(b.id)}
-                                className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0"
+                                className="min-h-[44px] min-w-[44px] p-2.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0 flex items-center justify-center touch-manipulation"
                                 title="Delete Record"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -2338,7 +2774,6 @@ export default function Dashboard() {
                   const displayTitle = override?.name || tr.title
                   const displayDesc = override?.description || tr.description
                   const displayImage = override?.image_url || tr.imageUrl
-                  const displayPrice = override?.est_price_egp ?? tr.sedanPrice.oneWay
 
                   return (
                     <div
@@ -2834,34 +3269,126 @@ export default function Dashboard() {
           {/* VIEW 4: ANALYTICS & REVENUE */}
           {/* ========================================================================= */}
           {currentView === 'analytics' && (
-            <div className="rounded-3xl bg-white border border-slate-200 p-8 shadow-sm space-y-6">
-              <div>
-                <h3 className="text-lg font-black text-slate-900">Operational Metrics & Revenue Breakdown</h3>
-                <p className="text-xs text-slate-500">Financial tracking and ride conversion indicators.</p>
+            <div className="space-y-6">
+              <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+                <div>
+                  <h3 className="text-lg font-black text-slate-900">Operational Metrics & Revenue Breakdown</h3>
+                  <p className="text-xs text-slate-500">Financial tracking and ride conversion indicators.</p>
+                </div>
+
+                <div className="grid sm:grid-cols-3 gap-4 sm:gap-6">
+                  <div className="rounded-2xl bg-slate-50 p-5 border border-slate-200">
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Conversion Rate</p>
+                    <p className="text-3xl font-black text-emerald-600 mt-2">
+                      {rows.length > 0 ? Math.round((approvedCount / rows.length) * 100) : 0}%
+                    </p>
+                    <p className="text-[11px] text-slate-500 mt-1">Confirmed vs Total inquiries</p>
+                  </div>
+
+                  <div className="rounded-2xl bg-slate-50 p-5 border border-slate-200">
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Average Ride Value</p>
+                    <p className="text-3xl font-black text-amber-600 mt-2">
+                      ${approvedCount > 0 ? Math.round(totalUSDRevenue / approvedCount) : 0} USD
+                    </p>
+                    <p className="text-[11px] text-slate-500 mt-1">Per confirmed trip</p>
+                  </div>
+
+                  <div className="rounded-2xl bg-slate-50 p-5 border border-slate-200">
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Total USD Volume</p>
+                    <p className="text-3xl font-black text-slate-900 mt-2">${totalUSDRevenue} USD</p>
+                    <p className="text-[11px] text-slate-500 mt-1">100% Cash payment on dropoff</p>
+                  </div>
+                </div>
               </div>
 
-              <div className="grid sm:grid-cols-3 gap-6">
-                <div className="rounded-2xl bg-slate-50 p-5 border border-slate-200">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Conversion Rate</p>
-                  <p className="text-3xl font-black text-emerald-600 mt-2">
-                    {rows.length > 0 ? Math.round((approvedCount / rows.length) * 100) : 0}%
-                  </p>
-                  <p className="text-[11px] text-slate-500 mt-1">Confirmed vs Total inquiries</p>
+              {/* Visitor Insights & Country Demographics Card */}
+              <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <Globe className="h-5 w-5 text-nile" />
+                      <h4 className="text-base sm:text-lg font-black text-slate-900">
+                        Visitor Traffic & Country Demographics
+                      </h4>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Real-time country origins from public site visitors (recorded once per session).
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <div className="px-3.5 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-center">
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Today</span>
+                      <span className="text-sm font-black text-slate-900">
+                        {siteVisits.filter((v) => v.created_at?.slice(0, 10) === new Date().toISOString().slice(0, 10)).length}
+                      </span>
+                    </div>
+                    <div className="px-3.5 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-center">
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">This Month</span>
+                      <span className="text-sm font-black text-slate-900">
+                        {siteVisits.filter((v) => v.created_at?.slice(0, 7) === new Date().toISOString().slice(0, 7)).length}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="rounded-2xl bg-slate-50 p-5 border border-slate-200">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Average Ride Value</p>
-                  <p className="text-3xl font-black text-amber-600 mt-2">
-                    ${approvedCount > 0 ? Math.round(totalUSDRevenue / approvedCount) : 0} USD
-                  </p>
-                  <p className="text-[11px] text-slate-500 mt-1">Per confirmed trip</p>
-                </div>
+                {/* Country Breakdown */}
+                {(() => {
+                  const countryCounts = siteVisits.reduce((acc, v) => {
+                    const code = (v.country_code || 'EG').toUpperCase()
+                    acc[code] = (acc[code] || 0) + 1
+                    return acc
+                  }, {} as Record<string, number>)
 
-                <div className="rounded-2xl bg-slate-50 p-5 border border-slate-200">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Total USD Volume</p>
-                  <p className="text-3xl font-black text-slate-900 mt-2">${totalUSDRevenue} USD</p>
-                  <p className="text-[11px] text-slate-500 mt-1">100% Cash payment on dropoff</p>
-                </div>
+                  const topList = Object.entries(countryCounts)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 8)
+
+                  const maxCount = topList.length > 0 ? topList[0][1] : 1
+
+                  if (topList.length === 0) {
+                    return (
+                      <div className="p-8 text-center rounded-2xl bg-slate-50 border border-slate-100">
+                        <Globe className="mx-auto h-8 w-8 text-slate-300 mb-2" />
+                        <p className="text-xs font-bold text-slate-600">No visitor records yet</p>
+                        <p className="text-[11px] text-slate-400 mt-0.5">
+                          Visits from new travelers visiting the website will appear here in real-time.
+                        </p>
+                      </div>
+                    )
+                  }
+
+                  return (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                      {topList.map(([code, count]) => {
+                        const { name, flag } = getCountryInfo(code)
+                        const pct = Math.round((count / maxCount) * 100)
+                        return (
+                          <div
+                            key={code}
+                            className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2"
+                          >
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="font-bold text-slate-900 flex items-center gap-2">
+                                <span className="text-base">{flag}</span>
+                                <span className="truncate max-w-[160px]">{name}</span>
+                              </span>
+                              <span className="font-mono font-bold text-slate-600 text-xs">
+                                {count} {count === 1 ? 'visit' : 'visits'}
+                              </span>
+                            </div>
+                            <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                              <div
+                                className="bg-nile h-1.5 rounded-full transition-all duration-500"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )
+                })()}
               </div>
             </div>
           )}
@@ -3076,6 +3603,240 @@ export default function Dashboard() {
                   </button>
                 </div>
               </form>
+            </div>
+          )}
+
+          {/* ========================================================================= */}
+          {/* VIEW 7: SYSTEM HEALTH & DIAGNOSTICS */}
+          {/* ========================================================================= */}
+          {currentView === 'health' && (
+            <div className="space-y-6">
+              {/* Header Card */}
+              <div className="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Activity className="h-5 w-5 text-nile" />
+                    <h3 className="text-lg font-black text-slate-900">System Health & Operational Status</h3>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Live Supabase database telemetry, client error tracking, and dispatch notification integrity.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={testDbPing}
+                  disabled={testingPing}
+                  className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2 shrink-0 disabled:opacity-60"
+                >
+                  <RefreshCw className={`h-4 w-4 ${testingPing ? 'animate-spin' : ''}`} />
+                  <span>{testingPing ? 'Testing Ping...' : 'Test DB Latency'}</span>
+                </button>
+              </div>
+
+              {/* Status Grid Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {/* 1. Supabase DB Ping Latency */}
+                <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
+                      Database Ping
+                    </span>
+                    <Database className="h-4 w-4 text-nile" />
+                  </div>
+                  <div className="mt-3 flex items-baseline gap-2">
+                    <span className="text-2xl sm:text-3xl font-black text-slate-900">
+                      {dbLatencyMs !== null && dbLatencyMs >= 0 ? `${dbLatencyMs} ms` : '—'}
+                    </span>
+                    {dbLatencyMs !== null && dbLatencyMs >= 0 && (
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          dbLatencyMs < 250
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : dbLatencyMs < 600
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-rose-100 text-rose-800'
+                        }`}
+                      >
+                        {dbLatencyMs < 250 ? 'Optimal' : dbLatencyMs < 600 ? 'Moderate' : 'High'}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1">Direct round-trip Supabase API ping</p>
+                </div>
+
+                {/* 2. Unnotified Bookings */}
+                {(() => {
+                  const unnotifiedList = rows.filter((r) => !r.notified_at)
+                  return (
+                    <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
+                          Unnotified Rides
+                        </span>
+                        <Mail className="h-4 w-4 text-amber-600" />
+                      </div>
+                      <div className="mt-3 flex items-baseline gap-2">
+                        <span
+                          className={`text-2xl sm:text-3xl font-black ${
+                            unnotifiedList.length > 0 ? 'text-amber-600' : 'text-emerald-600'
+                          }`}
+                        >
+                          {unnotifiedList.length}
+                        </span>
+                        <span className="text-xs font-semibold text-slate-500">
+                          {unnotifiedList.length === 0 ? 'All delivered' : 'Pending dispatch'}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-1">Bookings without verified email dispatch</p>
+                    </div>
+                  )
+                })()}
+
+                {/* 3. Spam / Pending Reviews */}
+                <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
+                      Pending Reviews
+                    </span>
+                    <ShieldAlert className="h-4 w-4 text-purple-600" />
+                  </div>
+                  <div className="mt-3 flex items-baseline gap-2">
+                    <span className="text-2xl sm:text-3xl font-black text-slate-900">{pendingReviewsCount}</span>
+                    <span className="text-xs font-semibold text-slate-500">Unapproved</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1">Reviews awaiting moderation or blocked by spam filter</p>
+                </div>
+              </div>
+
+              {/* Unnotified Bookings Table / Action Cards */}
+              {(() => {
+                const unnotifiedBookings = rows.filter((r) => !r.notified_at)
+                if (unnotifiedBookings.length === 0) return null
+
+                return (
+                  <div className="rounded-3xl bg-amber-50/60 border border-amber-200 p-5 sm:p-6 shadow-sm space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <AlertTriangle className="h-5 w-5 text-amber-600" />
+                        <h4 className="text-sm font-black text-amber-950">
+                          Unnotified Bookings ({unnotifiedBookings.length})
+                        </h4>
+                      </div>
+                      <span className="text-xs font-semibold text-amber-800">
+                        May require manual email re-dispatch
+                      </span>
+                    </div>
+
+                    <div className="grid gap-3">
+                      {unnotifiedBookings.map((b) => (
+                        <div
+                          key={b.id}
+                          className="rounded-2xl bg-white border border-amber-200 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <p className="text-sm font-black text-slate-900">{b.guest_name}</p>
+                              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
+                                {b.status}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-600 mt-0.5">
+                              {b.pickup_location} → {b.dropoff_location} ·{' '}
+                              {new Date(b.pickup_at).toLocaleDateString()}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRetryNotify(b)}
+                            disabled={retryingEmailToken === (b.public_token || b.id)}
+                            className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-60"
+                          >
+                            <RefreshCw
+                              className={`h-3.5 w-3.5 ${
+                                retryingEmailToken === (b.public_token || b.id) ? 'animate-spin' : ''
+                              }`}
+                            />
+                            <span>
+                              {retryingEmailToken === (b.public_token || b.id) ? 'Sending...' : 'Retry Email'}
+                            </span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )
+              })()}
+
+              {/* Client Runtime Error Logs */}
+              <div className="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-100">
+                  <div>
+                    <h4 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                      <AlertCircle className="h-4 w-4 text-rose-600" />
+                      <span>Client Error Telemetry ({clientErrorLogs.length})</span>
+                    </h4>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Frontend crashes and unhandled promise rejections logged silently via ErrorBoundary.
+                    </p>
+                  </div>
+
+                  {clientErrorLogs.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleClearClientLogs}
+                      disabled={clearingLogs}
+                      className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors border border-rose-200 flex items-center gap-1.5 shrink-0 self-start sm:self-auto disabled:opacity-60"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>{clearingLogs ? 'Clearing...' : 'Clear Logs'}</span>
+                    </button>
+                  )}
+                </div>
+
+                {clientErrorLogs.length === 0 ? (
+                  <div className="py-8 text-center">
+                    <Check className="mx-auto h-8 w-8 text-emerald-500 mb-2" />
+                    <p className="text-xs font-bold text-slate-700">Zero client error logs recorded</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Travelers and visitors have encountered no unhandled browser crashes.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3 max-h-[500px] overflow-y-auto pr-1">
+                    {clientErrorLogs.map((log) => (
+                      <div
+                        key={log.id}
+                        className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2 text-xs"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] font-bold text-rose-700 break-all">
+                            {log.message}
+                          </span>
+                          <span className="text-[10px] text-slate-400 font-mono shrink-0">
+                            {new Date(log.created_at).toLocaleString()}
+                          </span>
+                        </div>
+                        {log.page_path && (
+                          <div className="text-[11px] text-slate-600 font-semibold flex items-center gap-1">
+                            <span className="text-slate-400 font-normal">Path:</span> {log.page_path}
+                          </div>
+                        )}
+                        {log.stack && (
+                          <details className="mt-1">
+                            <summary className="text-[10px] text-nile cursor-pointer font-bold hover:underline">
+                              View Stack Trace
+                            </summary>
+                            <pre className="mt-1.5 p-2 rounded-lg bg-slate-900 text-slate-100 text-[10px] font-mono whitespace-pre-wrap overflow-x-auto max-h-40">
+                              {log.stack}
+                            </pre>
+                          </details>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -3810,30 +4571,19 @@ export default function Dashboard() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">Trip Route</label>
-                  <select
+                  <CustomSelect
+                    options={REVIEW_ROUTE_OPTIONS}
                     value={newReviewData.trip_route}
-                    onChange={(e) => setNewReviewData({ ...newReviewData, trip_route: e.target.value })}
-                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-slate-900 font-bold focus:outline-none focus:border-nile focus:bg-white focus:ring-2 focus:ring-nile/20 cursor-pointer shadow-xs"
-                  >
-                    <option value="Luxor ↔ Aswan">Luxor ↔ Aswan</option>
-                    <option value="Luxor ↔ Hurghada">Luxor ↔ Hurghada</option>
-                    <option value="Luxor ↔ Marsa Alam">Luxor ↔ Marsa Alam</option>
-                    <option value="Hurghada to Luxor Full-Day Excursion">Hurghada to Luxor Full-Day</option>
-                    <option value="Luxor Sunrise Hot Air Balloon">Hot Air Balloon</option>
-                    <option value="Airport Transfer VIP">Airport Transfer VIP</option>
-                  </select>
+                    onChange={(val) => setNewReviewData({ ...newReviewData, trip_route: val })}
+                  />
                 </div>
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">Rating (1 to 5 Stars)</label>
-                  <select
+                  <CustomSelect
+                    options={REVIEW_RATING_OPTIONS}
                     value={newReviewData.rating}
-                    onChange={(e) => setNewReviewData({ ...newReviewData, rating: Number(e.target.value) })}
-                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-slate-900 font-bold focus:outline-none focus:border-nile focus:bg-white focus:ring-2 focus:ring-nile/20 cursor-pointer shadow-xs"
-                  >
-                    <option value={5}>⭐⭐⭐⭐⭐ (5 Stars)</option>
-                    <option value={4}>⭐⭐⭐⭐ (4 Stars)</option>
-                    <option value={3}>⭐⭐⭐ (3 Stars)</option>
-                  </select>
+                    onChange={(val) => setNewReviewData({ ...newReviewData, rating: val })}
+                  />
                 </div>
               </div>
 
@@ -3926,17 +4676,11 @@ export default function Dashboard() {
                 </div>
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">Rating</label>
-                  <select
+                  <CustomSelect
+                    options={EDIT_RATING_OPTIONS}
                     value={editingReview.rating}
-                    onChange={(e) => setEditingReview({ ...editingReview, rating: Number(e.target.value) })}
-                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-slate-900 font-bold focus:outline-none focus:border-nile focus:bg-white focus:ring-2 focus:ring-nile/20 cursor-pointer shadow-xs"
-                  >
-                    <option value={5}>⭐⭐⭐⭐⭐ (5 Stars)</option>
-                    <option value={4}>⭐⭐⭐⭐ (4 Stars)</option>
-                    <option value={3}>⭐⭐⭐ (3 Stars)</option>
-                    <option value={2}>⭐⭐ (2 Stars)</option>
-                    <option value={1}>⭐ (1 Star)</option>
-                  </select>
+                    onChange={(val) => setEditingReview({ ...editingReview, rating: val })}
+                  />
                 </div>
               </div>
 
@@ -4084,31 +4828,11 @@ export default function Dashboard() {
 
               <div>
                 <label className="block text-slate-700 font-bold mb-1">Tag / Category Badge</label>
-                <select
+                <CustomSelect
+                  options={newGalleryData.section === 'fleet' ? FLEET_TAG_OPTIONS : TOURIST_TAG_OPTIONS}
                   value={newGalleryData.tag}
-                  onChange={(e) => setNewGalleryData({ ...newGalleryData, tag: e.target.value })}
-                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-slate-900 font-bold focus:outline-none focus:border-nile focus:bg-white focus:ring-2 focus:ring-nile/20 cursor-pointer shadow-xs"
-                >
-                  {newGalleryData.section === 'fleet' ? (
-                    <>
-                      <option value="Executive Sedan">Executive Sedan</option>
-                      <option value="VIP Luxury Vehicle">VIP Luxury Vehicle</option>
-                      <option value="Modern Toyota HiAce Van">Modern Toyota HiAce Van</option>
-                      <option value="Ice-Cold AC & Cleanliness">Ice-Cold AC & Cleanliness</option>
-                      <option value="Licensed Tourism Chauffeur">Licensed Tourism Chauffeur</option>
-                      <option value="Airport Terminal Fleet">Airport Terminal Fleet</option>
-                    </>
-                  ) : (
-                    <>
-                      <option value="Meet & Greet VIP">Meet & Greet VIP</option>
-                      <option value="Happy Travelers">Happy Travelers</option>
-                      <option value="Airport Terminal Arrival">Airport Terminal Arrival</option>
-                      <option value="Private Temple Excursion">Private Temple Excursion</option>
-                      <option value="Family Egypt Journey">Family Egypt Journey</option>
-                      <option value="Authentic Travel Smiles">Authentic Travel Smiles</option>
-                    </>
-                  )}
-                </select>
+                  onChange={(val) => setNewGalleryData({ ...newGalleryData, tag: val })}
+                />
               </div>
 
               <div>

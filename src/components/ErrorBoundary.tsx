@@ -1,6 +1,7 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react'
 import { MessageCircle, RefreshCw, AlertTriangle } from 'lucide-react'
 import { APP_CONFIG } from '../lib/config'
+import { logClientError } from '../lib/analytics'
 
 interface Props {
   children: ReactNode
@@ -23,6 +24,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('[ErrorBoundary] Uncaught application error:', error, errorInfo)
+    logClientError(error, `ErrorBoundary: ${errorInfo?.componentStack?.slice(0, 300) || ''}`)
   }
 
   public render() {

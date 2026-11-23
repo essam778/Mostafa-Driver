@@ -97,6 +97,85 @@ export function isValidEmail(email: string | null | undefined): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)
 }
 
+export interface RiskSignal {
+  level: 'warning' | 'danger'
+  reason: string
+}
+
+/**
+ * Detects suspicious or prank booking indicators to protect drivers:
+ * 1. Test, prank, or placeholder names (e.g. "asdf", "test", "xxx", repeated characters)
+ * 2. Repeated or sequential phone digits (e.g. 000000, 123456, 987654)
+ * 3. High-frequency duplicate submissions from the same contact within 24 hours
+ */
+export function detectBookingRiskSignals(
+  booking: {
+    guest_name?: string | null
+    guest_phone?: string | null
+    guest_email?: string | null
+    created_at?: string | null
+    id?: string | null
+  },
+  allBookings?: Array<{
+    id?: string | null
+    guest_phone?: string | null
+    guest_email?: string | null
+    created_at?: string | null
+  }>,
+): RiskSignal[] {
+  const signals: RiskSignal[] = []
+  const name = (booking.guest_name || '').trim().toLowerCase()
+  const phoneDigits = (booking.guest_phone || '').replace(/\D/g, '')
+  const email = (booking.guest_email || '').trim().toLowerCase()
+
+  // 1. Test or placeholder name heuristics
+  const testNamePattern = /\b(test|tester|testing|fake|asdf|qwer|zxcv|xyz|xxx|admin|demo|null|undefined)\b/i
+  const repeatedCharPattern = /(.)\1{3,}/i // e.g. "aaaa"
+  if (testNamePattern.test(name) || repeatedCharPattern.test(name)) {
+    signals.push({ level: 'warning', reason: 'Possible test or placeholder name' })
+  }
+
+  // 2. Sequential or repetitive phone digits
+  const repeatedDigitsPattern = /(.)\1{4,}/ // 5+ identical digits in a row (e.g. 000000, 111111)
+  const sequentialAscPattern = /012345|123456|234567|345678|456789|567890/
+  const sequentialDescPattern = /987654|876543|765432|654321|543210/
+  if (
+    repeatedDigitsPattern.test(phoneDigits) ||
+    sequentialAscPattern.test(phoneDigits) ||
+    sequentialDescPattern.test(phoneDigits)
+  ) {
+    signals.push({ level: 'danger', reason: 'Sequential or repeated phone digits' })
+  }
+
+  // 3. Multi-booking surge from same phone or email within 24 hours
+  if (allBookings && allBookings.length > 0 && booking.created_at) {
+    const bookingTime = new Date(booking.created_at).getTime()
+    const oneDayMs = 24 * 60 * 60 * 1000
+
+    const recentDuplicates = allBookings.filter((b) => {
+      if (b.id && booking.id && b.id === booking.id) return false
+      if (!b.created_at) return false
+      const otherTime = new Date(b.created_at).getTime()
+      if (Math.abs(bookingTime - otherTime) > oneDayMs) return false
+
+      const otherPhoneDigits = (b.guest_phone || '').replace(/\D/g, '')
+      const samePhone = phoneDigits.length >= 8 && otherPhoneDigits === phoneDigits
+      const sameEmail = email.length >= 5 && (b.guest_email || '').trim().toLowerCase() === email
+
+      return samePhone || sameEmail
+    })
+
+    if (recentDuplicates.length >= 2) {
+      signals.push({
+        level: 'warning',
+        reason: `${recentDuplicates.length + 1} bookings from contact in 24h`,
+      })
+    }
+  }
+
+  return signals
+}
+
 /**
  * Validates free text fields with min and max bounds after trimming.
  */

@@ -3,6 +3,7 @@ import {
   isValidPersonName,
   isValidPhone,
   normalizeWhatsAppPhone,
+  detectBookingRiskSignals,
   isValidEmail,
   isValidFreeText,
   isValidPassengers,
@@ -12,14 +13,6 @@ import {
   predictReviewAutoApproval,
   validateRouteEditorInput,
   type RouteEditorInput,
-  PROFANITY_LONG_WORDS,
-  PROFANITY_SHORT_ARABIC,
-  PROFANITY_BLOCKLIST,
-  COMMON_TLDS,
-  URL_REGEX,
-  EMAIL_REGEX,
-  DIGIT_RUN_REGEX,
-  REPEATED_CHARS_REGEX,
 } from '../lib/validation'
 import { STATIC_TRIPS } from '../data/trips'
 
@@ -524,6 +517,58 @@ describe('Input Validation Utilities', () => {
           expect(resChangedDuration.error).toBe('Duration must not exceed 30 characters.')
         }
       })
+    })
+  })
+
+  // ─── 8. Booking Risk Signals Detection ─────────────────────────────────────
+  describe('detectBookingRiskSignals', () => {
+    it('detects test or placeholder names', () => {
+      expect(detectBookingRiskSignals({ guest_name: 'Test Booking', guest_phone: '+201010846281' })).toEqual(
+        expect.arrayContaining([expect.objectContaining({ reason: expect.stringMatching(/test or placeholder/i) })])
+      )
+      expect(detectBookingRiskSignals({ guest_name: 'asdf asdf', guest_phone: '+201010846281' })).toEqual(
+        expect.arrayContaining([expect.objectContaining({ reason: expect.stringMatching(/test or placeholder/i) })])
+      )
+      expect(detectBookingRiskSignals({ guest_name: 'Jooohn Daaaave', guest_phone: '+201010846281' })).toEqual(
+        expect.arrayContaining([expect.objectContaining({ reason: expect.stringMatching(/test or placeholder/i) })])
+      )
+    })
+
+    it('detects repeated or sequential phone digits', () => {
+      expect(detectBookingRiskSignals({ guest_name: 'David Smith', guest_phone: '00000000000' })).toEqual(
+        expect.arrayContaining([expect.objectContaining({ level: 'danger', reason: expect.stringMatching(/Sequential or repeated/i) })])
+      )
+      expect(detectBookingRiskSignals({ guest_name: 'David Smith', guest_phone: '0123456789' })).toEqual(
+        expect.arrayContaining([expect.objectContaining({ level: 'danger', reason: expect.stringMatching(/Sequential or repeated/i) })])
+      )
+      expect(detectBookingRiskSignals({ guest_name: 'David Smith', guest_phone: '+44 987654321' })).toEqual(
+        expect.arrayContaining([expect.objectContaining({ level: 'danger', reason: expect.stringMatching(/Sequential or repeated/i) })])
+      )
+    })
+
+    it('detects multiple duplicate submissions from the same contact in 24 hours', () => {
+      const now = new Date().toISOString()
+      const existing = [
+        { id: '1', guest_phone: '+201010846281', guest_email: 'sarah@example.com', created_at: now },
+        { id: '2', guest_phone: '+201010846281', guest_email: 'sarah@example.com', created_at: now },
+      ]
+      const current = { id: '3', guest_name: 'Sarah Smith', guest_phone: '+201010846281', guest_email: 'sarah@example.com', created_at: now }
+
+      const signals = detectBookingRiskSignals(current, existing)
+      expect(signals).toEqual(
+        expect.arrayContaining([expect.objectContaining({ reason: expect.stringMatching(/bookings from contact in 24h/i) })])
+      )
+    })
+
+    it('returns empty array for clean legitimate bookings', () => {
+      const cleanBooking = {
+        id: '1',
+        guest_name: 'Michael Schumacher',
+        guest_phone: '+49 171 8934251',
+        guest_email: 'michael.s@example.de',
+        created_at: new Date().toISOString(),
+      }
+      expect(detectBookingRiskSignals(cleanBooking, [])).toEqual([])
     })
   })
 })

@@ -1,9 +1,10 @@
-import { useEffect, useState, FormEvent } from 'react'
+import { useEffect, useState, useMemo, FormEvent } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { supabase, Booking, resolveDriverPhone } from '../lib/supabase'
 import { useCurrency } from '../context/CurrencyContext'
 import { useI18n } from '../context/I18nContext'
 import ImageUpload from '../components/ImageUpload'
+import CustomSelect, { SelectOption } from '../components/ui/CustomSelect'
 import {
   Car,
   Calendar,
@@ -23,6 +24,7 @@ import {
   Check,
   Camera,
   Phone,
+  Filter,
 } from 'lucide-react'
 
 export default function UserDashboard() {
@@ -31,6 +33,7 @@ export default function UserDashboard() {
   const { format } = useCurrency()
   const [user, setUser] = useState<any>(null)
   const [trips, setTrips] = useState<Booking[]>([])
+  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'approved' | 'cancelled'>('all')
   const [driverPhone, setDriverPhone] = useState(() => resolveDriverPhone())
   const [loading, setLoading] = useState(true)
 
@@ -112,22 +115,34 @@ export default function UserDashboard() {
   const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Traveler'
   const userPhoto = user?.user_metadata?.avatar_url || ''
 
+  const filterOptions = useMemo<SelectOption<'all' | 'pending' | 'approved' | 'cancelled'>[]>(() => [
+    { value: 'all', label: `All Trips (${trips.length})` },
+    { value: 'pending', label: `Pending (${trips.filter((t) => t.status === 'pending').length})` },
+    { value: 'approved', label: `Confirmed (${trips.filter((t) => t.status === 'approved').length})` },
+    { value: 'cancelled', label: `Cancelled (${trips.filter((t) => t.status === 'cancelled').length})` },
+  ], [trips])
+
+  const filteredTrips = useMemo(() => {
+    if (statusFilter === 'all') return trips
+    return trips.filter((t) => t.status === statusFilter)
+  }, [trips, statusFilter])
+
   if (loading && !user) {
     return (
-      <main className="min-h-screen px-6 pt-36 text-center text-muted">
+      <main className="min-h-screen px-4 pt-36 text-center text-muted">
         Loading your account…
       </main>
     )
   }
 
   return (
-    <main className="min-h-screen bg-sand/30 px-6 pt-28 pb-24">
-      <div className="mx-auto max-w-[1000px]">
+    <main className="min-h-screen bg-sand/30 px-3 sm:px-6 pt-24 sm:pt-28 pb-24 overflow-x-hidden">
+      <div className="mx-auto max-w-[1000px] w-full min-w-0">
         {/* Header with Traveler Profile Card */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pb-8 border-b border-ink/10">
-          <div className="flex items-center gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 pb-6 sm:pb-8 border-b border-ink/10 min-w-0">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
             {/* Avatar / Photo */}
-            <div className="relative group">
+            <div className="relative group shrink-0">
               <div className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl bg-nile/15 text-nile overflow-hidden border-2 border-nile/30 shadow-md">
                 {userPhoto ? (
                   <img
@@ -149,18 +164,18 @@ export default function UserDashboard() {
               </button>
             </div>
 
-            <div>
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                <p className="text-xs font-black uppercase tracking-wider text-nile">{t('dashboard.hubBadge')}</p>
+                <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                <p className="text-xs font-black uppercase tracking-wider text-nile truncate">{t('dashboard.hubBadge')}</p>
               </div>
-              <h1 className="mt-0.5 text-2xl sm:text-3xl font-black text-ink flex items-center gap-2">
-                <span>{displayName}</span>
+              <h1 className="mt-0.5 text-xl sm:text-3xl font-black text-ink flex items-center gap-2 break-words">
+                <span className="truncate">{displayName}</span>
               </h1>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted mt-1">
-                <span>{user?.email}</span>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted mt-1 break-words">
+                <span className="break-all">{user?.email}</span>
                 {user?.user_metadata?.phone && (
-                  <span className="flex items-center gap-1 font-semibold text-ink">
+                  <span className="flex items-center gap-1 font-semibold text-ink shrink-0">
                     <Phone className="h-3 w-3 text-nile" />
                     <span>{user.user_metadata.phone}</span>
                   </span>
@@ -169,40 +184,60 @@ export default function UserDashboard() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 self-start sm:self-center">
+          {/* Responsive Action Buttons (Grid on mobile, flex on desktop - zero horizontal overflow) */}
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 w-full sm:w-auto mt-4 sm:mt-0">
             <button
               type="button"
               onClick={() => setProfileModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 py-2.5 text-xs font-bold text-ink hover:bg-sand transition-colors shadow-sm"
+              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-ink/15 bg-white px-3.5 sm:px-4 py-2.5 text-xs font-bold text-ink hover:bg-sand transition-colors shadow-sm min-h-[44px] min-w-0 w-full sm:w-auto"
             >
-              <Edit3 className="h-3.5 w-3.5 text-nile" />
-              <span>{t('dashboard.editProfile')}</span>
+              <Edit3 className="h-3.5 w-3.5 text-nile shrink-0" />
+              <span className="truncate">{t('dashboard.editProfile')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-ink/15 bg-white px-3.5 sm:px-4 py-2.5 text-xs font-bold text-ink hover:bg-sand transition-colors shadow-sm min-h-[44px] min-w-0 w-full sm:w-auto"
+              title={t('dashboard.logOut')}
+            >
+              <LogOut className="h-3.5 w-3.5 text-muted shrink-0" />
+              <span className="truncate sm:hidden">{t('dashboard.logOut')}</span>
             </button>
 
             <a
               href="/#book"
-              className="pill-nile text-xs font-bold shadow-md hover:shadow-lg inline-flex items-center gap-1.5"
+              className="col-span-2 sm:w-auto pill-nile text-xs font-bold shadow-md hover:shadow-lg inline-flex items-center justify-center gap-1.5 min-h-[44px] w-full"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4 shrink-0" />
               <span>{t('dashboard.bookTrip')}</span>
             </a>
-
-            <button
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white p-2.5 text-xs font-bold text-ink hover:bg-sand transition-colors"
-              title={t('dashboard.logOut')}
-            >
-              <LogOut className="h-3.5 w-3.5" />
-            </button>
           </div>
         </div>
 
+        {/* Trips List Header & Custom Filter */}
+        <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <h2 className="text-lg sm:text-xl font-black text-ink">
+            {t('dashboard.myBookings') || 'My Bookings'}
+          </h2>
+          {trips.length > 0 && (
+            <div className="w-full sm:w-56">
+              <CustomSelect
+                value={statusFilter}
+                onChange={setStatusFilter}
+                options={filterOptions}
+                ariaLabel="Filter bookings by status"
+              />
+            </div>
+          )}
+        </div>
+
         {/* Trips List */}
-        <div className="mt-8 space-y-6">
+        <div className="mt-4 space-y-4 sm:space-y-6 min-w-0">
           {loading ? (
             <div className="py-20 text-center text-muted">{t('dashboard.loading')}</div>
           ) : trips.length === 0 ? (
-            <div className="rounded-3xl bg-white p-12 text-center border border-ink/10 shadow-sm">
+            <div className="rounded-3xl bg-white p-8 sm:p-12 text-center border border-ink/10 shadow-sm">
               <Car className="mx-auto h-12 w-12 text-muted/40 mb-3" />
               <h3 className="text-xl font-bold text-ink">{t('dashboard.noBookings')}</h3>
               <p className="text-sm text-muted mt-1 max-w-md mx-auto">
@@ -212,8 +247,19 @@ export default function UserDashboard() {
                 {t('dashboard.browseTrips')}
               </a>
             </div>
+          ) : filteredTrips.length === 0 ? (
+            <div className="rounded-3xl bg-white p-8 text-center border border-ink/10 shadow-sm">
+              <p className="text-sm text-muted">No {statusFilter} bookings found.</p>
+              <button
+                type="button"
+                onClick={() => setStatusFilter('all')}
+                className="mt-3 text-xs font-bold text-nile hover:underline"
+              >
+                View all bookings
+              </button>
+            </div>
           ) : (
-            trips.map((b) => {
+            filteredTrips.map((b) => {
               const isApproved = b.status === 'approved'
               const isPending = b.status === 'pending'
               const isRejected = b.status === 'rejected'
@@ -245,7 +291,7 @@ export default function UserDashboard() {
               return (
                 <article
                   key={b.id}
-                  className="overflow-hidden rounded-3xl bg-white p-6 sm:p-8 shadow-md border border-ink/10 transition-all hover:shadow-xl"
+                  className="overflow-hidden rounded-3xl bg-white p-4 sm:p-8 shadow-md border border-ink/10 transition-all hover:shadow-xl min-w-0 break-words"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-ink/10">
                     <div>
@@ -372,7 +418,7 @@ export default function UserDashboard() {
       {/* Edit Profile Modal */}
       {profileModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="relative w-full max-w-md rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-ink/10 animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+          <div className="relative w-full max-w-md rounded-3xl bg-white p-5 sm:p-8 shadow-2xl border border-ink/10 animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto overflow-x-hidden">
             <div className="flex items-center justify-between pb-4 border-b border-ink/10">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-nile/10 text-nile">

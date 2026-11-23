@@ -32,6 +32,12 @@ export default function TripDetailPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [dbDestination, setDbDestination] = useState<Destination | null>(null)
   const [allDbTrips, setAllDbTrips] = useState<Destination[]>([])
+  const [approvedReviews, setApprovedReviews] = useState<Array<{
+    guest_name: string
+    rating: number
+    review_text: string
+    created_at: string
+  }>>([])
   const [loading, setLoading] = useState(true)
   const [dbError, setDbError] = useState(false)
   const driverPhone = resolveDriverPhone()
@@ -79,6 +85,20 @@ export default function TripDetailPage() {
     }
 
     load()
+
+    // Fetch approved customer reviews for Schema.org AggregateRating & Review
+    supabase
+      .from('reviews')
+      .select('guest_name, rating, review_text, created_at')
+      .eq('is_approved', true)
+      .order('created_at', { ascending: false })
+      .limit(10)
+      .then(({ data }) => {
+        if (active && data) {
+          setApprovedReviews(data)
+        }
+      })
+
     return () => {
       active = false
     }
@@ -107,6 +127,35 @@ export default function TripDetailPage() {
     if (!trip || !seoData || !localized) return []
     const price = trip.fromPrice || 0
 
+    const totalReviews = approvedReviews.length
+    const avgRating = totalReviews > 0
+      ? Math.round((approvedReviews.reduce((sum, r) => sum + (Number(r.rating) || 5), 0) / totalReviews) * 10) / 10
+      : null
+
+    const aggregateRating = totalReviews >= 1 && avgRating !== null ? {
+      '@type': 'AggregateRating',
+      ratingValue: avgRating,
+      reviewCount: totalReviews,
+      bestRating: 5,
+      worstRating: 1,
+    } : undefined
+
+    const reviewsJsonLd = totalReviews >= 1 ? approvedReviews.slice(0, 5).map((r) => ({
+      '@type': 'Review',
+      author: {
+        '@type': 'Person',
+        name: r.guest_name || 'Traveler',
+      },
+      reviewRating: {
+        '@type': 'Rating',
+        ratingValue: r.rating || 5,
+        bestRating: 5,
+        worstRating: 1,
+      },
+      reviewBody: r.review_text,
+      datePublished: r.created_at ? r.created_at.split('T')[0] : '2026-01-01',
+    })) : undefined
+
     return [
       {
         '@context': 'https://schema.org',
@@ -118,6 +167,8 @@ export default function TripDetailPage() {
           '@type': 'Brand',
           name: 'Submarina Trips',
         },
+        ...(aggregateRating ? { aggregateRating } : {}),
+        ...(reviewsJsonLd && reviewsJsonLd.length > 0 ? { review: reviewsJsonLd } : {}),
         offers: {
           '@type': 'Offer',
           url: `https://submarinatrips.com/${lang}/trips/${trip.slug}`,
@@ -126,6 +177,41 @@ export default function TripDetailPage() {
           availability: trip.isBookable ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
           validFrom: '2026-01-01',
           priceValidUntil: '2027-12-31',
+          hasMerchantReturnPolicy: {
+            '@type': 'MerchantReturnPolicy',
+            applicableCountry: 'EG',
+            returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+            merchantReturnDays: 1,
+            returnMethod: 'https://schema.org/ReturnByMail',
+            returnFees: 'https://schema.org/FreeReturn',
+          },
+          shippingDetails: {
+            '@type': 'OfferShippingDetails',
+            shippingRate: {
+              '@type': 'MonetaryAmount',
+              value: 0,
+              currency: 'USD',
+            },
+            shippingDestination: {
+              '@type': 'DefinedRegion',
+              addressCountry: 'EG',
+            },
+            deliveryTime: {
+              '@type': 'ShippingDeliveryTime',
+              handlingTime: {
+                '@type': 'QuantitativeValue',
+                minValue: 0,
+                maxValue: 0,
+                unitCode: 'DAY',
+              },
+              transitTime: {
+                '@type': 'QuantitativeValue',
+                minValue: 0,
+                maxValue: 0,
+                unitCode: 'DAY',
+              },
+            },
+          },
         },
       },
       {
@@ -148,6 +234,10 @@ export default function TripDetailPage() {
           name: 'Submarina Trips',
           url: 'https://submarinatrips.com',
           telephone: APP_CONFIG.driverPhoneFormatted,
+          sameAs: [
+            'https://www.instagram.com/submarine.tours?bqrl=MXR0YW9hejhwcHkxdg==',
+            'https://www.tiktok.com/@submarine.tours',
+          ],
         },
       },
       {
@@ -187,7 +277,7 @@ export default function TripDetailPage() {
         })),
       },
     ]
-  }, [trip, localized, seoData, lang])
+  }, [trip, localized, seoData, lang, approvedReviews])
 
   if (loading) {
     return (
