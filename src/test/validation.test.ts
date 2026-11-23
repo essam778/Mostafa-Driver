@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   isValidPersonName,
   isValidPhone,
+  normalizeWhatsAppPhone,
   isValidEmail,
   isValidFreeText,
   isValidPassengers,
@@ -74,6 +75,35 @@ describe('Input Validation Utilities', () => {
     it('rejects phone numbers containing letters or invalid characters', () => {
       expect(isValidPhone('+2010ABC46281')).toBe(false)
       expect(isValidPhone('phone: 01010846281')).toBe(false)
+    })
+  })
+
+  // ─── 2b. WhatsApp Phone Normalization ───────────────────────────────────────
+  describe('normalizeWhatsAppPhone', () => {
+    it('prepends 2 to 11-digit domestic Egyptian mobile numbers starting with 01', () => {
+      expect(normalizeWhatsAppPhone('01010846281')).toBe('201010846281')
+      expect(normalizeWhatsAppPhone('01123456789')).toBe('201123456789')
+      expect(normalizeWhatsAppPhone('01234567890')).toBe('201234567890')
+      expect(normalizeWhatsAppPhone('01512345678')).toBe('201512345678')
+      expect(normalizeWhatsAppPhone('010 1084 6281')).toBe('201010846281')
+    })
+
+    it('strips leading 00 from international numbers', () => {
+      expect(normalizeWhatsAppPhone('00201010846281')).toBe('201010846281')
+      expect(normalizeWhatsAppPhone('00447911123456')).toBe('447911123456')
+      expect(normalizeWhatsAppPhone('0015551234567')).toBe('15551234567')
+    })
+
+    it('retains digits from international numbers with + or formatting', () => {
+      expect(normalizeWhatsAppPhone('+201010846281')).toBe('201010846281')
+      expect(normalizeWhatsAppPhone('+1 (555) 123-4567')).toBe('15551234567')
+      expect(normalizeWhatsAppPhone('+44 7911 123456')).toBe('447911123456')
+    })
+
+    it('handles null, undefined or empty input gracefully', () => {
+      expect(normalizeWhatsAppPhone(null)).toBe('')
+      expect(normalizeWhatsAppPhone(undefined)).toBe('')
+      expect(normalizeWhatsAppPhone('')).toBe('')
     })
   })
 

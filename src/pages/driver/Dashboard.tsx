@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import { supabase, Booking, Destination } from '../../lib/supabase'
 import { STATIC_TRIPS } from '../../data/trips'
-import { validateRouteEditorInput } from '../../lib/validation'
+import { validateRouteEditorInput, normalizeWhatsAppPhone } from '../../lib/validation'
 import ImageUpload from '../../components/ImageUpload'
 import {
   Car,
@@ -464,11 +464,12 @@ export default function Dashboard() {
 
     const queryErrors: string[] = []
 
-    // Load Bookings
+    // Load Bookings (Bounded to 250 most recent records to prevent unbounded memory growth)
     const { data: bData, error: bErr } = await supabase
       .from('bookings')
       .select('*')
       .order('created_at', { ascending: false })
+      .limit(250)
 
     if (bErr) {
       queryErrors.push(`Bookings: ${bErr.message}`)
@@ -659,7 +660,7 @@ export default function Dashboard() {
     setSaving(false)
 
     if (openWhatsApp && activeBooking.guest_phone) {
-      const cleanPhone = activeBooking.guest_phone.replace(/\D/g, '')
+      const cleanPhone = normalizeWhatsAppPhone(activeBooking.guest_phone)
       const msg = encodeURIComponent(
         driverNote.trim() ||
           `Hello ${activeBooking.guest_name}! Submarina Trips has confirmed your trip from ${activeBooking.pickup_location} to ${activeBooking.dropoff_location}. Total: $${parsedPrice} USD.`
@@ -2132,7 +2133,7 @@ export default function Dashboard() {
               ) : (
                 <div className="grid gap-4">
                   {filteredBookings.map((b) => {
-                    const cleanPhone = b.guest_phone ? b.guest_phone.replace(/\D/g, '') : ''
+                    const cleanPhone = b.guest_phone ? normalizeWhatsAppPhone(b.guest_phone) : ''
                     const isPending = b.status === 'pending'
                     const isApproved = b.status === 'approved'
 
