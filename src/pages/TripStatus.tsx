@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { supabase, resolveDriverPhone } from '../lib/supabase'
 import { useCurrency } from '../context/CurrencyContext'
-import CurrencySwitcher from '../components/CurrencySwitcher'
 import { formatPrice } from '../lib/currency'
 import {
   Clock,

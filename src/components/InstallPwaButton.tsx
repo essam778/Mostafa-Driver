@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Download, Smartphone } from 'lucide-react'
+import { Smartphone } from 'lucide-react'
 import { useI18n } from '../context/I18nContext'
 
 interface BeforeInstallPromptEvent extends Event {
@@ -14,7 +14,6 @@ interface NavigatorStandalone extends Navigator {
 export default function InstallPwaButton({ className = '' }: { className?: string }) {
   const { t } = useI18n()
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
-  const [isInstallable, setIsInstallable] = useState(false)
   const [isInstalled, setIsInstalled] = useState(false)
 
   useEffect(() => {
@@ -27,13 +26,11 @@ export default function InstallPwaButton({ className = '' }: { className?: strin
     const handler = (e: Event) => {
       e.preventDefault()
       setDeferredPrompt(e as BeforeInstallPromptEvent)
-      setIsInstallable(true)
     }
 
     window.addEventListener('beforeinstallprompt', handler)
     window.addEventListener('appinstalled', () => {
       setIsInstalled(true)
-      setIsInstallable(false)
       setDeferredPrompt(null)
     })
 
@@ -48,10 +45,7 @@ export default function InstallPwaButton({ className = '' }: { className?: strin
     }
 
     deferredPrompt.prompt()
-    const { outcome } = await deferredPrompt.userChoice
-    if (outcome === 'accepted') {
-      setIsInstallable(false)
-    }
+    await deferredPrompt.userChoice
     setDeferredPrompt(null)
   }
 

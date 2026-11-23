@@ -1,8 +1,20 @@
 node_modules
 dist
-.env
+.env*
+!.env.example
 
-.env.*
+# Operational and audit
+ops/
+audit/
+.manara/
 supabase/.temp/
 .vercel
-audit/
+*.log
+
+# Lighthouse & Performance run reports
+baseline_*.json
+after_*.json
+scratch_*.json
+test_after_*.json
+*_lh*.json
+AUDIT_REPORT.md

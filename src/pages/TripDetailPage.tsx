@@ -247,7 +247,6 @@ export default function TripDetailPage() {
     )
   }
 
-  const isExcursion = trip.category === 'excursion'
   const hasSedan = Boolean(trip.pricing?.vehicles.sedan)
   const hasLuxury = Boolean(trip.pricing?.vehicles.luxury)
   const hasHiace = Boolean(trip.pricing?.vehicles.hiace)
