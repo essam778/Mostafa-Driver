@@ -4,6 +4,7 @@ import { PhoneCall, Car } from 'lucide-react'
 import { useI18n } from '../context/I18nContext'
 import { cleanPhone } from '../lib/types'
 import { fetchPhotos } from '../lib/publicApi'
+import { APP_CONFIG } from '../lib/config'
 
 interface FleetSectionProps {
   phone?: string | null
@@ -16,9 +17,9 @@ interface PhotoItem {
   caption: string
 }
 
-export default function FleetSection({ phone = '201010846281' }: FleetSectionProps) {
+export default function FleetSection({ phone = APP_CONFIG.driverPhone }: FleetSectionProps) {
   const { t, lang } = useI18n()
-  const formattedPhone = cleanPhone(phone || '201010846281')
+  const formattedPhone = cleanPhone(phone || APP_CONFIG.driverPhone)
   const [photos, setPhotos] = useState<PhotoItem[]>([])
   const [loading, setLoading] = useState(true)
 

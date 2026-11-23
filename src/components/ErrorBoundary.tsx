@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react'
 import { MessageCircle, RefreshCw, AlertTriangle } from 'lucide-react'
+import { APP_CONFIG } from '../lib/config'
 
 interface Props {
   children: ReactNode
@@ -27,7 +28,7 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       const isArabic = typeof window !== 'undefined' && window.location.pathname.startsWith('/ar')
-      const driverPhone = '201010846281'
+      const driverPhone = APP_CONFIG.driverPhone
       const waUrl = `https://wa.me/${driverPhone}?text=${encodeURIComponent(
         isArabic
           ? 'مرحباً كابتن مصطفى، واجهت مشكلة تقنية في الموقع وأود المتابعة معك مباشرة.'

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { ShieldCheck, ChevronRight, MapPin, Compass } from 'lucide-react'
 import { useI18n } from '../context/I18nContext'
+import { APP_CONFIG } from '../lib/config'
 
 interface HeroSlide {
   url: string
@@ -81,7 +82,7 @@ export default function HeroSection() {
     if (!slidesReady) return
     const timer = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % HERO_SLIDES.length)
-    }, 4500)
+    }, APP_CONFIG.heroSlideIntervalMs)
     return () => clearInterval(timer)
   }, [slidesReady])
 

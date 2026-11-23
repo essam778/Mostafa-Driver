@@ -7,7 +7,6 @@ export default function handler(request: Request): Response {
     return new Response('ok', {
       status: 200,
       headers: {
-        'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Methods': 'GET, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, Accept',
       },
@@ -31,7 +30,6 @@ export default function handler(request: Request): Response {
       headers: {
         'Content-Type': 'application/json',
         'Cache-Control': 'no-store, no-cache, must-revalidate',
-        'Access-Control-Allow-Origin': '*',
       },
     }
   )
