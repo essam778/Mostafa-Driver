@@ -95,12 +95,10 @@ export default function FleetSection({ phone = APP_CONFIG.driverPhone }: FleetSe
           <div className="rounded-3xl bg-white/80 border border-ink/10 p-8 sm:p-12 text-center max-w-xl mx-auto mb-10 shadow-xs">
             <Car className="mx-auto h-12 w-12 text-nile/50 mb-3" />
             <h3 className="text-base font-bold text-ink">
-              {lang === 'ar' ? 'أسطول سياراتنا الخاص' : 'Executive Fleet Showcase'}
+              {t('fleet.emptyTitle')}
             </h3>
             <p className="text-xs sm:text-sm text-muted mt-1 leading-relaxed">
-              {lang === 'ar'
-                ? 'سيتم عرض صور أحدث سيارات الأسطول (سيدان، سيارات فاخرة، وتويوتا هايس) فور إضافتها من لوحة التحكم.'
-                : 'Modern air-conditioned sedans, VIP executive cars, and spacious Toyota HiAce vans. Photos will appear here once added from the dashboard.'}
+              {t('fleet.emptyDesc')}
             </p>
           </div>
         )}
@@ -114,7 +112,7 @@ export default function FleetSection({ phone = APP_CONFIG.driverPhone }: FleetSe
             <span>{t('fleet.bookWith')}</span>
           </Link>
           <a
-            href={`https://wa.me/${formattedPhone}?text=Hello%20Submarina%20Trips!%20I%20would%20like%20to%20inquire%20about%20your%20fleet%20and%20vehicles.`}
+            href={`https://wa.me/${formattedPhone}?text=${encodeURIComponent(t('whatsapp.fleet'))}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 rounded-full border border-ink/20 bg-white px-6 py-3 text-xs sm:text-sm font-bold text-ink hover:bg-sand transition-colors shadow-sm"

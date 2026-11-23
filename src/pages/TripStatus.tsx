@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { supabase, resolveDriverPhone } from '../lib/supabase'
 import { useCurrency } from '../context/CurrencyContext'
+import { useI18n } from '../context/I18nContext'
 import { formatPrice } from '../lib/currency'
 import {
   Clock,
@@ -18,36 +19,37 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 
-const STATUS_CONFIG = {
+const getStatusConfig = (tr: (k: string) => string) => ({
   pending: {
-    title: 'Waiting for Submarina Trips Confirmation',
-    desc: 'Our dispatch team and driver have received your reservation and will review it shortly. Keep this link open or bookmark it.',
+    title: tr('status.pendingTitle'),
+    desc: tr('status.pendingDesc'),
     badgeClass: 'bg-amber-100 text-amber-800 border-amber-300',
     icon: Clock,
   },
   approved: {
-    title: 'Trip Confirmed by Submarina Trips',
-    desc: 'Your private ride is confirmed! Your driver will meet you at the requested pickup time and location with a personalized welcome sign.',
+    title: tr('status.approvedTitle'),
+    desc: tr('status.approvedDesc'),
     badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300',
     icon: CheckCircle2,
   },
   rejected: {
-    title: 'Submarina Trips Is Fully Booked',
-    desc: 'Unfortunately, our fleet is fully booked or unable to take this specific route at this time.',
+    title: tr('status.rejectedTitle'),
+    desc: tr('status.rejectedDesc'),
     badgeClass: 'bg-red-100 text-red-800 border-red-300',
     icon: XCircle,
   },
   cancelled: {
-    title: 'Trip Was Cancelled',
-    desc: 'This booking has been cancelled.',
+    title: tr('status.cancelledTitle'),
+    desc: tr('status.cancelledDesc'),
     badgeClass: 'bg-gray-100 text-gray-700 border-gray-300',
     icon: AlertTriangle,
   },
-} as const
+})
 
 export default function TripStatus() {
   const { token } = useParams()
   const { format, currency, rates } = useCurrency()
+  const { t: tr } = useI18n()
   const [t, setT] = useState<any>(null)
   const [loaded, setLoaded] = useState(false)
   const [driverPhone, setDriverPhone] = useState(() => resolveDriverPhone())
@@ -96,7 +98,7 @@ export default function TripStatus() {
   }
 
   const cancelTrip = async () => {
-    if (!window.confirm('Are you sure you want to cancel this booking?')) return
+    if (!window.confirm(tr('status.confirmCancelPrompt'))) return
     setCancelling(true)
     const { error } = await supabase.rpc('cancel_booking', { p_token: token })
     setCancelling(false)
@@ -125,20 +127,21 @@ export default function TripStatus() {
       <main className="min-h-screen px-6 pt-36 pb-24 text-center">
         <div className="mx-auto max-w-lg rounded-3xl bg-white p-10 shadow-lg border border-ink/10">
           <AlertTriangle className="mx-auto h-12 w-12 text-amber-500 mb-4" />
-          <h1 className="text-2xl font-black text-ink">Trip Not Found</h1>
+          <h1 className="text-2xl font-black text-ink">{tr('status.notFoundTitle')}</h1>
           <p className="mt-2 text-sm text-muted">
-            We could not find a booking matching this link. Please double-check the URL from your confirmation.
+            {tr('status.notFoundDesc')}
           </p>
           <Link to="/" className="pill-nile mt-6 inline-block text-xs">
-            Back to Home
+            {tr('status.backHome')}
           </Link>
         </div>
       </main>
     )
   }
 
-  const statusKey = (t.status in STATUS_CONFIG ? t.status : 'pending') as keyof typeof STATUS_CONFIG
-  const currentConfig = STATUS_CONFIG[statusKey]
+  const statusConfigs = getStatusConfig(tr)
+  const statusKey = (t.status in statusConfigs ? t.status : 'pending') as keyof typeof statusConfigs
+  const currentConfig = statusConfigs[statusKey]
   const StatusIcon = currentConfig.icon
 
   const confirmedPrice =
@@ -152,10 +155,10 @@ export default function TripStatus() {
 
   const displayPrice = confirmedPrice ?? estimatedPrice
   const priceLabel = confirmedPrice
-    ? 'Confirmed Cash Price'
+    ? tr('status.confirmedCashPrice')
     : estimatedPrice
-    ? 'Estimated Cash Price'
-    : 'To be confirmed'
+    ? tr('status.estimatedCashPrice')
+    : tr('status.toBeConfirmed')
 
   const guestOwnNotes = t.notes
     ? t.notes.replace(/^\[.*?\]\s*(•\s*Guest notes:\s*)?/i, '').trim()
@@ -195,7 +198,7 @@ export default function TripStatus() {
           {t.driver_note && (
             <div className="mt-6 rounded-2xl bg-sand/80 p-5 border border-ink/10">
               <span className="text-xs font-bold uppercase tracking-wider text-nile block mb-1">
-                Message from Submarina Trips:
+                {tr('status.dispatchMessage')}
               </span>
               <p className="text-sm font-medium text-ink italic">"{t.driver_note}"</p>
             </div>
@@ -205,7 +208,7 @@ export default function TripStatus() {
           <div className="mt-8 rounded-2xl bg-sand/30 p-4 sm:p-5 border border-ink/10 divide-y divide-ink/10">
             <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
               <span className="flex items-center gap-1.5 text-sm text-muted">
-                <MapPin className="h-4 w-4 shrink-0 text-nile" /> Pickup
+                <MapPin className="h-4 w-4 shrink-0 text-nile" /> {tr('status.pickup')}
               </span>
               <span className="min-w-0 break-words text-sm font-bold text-ink sm:text-right">
                 {t.pickup_location}
@@ -214,7 +217,7 @@ export default function TripStatus() {
 
             <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
               <span className="flex items-center gap-1.5 text-sm text-muted">
-                <MapPin className="h-4 w-4 shrink-0 text-nile" /> Dropoff
+                <MapPin className="h-4 w-4 shrink-0 text-nile" /> {tr('status.dropoff')}
               </span>
               <span className="min-w-0 break-words text-sm font-bold text-ink sm:text-right">
                 {t.dropoff_location}
@@ -223,7 +226,7 @@ export default function TripStatus() {
 
             <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
               <span className="flex items-center gap-1.5 text-sm text-muted">
-                <Calendar className="h-4 w-4 shrink-0 text-nile" /> Pickup Time
+                <Calendar className="h-4 w-4 shrink-0 text-nile" /> {tr('status.pickupTime')}
               </span>
               <span className="flex flex-col items-start gap-0.5 text-sm font-bold text-ink sm:flex-row sm:items-center sm:gap-2 sm:text-right">
                 <span className="whitespace-nowrap">
@@ -243,16 +246,16 @@ export default function TripStatus() {
             </div>
 
             <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-              <span className="text-sm text-muted">Travelers</span>
+              <span className="text-sm text-muted">{tr('status.travelers')}</span>
               <span className="whitespace-nowrap text-sm font-bold text-ink sm:text-right">
-                {t.passengers} Passengers
+                {t.passengers} {tr('status.passengers')}
               </span>
             </div>
 
             {t.vehicle_type && (
               <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <span className="flex items-center gap-1.5 text-sm text-muted">
-                  <Car className="h-4 w-4 shrink-0 text-nile" /> Vehicle & Trip
+                  <Car className="h-4 w-4 shrink-0 text-nile" /> {tr('status.vehicleAndTrip')}
                 </span>
                 <span className="whitespace-nowrap text-sm font-bold text-ink sm:text-right uppercase">
                   {t.vehicle_type} · {t.trip_type ? t.trip_type.replace('-', ' ') : 'one-way'}
@@ -262,7 +265,7 @@ export default function TripStatus() {
 
             {guestOwnNotes && (
               <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                <span className="text-sm text-muted">Special Requests</span>
+                <span className="text-sm text-muted">{tr('status.specialRequests')}</span>
                 <span className="min-w-0 break-words text-sm font-medium text-ink sm:text-right">
                   {guestOwnNotes}
                 </span>
@@ -280,15 +283,15 @@ export default function TripStatus() {
                   {format(displayPrice)} USD
                 </div>
               ) : (
-                <div className="mt-1 text-2xl font-black text-ink">To be confirmed</div>
+                <div className="mt-1 text-2xl font-black text-ink">{tr('status.toBeConfirmed')}</div>
               )}
 
               <p className="mt-3 text-sm text-muted">
-                All rates in USD. You pay directly in cash in USD at drop-off.
+                {tr('status.cashNotice')}
               </p>
 
               <span className="mt-3 inline-flex max-w-full items-center whitespace-nowrap rounded-full bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-800">
-                💵 Pay Cash USD at Dropoff
+                {tr('status.payCashAtDropoff')}
               </span>
             </div>
           </div>
@@ -303,7 +306,7 @@ export default function TripStatus() {
                 className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-3 text-xs font-bold text-white shadow-md hover:bg-emerald-600 transition-all"
               >
                 <MessageCircle className="h-4 w-4 fill-white" />
-                <span>Chat with Submarina Trips on WhatsApp</span>
+                <span>{tr('status.chatWhatsApp')}</span>
               </a>
             )}
 
@@ -313,7 +316,7 @@ export default function TripStatus() {
               className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-ink/20 bg-white px-5 py-3 text-xs font-bold text-ink hover:bg-sand transition-colors"
             >
               {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
-              <span>{copied ? 'Link Copied!' : 'Save Trip Link'}</span>
+              <span>{copied ? tr('status.linkCopied') : tr('status.saveTripLink')}</span>
             </button>
           </div>
 
@@ -326,7 +329,7 @@ export default function TripStatus() {
                 onClick={cancelTrip}
                 className="text-xs font-bold text-red-600 hover:text-red-800 underline decoration-red-300 underline-offset-4 transition-colors"
               >
-                {cancelling ? 'Cancelling trip…' : 'Cancel this reservation'}
+                {cancelling ? tr('status.cancelling') : tr('status.cancelReservation')}
               </button>
             </div>
           )}

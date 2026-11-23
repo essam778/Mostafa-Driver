@@ -124,11 +124,11 @@ export default function Footer({ phone }: { phone?: string | null }) {
             <span>submarinatrips.com</span>
             <span>·</span>
             <Link to={`/${lang}/privacy`} className="hover:text-white underline transition-colors">
-              {lang === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy'}
+              {t('footer.privacy')}
             </Link>
             <span>·</span>
             <Link to={`/${lang}/terms`} className="hover:text-white underline transition-colors">
-              {lang === 'ar' ? 'شروط الخدمة' : 'Terms of Service'}
+              {t('footer.terms')}
             </Link>
             <span>·</span>
             <span>{t('footer.cashRates')}</span>

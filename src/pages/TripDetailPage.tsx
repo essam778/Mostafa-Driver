@@ -238,10 +238,10 @@ export default function TripDetailPage() {
       <div className="min-h-screen bg-paper text-ink flex items-center justify-center p-8">
         <div className="max-w-md mx-auto text-center rounded-3xl bg-white p-8 border border-ink/10 shadow-sm">
           <AlertTriangle className="mx-auto h-12 w-12 text-amber-500 mb-3" />
-          <h2 className="text-xl font-bold text-ink mb-2">Trip Not Found</h2>
-          <p className="text-xs text-muted mb-6">We could not locate this excursion or route in our catalog.</p>
+          <h2 className="text-xl font-bold text-ink mb-2">{t('tripDetail.notFoundTitle')}</h2>
+          <p className="text-xs text-muted mb-6">{t('tripDetail.notFoundDesc')}</p>
           <Link to={`/${lang}#trips`} className="inline-block px-5 py-2.5 rounded-xl bg-nile text-white font-bold text-xs shadow-md">
-            View All Trips
+            {t('tripDetail.viewAll')}
           </Link>
         </div>
       </div>
@@ -583,9 +583,9 @@ export default function TripDetailPage() {
             </div>
           ) : (
             <div className="max-w-md mx-auto text-center rounded-3xl bg-white p-8 border border-ink/10 shadow-sm">
-              <p className="text-base font-bold text-ink mb-2">Custom Quoted Route</p>
+              <p className="text-base font-bold text-ink mb-2">{t('tripDetail.customQuotedTitle')}</p>
               <p className="text-xs text-muted mb-6">
-                Rates for this trip are quoted on request based on group size and schedule.
+                {t('tripDetail.customQuotedDesc')}
               </p>
               <a
                 href={`https://wa.me/${driverPhone}?text=${encodeURIComponent(
@@ -596,7 +596,7 @@ export default function TripDetailPage() {
                 className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 text-sm shadow-md transition-all"
               >
                 <PhoneCall className="h-4 w-4" />
-                <span>Contact us for a price</span>
+                <span>{t('tripDetail.contactUsPrice')}</span>
               </a>
             </div>
           )}
