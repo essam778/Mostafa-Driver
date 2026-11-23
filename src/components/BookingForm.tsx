@@ -7,6 +7,8 @@ import { useI18n } from '../context/I18nContext'
 import { sendDriverBookingEmail } from '../lib/email'
 import { buildTripCard, filterActiveDestinations } from '../lib/destinations'
 import { APP_CONFIG } from '../lib/config'
+import TurnstileWidget, { TurnstileWidgetHandle } from './TurnstileWidget'
+import { getLocalizedBookingError } from '../lib/turnstileErrors'
 import {
   priceFor,
   availableVehicles,
@@ -108,6 +110,11 @@ export default function BookingForm({
   const [guestEmail, setGuestEmail] = useState<string>('')
   const [phone, setPhone] = useState<string>('')
   const [notes, setNotes] = useState<string>('')
+
+  // Cloudflare Turnstile Verification State
+  const turnstileRef = useRef<TurnstileWidgetHandle>(null)
+  const [turnstileToken, setTurnstileToken] = useState<string>('')
+  const [turnstileError, setTurnstileError] = useState<string>('')
 
   // Route Picker UI State
   const routeDropdownRef = useRef<HTMLDivElement>(null)
@@ -313,6 +320,11 @@ export default function BookingForm({
       return
     }
 
+    if (!turnstileToken) {
+      setErr(getLocalizedBookingError('turnstile_missing', lang))
+      return
+    }
+
     setBusy(true)
 
     const params = {
@@ -330,35 +342,56 @@ export default function BookingForm({
       p_trip_type: activeTrip.isPerPerson ? 'one-way' : tripType,
     }
 
-    let data: any = null
-    let error: any = null
+    let token: string | null = null
 
     try {
-      const rpcPromise = supabase.rpc('create_booking', params)
-      const timeoutPromise = new Promise<{ data: null; error: { message: string } }>((_, reject) =>
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || ''
+      const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || ''
+      const session = (await supabase.auth.getSession()).data?.session
+      const authHeader = session?.access_token
+        ? `Bearer ${session.access_token}`
+        : `Bearer ${supabaseAnonKey}`
+
+      const payload = {
+        ...params,
+        turnstileToken,
+      }
+
+      const fetchPromise = fetch(`${supabaseUrl}/functions/v1/create-booking-secure`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': authHeader,
+          'apikey': supabaseAnonKey,
+        },
+        body: JSON.stringify(payload),
+      }).then(async (response) => {
+        const json = await response.json().catch(() => null)
+        if (!response.ok || !json?.ok) {
+          throw new Error(json?.error || 'booking_failed')
+        }
+        return json.token as string
+      })
+
+      const timeoutPromise = new Promise<string>((_, reject) =>
         setTimeout(() => reject(new Error('timeout')), APP_CONFIG.bookingSubmitTimeoutMs)
       )
-      const res = (await Promise.race([rpcPromise, timeoutPromise])) as any
-      data = res.data
-      error = res.error
-    } catch (rpcEx: any) {
+
+      token = await Promise.race([fetchPromise, timeoutPromise])
+    } catch (submitEx: any) {
       setBusy(false)
-      if (rpcEx?.message === 'timeout') {
-        return setErr(
-          lang === 'ar'
-            ? 'استغرقت عملية إرسال الحجز وقتاً أطول من المتوقع. يرجى التحقق من اتصالك والمحاولة مجدداً أو التواصل معنا عبر واتساب.'
-            : 'Booking request timed out. Please check your internet connection and try again, or reach out to us on WhatsApp.'
-        )
-      }
-      return setErr(mapServerError(rpcEx?.message || 'Network error'))
+      turnstileRef.current?.reset()
+      setTurnstileToken('')
+      const errCode = submitEx?.message || 'booking_failed'
+      return setErr(getLocalizedBookingError(errCode, lang))
     }
 
-    if (error) {
+    if (!token) {
       setBusy(false)
-      return setErr(mapServerError(error.message))
+      turnstileRef.current?.reset()
+      setTurnstileToken('')
+      return setErr(getLocalizedBookingError('booking_failed', lang))
     }
-
-    const token = data as string
 
     // Dispatch email notification to driver / company
     try {
@@ -1113,6 +1146,28 @@ export default function BookingForm({
                 className="w-full rounded-2xl border border-ink/20 bg-sand/20 p-3.5 text-xs sm:text-sm font-semibold text-ink focus:border-nile focus:bg-white focus:outline-none focus:ring-2 focus:ring-nile/20"
               />
             </div>
+
+            {/* Cloudflare Turnstile anti-abuse widget */}
+            <TurnstileWidget
+              ref={turnstileRef}
+              lang={lang}
+              onVerify={(tok) => {
+                setTurnstileToken(tok)
+                setTurnstileError('')
+              }}
+              onError={(errCode) => {
+                setTurnstileToken('')
+                setTurnstileError(getLocalizedBookingError(errCode || 'turnstile_failed', lang))
+              }}
+              onExpire={() => {
+                setTurnstileToken('')
+              }}
+            />
+            {turnstileError && (
+              <p className="text-center text-xs font-semibold text-red-600 mb-2">
+                {turnstileError}
+              </p>
+            )}
 
             {/* Action Buttons */}
             <div className="flex items-center gap-3 pt-2">
