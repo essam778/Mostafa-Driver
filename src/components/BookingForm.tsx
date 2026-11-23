@@ -1168,11 +1168,11 @@ export default function BookingForm({
             )}
 
             {/* Action Buttons */}
-            <div className="flex items-center gap-3 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row items-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="flex items-center gap-1.5 rounded-2xl border border-ink/20 px-5 py-3.5 text-xs font-bold text-ink hover:bg-sand transition-colors"
+                className="w-full sm:w-auto flex items-center justify-center gap-1.5 rounded-2xl border border-ink/20 px-5 py-3.5 text-xs font-bold text-ink hover:bg-sand transition-colors"
               >
                 <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
                 <span>{t('booking.back')}</span>
@@ -1181,7 +1181,7 @@ export default function BookingForm({
               <button
                 type="submit"
                 disabled={busy}
-                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-nile p-4 text-sm font-bold text-white shadow-xl hover:bg-ink transition-all disabled:opacity-50"
+                className="w-full sm:flex-1 flex items-center justify-center gap-2 rounded-2xl bg-nile p-4 text-sm font-bold text-white shadow-xl hover:bg-ink transition-all disabled:opacity-50"
               >
                 {busy ? (
                   <span>{t('booking.submitting')}</span>

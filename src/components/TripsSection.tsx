@@ -66,7 +66,7 @@ export default function TripsSection() {
     return (
       <article
         key={trip.id}
-        className={`group relative flex flex-col overflow-hidden rounded-3xl bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
+        className={`group relative flex flex-col overflow-hidden rounded-3xl bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl w-[84vw] max-w-[340px] shrink-0 snap-start md:w-auto md:max-w-none ${
           isVipOverDay
             ? 'border-2 border-amber-400/80 shadow-amber-500/10'
             : 'border border-ink/10 shadow-sm'
@@ -353,9 +353,9 @@ export default function TripsSection() {
             </div>
           </div>
         ) : dbTrips === null ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar gap-4 pb-4 -mx-4 px-4 md:mx-0 md:px-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-6 md:pb-0">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-96 rounded-3xl bg-sand/30 animate-pulse border border-ink/10" />
+              <div key={i} className="w-[84vw] max-w-[340px] shrink-0 snap-start md:w-auto md:max-w-none h-96 rounded-3xl bg-sand/30 animate-pulse border border-ink/10" />
             ))}
           </div>
         ) : (
@@ -378,7 +378,7 @@ export default function TripsSection() {
                     {intercityTrips.length} {lang === 'ar' ? 'رحلات' : 'Routes'}
                   </span>
                 </div>
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar gap-4 pb-4 -mx-4 px-4 md:mx-0 md:px-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-6 md:pb-0">
                   {intercityTrips.map(renderTripCard)}
                 </div>
               </div>
@@ -402,7 +402,7 @@ export default function TripsSection() {
                     {airportTrips.length} {lang === 'ar' ? 'مطارات' : 'Airports'}
                   </span>
                 </div>
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar gap-4 pb-4 -mx-4 px-4 md:mx-0 md:px-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-6 md:pb-0">
                   {airportTrips.map(renderTripCard)}
                 </div>
               </div>
@@ -431,7 +431,7 @@ export default function TripsSection() {
                     {excursionTrips.length} {lang === 'ar' ? 'رحلات فاخرة' : 'VIP Tours'}
                   </span>
                 </div>
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar gap-4 pb-4 -mx-4 px-4 md:mx-0 md:px-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-6 md:pb-0">
                   {excursionTrips.map(renderTripCard)}
                 </div>
               </div>
