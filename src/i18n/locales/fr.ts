@@ -122,7 +122,7 @@ const fr: Record<string, string> = {
     'reviews.reviewPlaceholder': 'Parlez-nous du confort, de la sécurité et de la gentillesse du chauffeur...',
     'reviews.submit': 'Publier mon Avis',
     'reviews.submitting': 'Envoi en cours…',
-    'reviews.success': 'Merci beaucoup ! Votre avis a été enregistré.',
+    'reviews.success': 'Merci ! Votre avis apparaîtra immédiatement s\'il réussit notre vérification automatique, sinon sous 24 heures.',
 
     'booking.label': 'Réservation Directe',
     'booking.heading': 'Réservez Votre Trajet Privé',

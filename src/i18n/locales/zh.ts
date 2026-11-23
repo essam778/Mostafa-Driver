@@ -122,7 +122,7 @@ const zh: Record<string, string> = {
     'reviews.reviewPlaceholder': '分享关于车辆空调、司机态度、准时与安全方面的体验...',
     'reviews.submit': '提交真实评价',
     'reviews.submitting': '正在提交…',
-    'reviews.success': '感谢您的评价！我们将进行审核并展示。',
+    'reviews.success': '感谢您的评价！若通过自动审核将立即显示，否则将在24小时内展示。',
 
     'booking.label': '直通预订',
     'booking.heading': '预订您的专属旅程',

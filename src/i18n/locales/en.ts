@@ -126,7 +126,7 @@ const en: Record<string, string> = {
     'reviews.reviewPlaceholder': 'Tell other travelers about your ride, the vehicle AC, safety, and driver service...',
     'reviews.submit': 'Submit Verified Review',
     'reviews.submitting': 'Submitting…',
-    'reviews.success': 'Thank you! Your review has been submitted.',
+    'reviews.success': 'Thank you! Your review appears right away if it passes our automatic check, otherwise within 24 hours.',
 
     // Booking
     'booking.label': 'Direct Reservation',

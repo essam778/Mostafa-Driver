@@ -122,7 +122,7 @@ const de: Record<string, string> = {
     'reviews.reviewPlaceholder': 'Erzählen Sie von Chauffeurservice, Klimaanlage und Sicherheit...',
     'reviews.submit': 'Bewertung Veröffentlichen',
     'reviews.submitting': 'Wird gesendet…',
-    'reviews.success': 'Vielen Dank! Ihre Bewertung wurde übermittelt.',
+    'reviews.success': 'Vielen Dank! Ihre Bewertung erscheint sofort, wenn sie die automatische Prüfung besteht, andernfalls innerhalb von 24 Stunden.',
 
     'booking.label': 'Direktreservierung',
     'booking.heading': 'Buchen Sie Ihren Privaten Chauffeur',

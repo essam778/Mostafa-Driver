@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Route, Routes, Navigate, useParams, Outlet } from 'react-router-dom'
 import Navbar from './components/Navbar'
+import ErrorBoundary from './components/ErrorBoundary'
 import { CurrencyProvider } from './context/CurrencyContext'
 import { I18nProvider, useI18n, Language, LANGUAGES } from './context/I18nContext'
 
@@ -108,44 +109,46 @@ function TripRedirect() {
 
 export default function App() {
   return (
-    <I18nProvider>
-      <CurrencyProvider>
-        <Navbar />
-        <Suspense fallback={<main className="min-h-screen bg-paper" aria-busy="true" />}>
-          <Routes>
-            {/* Root redirect to preferred or detected language */}
-            <Route path="/" element={<RootRedirect />} />
+    <ErrorBoundary>
+      <I18nProvider>
+        <CurrencyProvider>
+          <Navbar />
+          <Suspense fallback={<main className="min-h-screen bg-paper" aria-busy="true" />}>
+            <Routes>
+              {/* Root redirect to preferred or detected language */}
+              <Route path="/" element={<RootRedirect />} />
 
-            {/* Localized routes with :lang prefix: /en, /de, /fr, /zh, /ar, /it, /es */}
-            <Route path="/:lang" element={<LanguageRouteWrapper />}>
-              <Route index element={<Home />} />
-              <Route path="trips/:slug" element={<TripDetailPage />} />
-              <Route path="book" element={<BookingPage />} />
-              <Route path="my-trips" element={<UserDashboard />} />
-            </Route>
+              {/* Localized routes with :lang prefix: /en, /de, /fr, /zh, /ar, /it, /es */}
+              <Route path="/:lang" element={<LanguageRouteWrapper />}>
+                <Route index element={<Home />} />
+                <Route path="trips/:slug" element={<TripDetailPage />} />
+                <Route path="book" element={<BookingPage />} />
+                <Route path="my-trips" element={<UserDashboard />} />
+              </Route>
 
-            {/* Direct unlocalized routes with auto-redirects or auth */}
-            <Route path="/trips/:slug" element={<TripRedirect />} />
-            <Route path="/trip/:token" element={<TripStatus />} />
-            <Route path="/book" element={<Navigate to="/en/book" replace />} />
-            <Route path="/auth" element={<TouristAuth />} />
-            <Route path="/login" element={<TouristAuth />} />
-            <Route path="/my-trips" element={<UserDashboard />} />
+              {/* Direct unlocalized routes with auto-redirects or auth */}
+              <Route path="/trips/:slug" element={<TripRedirect />} />
+              <Route path="/trip/:token" element={<TripStatus />} />
+              <Route path="/book" element={<Navigate to="/en/book" replace />} />
+              <Route path="/auth" element={<TouristAuth />} />
+              <Route path="/login" element={<TouristAuth />} />
+              <Route path="/my-trips" element={<UserDashboard />} />
 
-            {/* Protected Admin Console */}
-            <Route path="/admin" element={<Dashboard />} />
-            <Route path="/admin/login" element={<Navigate to="/login" replace />} />
+              {/* Protected Admin Console */}
+              <Route path="/admin" element={<Dashboard />} />
+              <Route path="/admin/login" element={<Navigate to="/login" replace />} />
 
-            {/* Aliases */}
-            <Route path="/driver" element={<Navigate to="/admin" replace />} />
-            <Route path="/driver/login" element={<Navigate to="/login" replace />} />
-            <Route path="*" element={<Navigate to="/en" replace />} />
-          </Routes>
-        </Suspense>
-        <Suspense fallback={null}>
-          <AnalyticsDeferred />
-        </Suspense>
-      </CurrencyProvider>
-    </I18nProvider>
+              {/* Aliases */}
+              <Route path="/driver" element={<Navigate to="/admin" replace />} />
+              <Route path="/driver/login" element={<Navigate to="/login" replace />} />
+              <Route path="*" element={<Navigate to="/en" replace />} />
+            </Routes>
+          </Suspense>
+          <Suspense fallback={null}>
+            <AnalyticsDeferred />
+          </Suspense>
+        </CurrencyProvider>
+      </I18nProvider>
+    </ErrorBoundary>
   )
 }

@@ -221,7 +221,10 @@ Deno.serve(async (request: Request) => {
       .maybeSingle()
 
     const rawPhone = profile?.phone || '201010846281'
-    const phoneDigits = digits(rawPhone) || '201010846281'
+    let phoneDigits = digits(rawPhone) || '201010846281'
+    if (phoneDigits.startsWith('0')) {
+      phoneDigits = '2' + phoneDigits
+    }
     const waLink = `https://wa.me/${phoneDigits}`
 
     const siteUrl = (Deno.env.get('SITE_URL') ?? 'https://submarinatrips.com').replace(/\/$/, '')

@@ -122,7 +122,7 @@ const ar: Record<string, string> = {
     'reviews.reviewPlaceholder': 'أخبرنا عن راحة السيارة، التكييف، الأمان، والتزام السائق...',
     'reviews.submit': 'إرسال التقييم للنشر',
     'reviews.submitting': 'جاري الإرسال…',
-    'reviews.success': 'شكراً جزيلاً! تم إرسال تقييمك بنجاح.',
+    'reviews.success': 'شكراً لك! يظهر تقييمك فوراً إذا اجتاز الفحص التلقائي، وإلا فخلال 24 ساعة.',
 
     'booking.label': 'حجز مباشر',
     'booking.heading': 'احجز رحلتك الخاصة الآن',

@@ -28,7 +28,7 @@ All migrations are forward-only and executed via the Supabase SQL Editor.
 | `018_hardening_and_status.sql` | Status tracking, cancelation handling, and cancellation token support | APPLIED live |
 | `019_reviews_autopublish.sql` | Automated review moderation trigger, spam heuristics, and booking constraints | APPLIED live |
 | `021_cancel_notify.sql` | Customer cancellation tracking column `cancel_notified_at` on bookings | APPLIED live |
-| `022_database_alignment.sql` | Drops dead tables `fx_rates` & `gallery_photos`, creates golden `create_booking` and storage policies | READY TO APPLY |
+| `022_database_alignment.sql` | Drops dead tables `fx_rates` & `gallery_photos`, creates golden `create_booking` and storage policies | APPLIED live |
 
 ## Migration Conventions
 
