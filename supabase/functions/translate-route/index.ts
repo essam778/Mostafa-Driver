@@ -153,8 +153,8 @@ Deno.serve(async (req: Request) => {
   }
 
   // 3. Check Gemini API Key
-  const apiKey = Deno.env.get('GEMINI_API_KEY')?.trim()
-  if (!apiKey) {
+  const geminiApiKey = Deno.env.get('GEMINI_API_KEY')?.trim()
+  if (!geminiApiKey) {
     return json({ ok: false, error: 'ai_translation_unavailable' }, 503, req)
   }
 
@@ -193,11 +193,12 @@ Dropoff: ${dropoff}`
   const timeoutId = setTimeout(() => controller.abort(), 20000)
 
   try {
+    // Note: Do not pass ?key= in the URL. AQ.Ab8... keys require the x-goog-api-key header.
     const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
     const geminiRes = await fetch(geminiUrl, {
       method: 'POST',
       headers: {
-        'x-goog-api-key': apiKey,
+        'x-goog-api-key': geminiApiKey,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(geminiPayload),
@@ -206,8 +207,8 @@ Dropoff: ${dropoff}`
     clearTimeout(timeoutId)
 
     if (!geminiRes.ok) {
-      // Security: never log raw apiKey or full response payload
-      console.error(`[translate-route] Gemini API returned status ${geminiRes.status}`)
+      // Security: log only the numeric upstream HTTP status code (never the key or response body)
+      console.error(`[translate-route] Gemini API returned upstream HTTP status: ${geminiRes.status}`)
       return json({ ok: false, error: 'translation_service_error' }, 502, req)
     }
 
