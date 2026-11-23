@@ -22,7 +22,7 @@ export interface BookingEmailPayload {
  */
 export async function sendDriverBookingEmail(payload: BookingEmailPayload): Promise<boolean> {
   if (import.meta.env.DEV) {
-    console.log(`[Submarina Trips Dispatch] Invoking booking notification for token: "${payload.token}"`)
+    console.log('[Submarina Trips Dispatch] Invoking booking notification')
   }
 
   // Invoke Supabase Edge Function `booking-notify` with token only (Edge Function resolves booking from DB)
@@ -34,7 +34,9 @@ export async function sendDriverBookingEmail(payload: BookingEmailPayload): Prom
     })
 
     if (error) {
-      console.error('[Submarina Trips Dispatch] Edge function invocation error:', error)
+      if (import.meta.env.DEV) {
+        console.error('[Submarina Trips Dispatch] Edge function invocation error:', error)
+      }
     } else {
       if (import.meta.env.DEV) {
         console.log('[Submarina Trips Dispatch] Edge function response:', data)
@@ -42,10 +44,14 @@ export async function sendDriverBookingEmail(payload: BookingEmailPayload): Prom
       if (data?.email_sent || data?.ok) {
         return true
       }
-      console.warn('[Submarina Trips Dispatch] Edge function completed but email was not confirmed sent:', data)
+      if (import.meta.env.DEV) {
+        console.warn('[Submarina Trips Dispatch] Edge function completed but email was not confirmed sent:', data)
+      }
     }
   } catch (err) {
-    console.error('[Submarina Trips Dispatch] Network or invocation error calling booking-notify:', err)
+    if (import.meta.env.DEV) {
+      console.error('[Submarina Trips Dispatch] Network or invocation error calling booking-notify:', err)
+    }
   }
 
   return false

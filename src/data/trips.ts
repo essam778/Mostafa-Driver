@@ -384,5 +384,3 @@ export const STATIC_TRIPS: TripCard[] = [
   }
 ]
 
-// Backwards compatibility alias
-export const POPULAR_TRIPS = STATIC_TRIPS

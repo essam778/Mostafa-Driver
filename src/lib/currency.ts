@@ -23,10 +23,6 @@ export const DEFAULT_FALLBACK_RATES: Rates = {
   EGP: 1,
 }
 
-export function convert(amount: number, _targetCurrency?: string, _rates?: Rates): number {
-  return amount
-}
-
 export function formatPriceSync(
   amountUsd: number,
   _currency: CurrencyCode | string = 'USD',

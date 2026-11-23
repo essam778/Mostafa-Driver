@@ -16,11 +16,7 @@ import {
   AlertCircle,
 } from 'lucide-react'
 
-interface TripsSectionProps {
-  onSelectTrip?: (trip: TripCard) => void
-}
-
-export default function TripsSection({ onSelectTrip }: TripsSectionProps) {
+export default function TripsSection() {
   const { t, lang, isRtl } = useI18n()
   const [dbTrips, setDbTrips] = useState<Destination[] | null>(null)
   const [dbError, setDbError] = useState(false)
