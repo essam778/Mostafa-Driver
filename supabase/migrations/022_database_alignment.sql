@@ -10,7 +10,7 @@
 --    - Strict server-side pricing from destinations table
 --    - security definer with set search_path = public
 --    - Execution granted to anon and authenticated
--- 5. Hardens storage bucket luxor-media limits and aligns policies to golden names
+-- 5. Hardens storage bucket luxor-media limits and restricts write policies strictly to drivers
 -- ============================================================================
 
 BEGIN;
@@ -194,7 +194,8 @@ DROP POLICY IF EXISTS "driver_insert_luxor_media" ON storage.objects;
 DROP POLICY IF EXISTS "driver_update_luxor_media" ON storage.objects;
 DROP POLICY IF EXISTS "driver_delete_luxor_media" ON storage.objects;
 
--- Apply 4 golden storage policies
+-- Apply 4 golden storage policies:
+-- Public can read photos, but ONLY verified drivers can insert, update, or delete.
 CREATE POLICY "public read luxor-media"
   ON storage.objects
   FOR SELECT
@@ -205,20 +206,45 @@ CREATE POLICY "driver_insert_luxor_media"
   ON storage.objects
   FOR INSERT
   TO authenticated
-  WITH CHECK (bucket_id = 'luxor-media' AND (is_driver() OR auth.role() = 'authenticated'));
+  WITH CHECK (bucket_id = 'luxor-media' AND (SELECT public.is_driver()));
 
 CREATE POLICY "driver_update_luxor_media"
   ON storage.objects
   FOR UPDATE
   TO authenticated
-  USING (bucket_id = 'luxor-media' AND (is_driver() OR auth.role() = 'authenticated'));
+  USING (bucket_id = 'luxor-media' AND (SELECT public.is_driver()))
+  WITH CHECK (bucket_id = 'luxor-media' AND (SELECT public.is_driver()));
 
 CREATE POLICY "driver_delete_luxor_media"
   ON storage.objects
   FOR DELETE
   TO authenticated
-  USING (bucket_id = 'luxor-media' AND (is_driver() OR auth.role() = 'authenticated'));
+  USING (bucket_id = 'luxor-media' AND (SELECT public.is_driver()));
 
 NOTIFY pgrst, 'reload schema';
 
 COMMIT;
+
+-- ============================================================================
+-- ROLLBACK SCRIPT (commented out)
+-- Run the statements below to undo this migration:
+--
+-- BEGIN;
+--
+-- -- 1. Revert storage policies to previous state
+-- DROP POLICY IF EXISTS "driver_insert_luxor_media" ON storage.objects;
+-- DROP POLICY IF EXISTS "driver_update_luxor_media" ON storage.objects;
+-- DROP POLICY IF EXISTS "driver_delete_luxor_media" ON storage.objects;
+-- DROP POLICY IF EXISTS "public read luxor-media" ON storage.objects;
+--
+-- -- 2. Drop cancel_notified_at column
+-- ALTER TABLE IF EXISTS public.bookings
+--   DROP COLUMN IF EXISTS cancel_notified_at;
+--
+-- -- 3. Drop create_booking function
+-- DROP FUNCTION IF EXISTS public.create_booking(uuid, text, text, timestamptz, int, int, text, text, text, text, text, text);
+--
+-- NOTIFY pgrst, 'reload schema';
+--
+-- COMMIT;
+-- ============================================================================
