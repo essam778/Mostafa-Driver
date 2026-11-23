@@ -68,6 +68,24 @@ export function isValidPhone(phone: string | null | undefined): boolean {
 }
 
 /**
+ * Normalizes phone numbers for WhatsApp links (wa.me):
+ * - Strips all non-digit characters
+ * - Strips leading international exit code '00'
+ * - Prepends country code '2' if it is an 11-digit Egyptian domestic mobile number starting with '01'
+ */
+export function normalizeWhatsAppPhone(phone: string | null | undefined): string {
+  if (!phone) return ''
+  let digits = phone.replace(/\D/g, '')
+  if (digits.startsWith('00')) {
+    digits = digits.slice(2)
+  }
+  if (digits.startsWith('01') && digits.length === 11) {
+    digits = `2${digits}`
+  }
+  return digits
+}
+
+/**
  * Validates an email address:
  * - Length at most 254 characters (RFC 5321)
  * - Lightweight standard email format check

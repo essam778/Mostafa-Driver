@@ -397,29 +397,25 @@ export default function BookingForm({
       return setErr(getLocalizedBookingError('booking_failed', lang))
     }
 
-    // Dispatch email notification to driver / company
-    try {
-      await Promise.race([
-        sendDriverBookingEmail({
-          token,
-          guestName: guestName.trim(),
-          guestEmail: guestEmail.trim() || null,
-          guestPhone: phone.trim(),
-          pickupLocation: pickup.trim(),
-          dropoffLocation: dropoff.trim(),
-          pickupAt: new Date(when).toISOString(),
-          passengers,
-          bags,
-          vehicleType: activeTrip.isPerPerson ? 'sedan' : vehicle,
-          tripType: activeTrip.isPerPerson ? 'one-way' : tripType,
-          priceUsd: calculatedPrice,
-          notes: notes.trim() || null,
-        }),
-        new Promise((resolve) => setTimeout(resolve, 2000)),
-      ])
-    } catch (dispatchErr) {
+    // Driver notification is dispatched server-side in create-booking-secure.
+    // Trigger client-side dispatch as a non-blocking background fallback.
+    sendDriverBookingEmail({
+      token,
+      guestName: guestName.trim(),
+      guestEmail: guestEmail.trim() || null,
+      guestPhone: phone.trim(),
+      pickupLocation: pickup.trim(),
+      dropoffLocation: dropoff.trim(),
+      pickupAt: new Date(when).toISOString(),
+      passengers,
+      bags,
+      vehicleType: activeTrip.isPerPerson ? 'sedan' : vehicle,
+      tripType: activeTrip.isPerPerson ? 'one-way' : tripType,
+      priceUsd: calculatedPrice,
+      notes: notes.trim() || null,
+    }).catch((dispatchErr) => {
       console.warn('[BookingForm] Notification dispatch notice:', dispatchErr)
-    }
+    })
 
     setBusy(false)
     nav(`/trip/${token}`)

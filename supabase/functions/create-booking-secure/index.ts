@@ -8,6 +8,10 @@ declare const Deno: {
   serve: (handler: (request: Request) => Promise<Response> | Response) => void
 }
 
+declare const EdgeRuntime: {
+  waitUntil: (promise: Promise<unknown>) => void
+} | undefined
+
 const ALLOWED_ORIGINS = [
   'https://submarinatrips.com',
   'https://www.submarinatrips.com',
@@ -191,6 +195,31 @@ Deno.serve(async (request: Request) => {
       console.warn('[create-booking-secure] DB RPC error:', rpcError.message)
       const mappedCode = mapDbErrorToCode(rpcError.message)
       return json({ ok: false, error: mappedCode }, 400, request)
+    }
+
+    // Trigger booking-notify directly on the server so driver notifications
+    // do not depend on client browser remaining open or bypassing ad-blockers.
+    // booking-notify preserves atomic notified_at IS NULL claim to guarantee idempotency.
+    if (token) {
+      const notifyPromise = fetch(`${supabaseUrl}/functions/v1/booking-notify`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${serviceRoleKey}`,
+        },
+        body: JSON.stringify({ token }),
+      }).catch((notifyErr) => {
+        console.warn('[create-booking-secure] Server-side notify error:', notifyErr)
+      })
+
+      if (typeof EdgeRuntime !== 'undefined' && typeof EdgeRuntime?.waitUntil === 'function') {
+        EdgeRuntime.waitUntil(notifyPromise)
+      } else {
+        await Promise.race([
+          notifyPromise,
+          new Promise((resolve) => setTimeout(resolve, 1500)),
+        ])
+      }
     }
 
     return json({ ok: true, token }, 200, request)

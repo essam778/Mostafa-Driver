@@ -30,6 +30,7 @@ All migrations are forward-only and executed via the Supabase SQL Editor.
 | `021_cancel_notify.sql` | Customer cancellation tracking column `cancel_notified_at` on bookings | APPLIED live |
 | `022_database_alignment.sql` | Drops dead tables `fx_rates` & `gallery_photos`, creates golden `create_booking` and storage policies | APPLIED live |
 | `023_booking_turnstile.sql` | Booking abuse protection: `create_booking_secure` (service_role only), revokes direct execute on `create_booking` | PENDING OWNER RUN |
+| `024_review_rate_limit_fix.sql` | Review DoS circuit breaker fix (60/hr global, max 2/hr per author, text hash deduplication) | PENDING OWNER RUN |
 
 ## Migration Conventions
 
