@@ -325,7 +325,28 @@ export default function BookingForm({
       p_trip_type: activeTrip.isPerPerson ? 'one-way' : tripType,
     }
 
-    const { data, error } = await supabase.rpc('create_booking', params)
+    let data: any = null
+    let error: any = null
+
+    try {
+      const rpcPromise = supabase.rpc('create_booking', params)
+      const timeoutPromise = new Promise<{ data: null; error: { message: string } }>((_, reject) =>
+        setTimeout(() => reject(new Error('timeout')), 15000)
+      )
+      const res = (await Promise.race([rpcPromise, timeoutPromise])) as any
+      data = res.data
+      error = res.error
+    } catch (rpcEx: any) {
+      setBusy(false)
+      if (rpcEx?.message === 'timeout') {
+        return setErr(
+          lang === 'ar'
+            ? 'استغرقت عملية إرسال الحجز وقتاً أطول من المتوقع. يرجى التحقق من اتصالك والمحاولة مجدداً أو التواصل معنا عبر واتساب.'
+            : 'Booking request timed out. Please check your internet connection and try again, or reach out to us on WhatsApp.'
+        )
+      }
+      return setErr(mapServerError(rpcEx?.message || 'Network error'))
+    }
 
     if (error) {
       setBusy(false)
@@ -362,8 +383,8 @@ export default function BookingForm({
     nav(`/trip/${token}`)
   }
 
-  // If DB fetch failed and there's no preloaded activeTrip
-  if (dbError && !activeTrip) {
+  // If DB fetch failed, show unavailable notice per Spec S1 & S8
+  if (dbError) {
     return (
       <div className="w-full max-w-full rounded-3xl bg-white p-8 sm:p-12 text-center shadow-xl border border-ink/10">
         <AlertCircle className="mx-auto h-12 w-12 text-amber-500 mb-3" />

@@ -98,9 +98,14 @@ export default function TripStatus() {
   const cancelTrip = async () => {
     if (!window.confirm('Are you sure you want to cancel this booking?')) return
     setCancelling(true)
-    await supabase.rpc('cancel_booking', { p_token: token })
+    const { error } = await supabase.rpc('cancel_booking', { p_token: token })
     setCancelling(false)
-    load()
+    if (!error) {
+      if (token) {
+        supabase.functions.invoke('booking-cancel-notify', { body: { token } }).catch(() => {})
+      }
+      load()
+    }
   }
 
   if (!loaded) {

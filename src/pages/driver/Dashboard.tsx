@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import { supabase, Booking, Destination } from '../../lib/supabase'
 import { STATIC_TRIPS } from '../../data/trips'
+import { validateRouteEditorInput } from '../../lib/validation'
 import ImageUpload from '../../components/ImageUpload'
 import {
   Car,
@@ -383,7 +384,7 @@ export default function Dashboard() {
   const [newBookingAlert, setNewBookingAlert] = useState<NewBookingAlert | null>(null)
 
   // Booking filtering
-  const [activeTab, setActiveTab] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending')
+  const [activeTab, setActiveTab] = useState<'pending' | 'approved' | 'rejected' | 'cancelled' | 'all'>('pending')
   const [search, setSearch] = useState('')
 
   // Reviews filtering & modals
@@ -531,6 +532,15 @@ export default function Dashboard() {
           const route = `${newRow?.pickup_location || 'Luxor'} → ${newRow?.dropoff_location || 'Destination'}`
           sendBrowserNotification('🚕 New Submarina Ride Request!', `${guest}: ${route}`)
           setNewBookingAlert({ guest, route, id: newRow?.id, time: new Date().toLocaleTimeString() })
+        } else if (payload.eventType === 'UPDATE') {
+          const updatedRow = payload.new as Partial<Booking>
+          const oldRow = payload.old as Partial<Booking>
+          if (updatedRow?.status === 'cancelled' && oldRow?.status !== 'cancelled') {
+            if (soundEnabled) playBookingChime()
+            const guest = updatedRow?.guest_name || 'A traveler'
+            const route = `${updatedRow?.pickup_location || 'Luxor'} → ${updatedRow?.dropoff_location || 'Destination'}`
+            sendBrowserNotification('❌ Booking Cancelled by Customer', `${guest}: ${route}`)
+          }
         }
         loadData()
       })
@@ -845,6 +855,36 @@ export default function Dashboard() {
 
     if (!editingTrip.name || !editingTrip.name.trim()) {
       setErr('Please enter a route name.')
+      return
+    }
+
+    // Spec S4: Validate changed fields against schema bounds
+    const valRes = validateRouteEditorInput(
+      {
+        name: editingTrip.name,
+        description: editingTrip.description,
+        duration: editingTrip.duration,
+        distance: editingTrip.distance,
+        badge: editingTrip.badge,
+        pickup_default: editingTrip.pickup_default,
+        dropoff_default: editingTrip.dropoff_default,
+        image_url: editingTrip.image_url,
+      },
+      originalTrip
+        ? {
+            name: originalTrip.name,
+            description: originalTrip.description,
+            duration: originalTrip.duration,
+            distance: originalTrip.distance,
+            badge: originalTrip.badge,
+            pickup_default: originalTrip.pickup_default,
+            dropoff_default: originalTrip.dropoff_default,
+            image_url: originalTrip.image_url,
+          }
+        : null
+    )
+    if (!valRes.valid) {
+      setErr(valRes.error || 'Invalid route details.')
       return
     }
 
@@ -1214,11 +1254,20 @@ export default function Dashboard() {
   }
 
   async function handleDeleteTrip(id: string) {
-    if (!window.confirm('Delete this destination route permanently?')) return
+    const target = destinations.find((d) => d.id === id)
+    const isStatic = target?.slug && STATIC_TRIPS.some((st) => st.id === target.slug || st.slug === target.slug)
+    if (isStatic) {
+      setErr('Routes from the curated static catalog cannot be deleted. You can hide this route using the "Visible on website" toggle.')
+      return
+    }
+    const routeName = target?.name || 'this route'
+    if (!window.confirm(`Are you sure you want to permanently delete "${routeName}"?`)) return
     const { error } = await supabase.from('destinations').delete().eq('id', id)
     if (error) setErr(error.message)
     else {
-      showNotification('Route deleted.')
+      showNotification(`Route "${routeName}" deleted.`)
+      setEditingTrip(null)
+      setOriginalTrip(null)
       loadData()
     }
   }
@@ -1332,6 +1381,7 @@ export default function Dashboard() {
   const pendingCount = rows.filter((r) => r.status === 'pending').length
   const approvedCount = rows.filter((r) => r.status === 'approved').length
   const rejectedCount = rows.filter((r) => r.status === 'rejected').length
+  const cancelledCount = rows.filter((r) => r.status === 'cancelled').length
   const totalUSDRevenue = rows
     .filter((r) => r.status === 'approved')
     .reduce((sum, r) => sum + extractBookingPrice(r, destinations), 0)
@@ -1951,6 +2001,17 @@ export default function Dashboard() {
                   </button>
                   <button
                     type="button"
+                    onClick={() => setActiveTab('cancelled')}
+                    className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                      activeTab === 'cancelled'
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Cancelled ({cancelledCount})
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setActiveTab('all')}
                     className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
                       activeTab === 'all'
@@ -2011,14 +2072,16 @@ export default function Dashboard() {
                             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
                               <span
                                 className={`shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                                  isPending
+                                  b.status === 'cancelled'
+                                    ? 'bg-red-100 text-red-800 border border-red-300'
+                                    : isPending
                                     ? 'bg-amber-100 text-amber-800 border border-amber-200'
                                     : isApproved
                                     ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                                     : 'bg-rose-100 text-rose-800 border border-rose-200'
                                 }`}
                               >
-                                {b.status}
+                                {b.status === 'cancelled' ? 'Cancelled by customer' : b.status}
                               </span>
 
                               <span className="shrink-0 flex items-center gap-1 text-slate-500 font-mono text-[11px]">
@@ -3558,7 +3621,7 @@ export default function Dashboard() {
 
             {/* Sticky Footer Actions */}
             <div className="flex items-center justify-between px-6 py-3.5 border-t border-slate-200 bg-slate-50 shrink-0">
-              {!isNewTrip && editingTrip.id ? (
+              {!isNewTrip && editingTrip.id && !(editingTrip.slug && STATIC_TRIPS.some((st) => st.id === editingTrip.slug || st.slug === editingTrip.slug)) ? (
                 <button
                   type="button"
                   onClick={() => handleDeleteTrip(editingTrip.id!)}

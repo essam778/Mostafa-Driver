@@ -89,8 +89,11 @@ export default function ReviewsSection() {
     }
   }, [])
 
-  async function handleSubmitReview(e: FormEvent) {
+  async function handleSubmitReview(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (submitting) return
+    const f = new FormData(e.currentTarget)
+    if (f.get('website')) return // honeypot
     if (!name.trim() || !text.trim()) return
     setSubmitting(true)
 
@@ -334,6 +337,7 @@ export default function ReviewsSection() {
             </div>
 
             <form onSubmit={handleSubmitReview} className="mt-6 space-y-4">
+              <input type="text" name="website" className="hidden" tabIndex={-1} autoComplete="off" />
                 {submitError && (
                   <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">
                     {submitError}

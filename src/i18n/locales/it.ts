@@ -122,7 +122,7 @@ const it: Record<string, string> = {
     'reviews.reviewPlaceholder': 'Racconta del comfort, dell’aria condizionata e della cortesia dell’autista...',
     'reviews.submit': 'Invia Recensione',
     'reviews.submitting': 'Invio in corso…',
-    'reviews.success': 'Grazie! La tua recensione è stata registrata.',
+    'reviews.success': 'Grazie! La tua recensione apparirà subito se supera il controllo automatico, altrimenti entro 24 ore.',
 
     'booking.label': 'Prenotazione Diretta',
     'booking.heading': 'Prenota il Tuo Transfer Privato',

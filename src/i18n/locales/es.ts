@@ -122,7 +122,7 @@ const es: Record<string, string> = {
     'reviews.reviewPlaceholder': 'Cuéntenos sobre el confort, la climatización y la amabilidad del conductor...',
     'reviews.submit': 'Enviar Opinión',
     'reviews.submitting': 'Enviando…',
-    'reviews.success': '¡Muchas gracias! Su opinión ha sido enviada para verificación.',
+    'reviews.success': '¡Gracias! Su reseña aparecerá de inmediato si pasa nuestra verificación automática, de lo contrario dentro de 24 horas.',
 
     'booking.label': 'Reserva Directa',
     'booking.heading': 'Reserve su Traslado Privado',
