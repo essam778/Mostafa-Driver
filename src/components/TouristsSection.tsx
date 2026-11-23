@@ -99,12 +99,10 @@ export default function TouristsSection({ phone = APP_CONFIG.driverPhone }: Tour
           <div className="rounded-3xl bg-white border border-ink/10 p-8 sm:p-12 text-center max-w-xl mx-auto mb-10 shadow-xs">
             <Smile className="mx-auto h-12 w-12 text-amber-600/50 mb-3" />
             <h3 className="text-base font-bold text-ink">
-              {lang === 'ar' ? 'ألبوم صور واستقبالات المسافرين' : 'Happy Travelers Showcase'}
+              {t('tourists.emptyTitle')}
             </h3>
             <p className="text-xs sm:text-sm text-muted mt-1 leading-relaxed">
-              {lang === 'ar'
-                ? 'سيتم عرض صور وذكريات المسافرين الحقيقية واستقبالات المطار فور إضافتها من لوحة التحكم.'
-                : 'Real tourist memories and terminal Meet & Greet arrival photos. Photos will appear here once added from the dashboard.'}
+              {t('tourists.emptyDesc')}
             </p>
           </div>
         )}
@@ -118,7 +116,7 @@ export default function TouristsSection({ phone = APP_CONFIG.driverPhone }: Tour
             <span>{t('tourists.bookWith')}</span>
           </Link>
           <a
-            href={`https://wa.me/${formattedPhone}?text=Hello%20Submarina%20Trips!%20I%20would%20like%20to%20plan%20a%20private%20trip%20with%20you.`}
+            href={`https://wa.me/${formattedPhone}?text=${encodeURIComponent(t('whatsapp.tourist'))}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 rounded-full border border-ink/20 bg-white px-6 py-3 text-xs sm:text-sm font-bold text-ink hover:bg-sand transition-colors shadow-sm"

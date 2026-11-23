@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { useI18n } from '../../context/I18nContext'
 import { Car, Mail, Lock, User, ArrowLeft, ShieldCheck, Check } from 'lucide-react'
 
 function getSafeRedirect(target: string | null): string {
@@ -13,6 +14,7 @@ function getSafeRedirect(target: string | null): string {
 }
 
 export default function TouristAuth() {
+  const { t } = useI18n()
   const nav = useNavigate()
   const [searchParams] = useSearchParams()
   const redirectTarget = searchParams.get('redirect')
@@ -50,7 +52,7 @@ export default function TouristAuth() {
       } else if (data.session) {
         nav(getSafeRedirect(redirectTarget))
       } else {
-        setMsg('Account created! Please check your email to confirm, or you can sign in right now.')
+        setMsg(t('auth.accountCreated'))
         setMode('login')
       }
     } else {
@@ -84,7 +86,7 @@ export default function TouristAuth() {
           className="inline-flex items-center gap-1.5 text-xs font-bold text-muted hover:text-ink mb-6 transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Back to Submarina Trips</span>
+          <span>{t('auth.backHome')}</span>
         </Link>
 
         <div className="overflow-hidden rounded-3xl bg-white p-8 sm:p-10 shadow-2xl border border-ink/10">
@@ -94,8 +96,8 @@ export default function TouristAuth() {
               <Car className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-black text-ink">Account Login</h1>
-              <p className="text-xs text-muted">Submarina Trips Public & Dispatch Portal</p>
+              <h1 className="text-2xl font-black text-ink">{t('auth.portalHeading')}</h1>
+              <p className="text-xs text-muted">{t('auth.portalSub')}</p>
             </div>
           </div>
 
@@ -113,7 +115,7 @@ export default function TouristAuth() {
                   : 'text-muted hover:text-ink'
               }`}
             >
-              Sign In
+              {t('auth.signInTab')}
             </button>
             <button
               type="button"
@@ -127,7 +129,7 @@ export default function TouristAuth() {
                   : 'text-muted hover:text-ink'
               }`}
             >
-              Create Account
+              {t('auth.createAccountTab')}
             </button>
           </div>
 
@@ -147,7 +149,7 @@ export default function TouristAuth() {
             {mode === 'signup' && (
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
-                  Full Name
+                  {t('auth.fullName')}
                 </label>
                 <div className="relative">
                   <User className="absolute left-3.5 top-3.5 h-4 w-4 text-muted rtl:left-auto rtl:right-3.5" />
@@ -164,7 +166,7 @@ export default function TouristAuth() {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
-                Email Address
+                {t('auth.email')}
               </label>
               <div className="relative">
                 <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-muted rtl:left-auto rtl:right-3.5" />
@@ -180,7 +182,7 @@ export default function TouristAuth() {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
-                Password
+                {t('auth.password')}
               </label>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-muted rtl:left-auto rtl:right-3.5" />
@@ -200,27 +202,27 @@ export default function TouristAuth() {
               disabled={busy}
               className="w-full rounded-xl bg-nile py-3 text-xs font-bold text-white shadow-md hover:bg-ink transition-colors disabled:opacity-50"
             >
-              {busy ? 'Please wait…' : mode === 'login' ? 'Sign In to Account' : 'Create Traveler Account'}
+              {busy ? t('auth.pleaseWait') : mode === 'login' ? t('auth.signInBtn') : t('auth.createBtn')}
             </button>
           </form>
 
           {/* Benefits Footer */}
           <div className="mt-8 border-t border-ink/10 pt-6">
             <p className="text-[11px] font-bold uppercase tracking-wider text-muted mb-2">
-              Account Benefits
+              {t('auth.benefitsTitle')}
             </p>
             <ul className="space-y-1.5 text-xs text-ink/80">
               <li className="flex items-center gap-2">
                 <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                <span>Instant trip status & driver confirmation</span>
+                <span>{t('auth.b1')}</span>
               </li>
               <li className="flex items-center gap-2">
                 <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                <span>Automatic linking for all bookings</span>
+                <span>{t('auth.b2')}</span>
               </li>
               <li className="flex items-center gap-2">
                 <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                <span>Authorized driver accounts access Admin Console automatically</span>
+                <span>{t('auth.b3')}</span>
               </li>
             </ul>
           </div>

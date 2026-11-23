@@ -337,7 +337,7 @@ export default function Navbar() {
               <div className="rounded-2xl bg-sand/60 p-4 border border-ink/10">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted mb-3">
                   <Globe className="h-3.5 w-3.5 text-nile" />
-                  <span>Choose Language / لغة الموقع</span>
+                  <span>{t('nav.chooseLanguage')}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {LANGUAGES.map((item) => {

@@ -6,14 +6,10 @@ import { APP_CONFIG } from '../lib/config'
 const DEFAULT_WHATSAPP_NUMBER = APP_CONFIG.driverPhone
 
 export default function WhatsAppButton({ phone = DEFAULT_WHATSAPP_NUMBER }: { phone?: string }) {
-  const { isRtl } = useI18n()
+  const { t } = useI18n()
   const cleanPhone = phone.replace(/\D/g, '')
 
-  const defaultMsg = encodeURIComponent(
-    isRtl
-      ? 'مرحباً شركة Submarina Trips! أود الاستفسار عن رحلة في مصر.'
-      : "Hello Submarina Trips! I'm planning a trip in Egypt and have a question."
-  )
+  const defaultMsg = encodeURIComponent(t('whatsapp.general'))
   const whatsappUrl = `https://wa.me/${cleanPhone}?text=${defaultMsg}`
 
   return (
@@ -23,7 +19,7 @@ export default function WhatsAppButton({ phone = DEFAULT_WHATSAPP_NUMBER }: { ph
         target="_blank"
         rel="noopener noreferrer"
         className="group relative flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-[#25D366]/30 transition-all duration-300 hover:scale-110 hover:shadow-xl hover:shadow-[#25D366]/40 focus:outline-none focus:ring-4 focus:ring-[#25D366]/30"
-        aria-label="Chat directly with Submarina Trips on WhatsApp"
+        aria-label={t('chat.floatingBtn')}
       >
         <span className="absolute -top-1 -right-1 flex h-4 w-4">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-75"></span>

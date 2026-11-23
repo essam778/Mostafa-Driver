@@ -239,12 +239,10 @@ export default function ReviewsSection() {
             <div className="rounded-3xl bg-sand/30 p-12 text-center border border-ink/10">
               <MessageSquareQuote className="mx-auto h-12 w-12 text-amber-500/70 mb-3" />
               <h3 className="text-lg font-bold text-ink">
-                {lang === 'ar' ? 'التقييمات غير متوفرة حالياً' : 'Reviews are momentarily refreshing...'}
+                {t('reviews.refreshing')}
               </h3>
               <p className="text-xs text-muted max-w-md mx-auto mt-1">
-                {lang === 'ar'
-                  ? 'يتم تحديث قائمة التقييمات حالياً، يرجى المحاولة بعد قليل.'
-                  : 'We are momentarily updating traveler feedback. Please check back in a few moments.'}
+                {t('reviews.refreshingSub')}
               </p>
             </div>
           ) : reviews.length === 0 ? (
@@ -412,7 +410,7 @@ export default function ReviewsSection() {
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1">
-                    {lang === 'ar' ? 'الرحلة أو المزار' : 'Route Taken'}
+                    {t('reviews.routeTaken')}
                   </label>
                   <input
                     value={trip}
@@ -443,7 +441,7 @@ export default function ReviewsSection() {
                   onClick={() => setModalOpen(false)}
                   className="pill-white text-xs"
                 >
-                  {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+                  {t('reviews.cancel')}
                 </button>
                 <button
                   type="submit"

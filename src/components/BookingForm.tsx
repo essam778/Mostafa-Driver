@@ -268,17 +268,21 @@ export default function BookingForm({
   }
 
   function validateStep1(): string | null {
-    if (!pickup.trim()) return 'Please enter a pickup location.'
-    if (!dropoff.trim()) return 'Please enter a dropoff destination.'
-    if (!when) return 'Please choose a pickup date and time.'
+    if (!pickup.trim()) return t('booking.errPickup') || 'Please enter a pickup location.'
+    if (!dropoff.trim()) return t('booking.errDropoff') || 'Please enter a dropoff destination.'
+    if (!when) return t('booking.errWhen') || 'Please choose a pickup date and time.'
     if (new Date(when).getTime() < Date.now() - 30 * 60 * 1000) {
-      return 'Pickup date and time cannot be in the past.'
+      return t('booking.errPast') || 'Pickup date and time cannot be in the past.'
     }
     if (passengers < APP_CONFIG.minPassengers || passengers > APP_CONFIG.maxPassengers) {
-      return `Travelers must be between ${APP_CONFIG.minPassengers} and ${APP_CONFIG.maxPassengers}.`
+      return (t('booking.errPassengers') || 'Travelers must be between {min} and {max}.')
+        .replace('{min}', String(APP_CONFIG.minPassengers))
+        .replace('{max}', String(APP_CONFIG.maxPassengers))
     }
     if (bags < APP_CONFIG.minBags || bags > APP_CONFIG.maxBags) {
-      return `Luggage bags must be between ${APP_CONFIG.minBags} and ${APP_CONFIG.maxBags}.`
+      return (t('booking.errBags') || 'Luggage bags must be between {min} and {max}.')
+        .replace('{min}', String(APP_CONFIG.minBags))
+        .replace('{max}', String(APP_CONFIG.maxBags))
     }
     return null
   }
@@ -427,27 +431,21 @@ export default function BookingForm({
       <div className="w-full max-w-full rounded-3xl bg-white p-8 sm:p-12 text-center shadow-xl border border-ink/10">
         <AlertCircle className="mx-auto h-12 w-12 text-amber-500 mb-3" />
         <h3 className="text-xl font-bold text-ink mb-2">
-          {lang === 'ar'
-            ? 'الأسعار غير متوفرة حالياً، يرجى التواصل معنا عبر واتساب'
-            : 'Prices are temporarily unavailable, please contact us on WhatsApp'}
+          {t('booking.pricesUnavailable')}
         </h3>
         <p className="text-xs text-muted mb-6 max-w-md mx-auto">
-          {lang === 'ar'
-            ? 'يتم تحديث الأسعار أونلاين في هذه اللحظات. يرجى التواصل مباشرة عبر واتساب للحصول على السعر الفوري وتأكيد الحجز.'
-            : 'Online pricing is momentarily refreshing. Please reach out directly on WhatsApp to get instant pricing and confirm your reservation.'}
+          {t('booking.pricesUnavailableDesc')}
         </p>
         <a
           href={`https://wa.me/${driverPhone}?text=${encodeURIComponent(
-            lang === 'ar'
-              ? 'مرحباً كابتن مصطفى! أود الاستفسار عن حجز رحلة مع سوبمارينا تريبس.'
-              : 'Hello Submarina Trips! I would like to inquire about booking a transfer.'
+            t('whatsapp.general')
           )}`}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 text-sm shadow-md transition-all"
         >
           <MessageCircle className="h-4 w-4 fill-white" />
-          <span>{lang === 'ar' ? 'تواصل عبر واتساب' : 'Chat on WhatsApp'}</span>
+          <span>{t('booking.chatWhatsApp')}</span>
         </a>
       </div>
     )

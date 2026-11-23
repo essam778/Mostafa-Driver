@@ -49,6 +49,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { autoTranslateRoute } from '../../lib/translateRoute'
+import { translateRouteWithGemini } from '../../lib/geminiTranslate'
 import { sendCustomerDecisionEmail } from '../../lib/email'
 import { makeSlug } from '../../lib/slug'
 
@@ -416,6 +417,8 @@ export default function Dashboard() {
   const [luxuryEnabled, setLuxuryEnabled] = useState(false)
   const [hiaceEnabled, setHiaceEnabled] = useState(false)
   const [perPersonEnabled, setPerPersonEnabled] = useState(false)
+  const [translating, setTranslating] = useState(false)
+  const [translationToast, setTranslationToast] = useState<string | null>(null)
 
   // Tourist & Cars Gallery Photos Modal
   const [newGalleryModal, setNewGalleryModal] = useState(false)
@@ -858,6 +861,48 @@ export default function Dashboard() {
     }
   }
 
+  async function handleAiRetranslate() {
+    if (!editingTrip || !editingTrip.name?.trim()) {
+      setErr('Please enter a route name first before re-translating.')
+      return
+    }
+    setTranslating(true)
+    setErr('')
+    const aiTranslations = await translateRouteWithGemini({
+      name: editingTrip.name || '',
+      pickup: editingTrip.pickup_default || '',
+      dropoff: editingTrip.dropoff_default || '',
+      duration: editingTrip.duration || undefined,
+      description: editingTrip.description || undefined,
+      badge: editingTrip.badge || undefined,
+    })
+
+    if (aiTranslations) {
+      setEditingTrip((prev) =>
+        prev ? { ...prev, translations: { ...(prev.translations || {}), ...aiTranslations } } : null
+      )
+      setTranslating(false)
+      setTranslationToast('Successfully generated fresh AI translations for all 6 languages!')
+      setTimeout(() => setTranslationToast(null), 4000)
+    } else {
+      const fallback = autoTranslateRoute({
+        name: editingTrip.name || '',
+        pickup: editingTrip.pickup_default || '',
+        dropoff: editingTrip.dropoff_default || '',
+        duration: editingTrip.duration || undefined,
+        description: editingTrip.description || undefined,
+        badge: editingTrip.badge || undefined,
+        category: (editingTrip.category as any) || 'intercity',
+      })
+      setEditingTrip((prev) =>
+        prev ? { ...prev, translations: { ...(prev.translations || {}), ...fallback } } : null
+      )
+      setTranslating(false)
+      setTranslationToast('AI service unavailable; generated draft translations locally.')
+      setTimeout(() => setTranslationToast(null), 4000)
+    }
+  }
+
   async function handleSaveTrip(e: FormEvent) {
     e.preventDefault()
     if (!editingTrip) return
@@ -1039,7 +1084,15 @@ export default function Dashboard() {
     )
 
     if (isNewTrip && !isStaticSlug) {
-      translationsPayload = autoTranslateRoute({
+      const ai = await translateRouteWithGemini({
+        name: editingTrip.name || '',
+        pickup: editingTrip.pickup_default || '',
+        dropoff: editingTrip.dropoff_default || '',
+        duration: editingTrip.duration || undefined,
+        description: editingTrip.description || undefined,
+        badge: editingTrip.badge || undefined,
+      })
+      translationsPayload = ai || autoTranslateRoute({
         name: editingTrip.name || '',
         pickup: editingTrip.pickup_default || '',
         dropoff: editingTrip.dropoff_default || '',
@@ -1056,7 +1109,15 @@ export default function Dashboard() {
         (editingTrip.dropoff_default || '') !== (originalTrip?.dropoff_default || '')
 
       if (textChanged) {
-        const auto = autoTranslateRoute({
+        const ai = await translateRouteWithGemini({
+          name: editingTrip.name || '',
+          pickup: editingTrip.pickup_default || '',
+          dropoff: editingTrip.dropoff_default || '',
+          duration: editingTrip.duration || undefined,
+          description: editingTrip.description || undefined,
+          badge: editingTrip.badge || undefined,
+        })
+        const auto = ai || autoTranslateRoute({
           name: editingTrip.name || '',
           pickup: editingTrip.pickup_default || '',
           dropoff: editingTrip.dropoff_default || '',
@@ -1074,7 +1135,15 @@ export default function Dashboard() {
         translationsPayload = editingTrip.translations
       }
     } else if (!isStaticSlug) {
-      translationsPayload = autoTranslateRoute({
+      const ai = await translateRouteWithGemini({
+        name: editingTrip.name || '',
+        pickup: editingTrip.pickup_default || '',
+        dropoff: editingTrip.dropoff_default || '',
+        duration: editingTrip.duration || undefined,
+        description: editingTrip.description || undefined,
+        badge: editingTrip.badge || undefined,
+      })
+      translationsPayload = ai || autoTranslateRoute({
         name: editingTrip.name || '',
         pickup: editingTrip.pickup_default || '',
         dropoff: editingTrip.dropoff_default || '',
@@ -3170,6 +3239,14 @@ export default function Dashboard() {
                   </button>
                 </div>
               )}
+              {translationToast && (
+                <div className="p-3 rounded-xl bg-purple-50 border border-purple-200 text-purple-800 font-bold text-xs flex items-center justify-between">
+                  <span>✨ {translationToast}</span>
+                  <button type="button" onClick={() => setTranslationToast(null)} className="p-1 hover:text-purple-900">
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
               <div>
                 <label className="block text-slate-700 font-bold mb-1">Route Name</label>
                 <input
@@ -3651,6 +3728,16 @@ export default function Dashboard() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  disabled={translating || saving}
+                  onClick={handleAiRetranslate}
+                  className="px-3 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-bold transition-colors inline-flex items-center gap-1.5 disabled:opacity-50"
+                  title="Translate route name and details to Arabic, German, Spanish, French, Italian, and Chinese using Gemini AI"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-purple-600" />
+                  <span>{translating ? 'Translating…' : 'Re-translate with AI'}</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => {
                     setEditingTrip(null)
                     setOriginalTrip(null)
@@ -3662,8 +3749,8 @@ export default function Dashboard() {
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
-                  className="px-5 py-2 rounded-xl bg-nile hover:bg-ink text-white text-xs font-black shadow-md transition-colors"
+                  disabled={saving || translating}
+                  className="px-5 py-2 rounded-xl bg-nile hover:bg-ink text-white text-xs font-black shadow-md transition-colors disabled:opacity-50"
                 >
                   {saving ? 'Saving…' : 'Save Route'}
                 </button>

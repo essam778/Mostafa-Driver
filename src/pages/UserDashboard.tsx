@@ -27,7 +27,7 @@ import {
 
 export default function UserDashboard() {
   const nav = useNavigate()
-  const { isRtl } = useI18n()
+  const { isRtl, t } = useI18n()
   const { format } = useCurrency()
   const [user, setUser] = useState<any>(null)
   const [trips, setTrips] = useState<Booking[]>([])
@@ -152,7 +152,7 @@ export default function UserDashboard() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                <p className="text-xs font-black uppercase tracking-wider text-nile">Traveler Hub</p>
+                <p className="text-xs font-black uppercase tracking-wider text-nile">{t('dashboard.hubBadge')}</p>
               </div>
               <h1 className="mt-0.5 text-2xl sm:text-3xl font-black text-ink flex items-center gap-2">
                 <span>{displayName}</span>
@@ -176,7 +176,7 @@ export default function UserDashboard() {
               className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 py-2.5 text-xs font-bold text-ink hover:bg-sand transition-colors shadow-sm"
             >
               <Edit3 className="h-3.5 w-3.5 text-nile" />
-              <span>Edit Profile</span>
+              <span>{t('dashboard.editProfile')}</span>
             </button>
 
             <a
@@ -184,13 +184,13 @@ export default function UserDashboard() {
               className="pill-nile text-xs font-bold shadow-md hover:shadow-lg inline-flex items-center gap-1.5"
             >
               <Plus className="h-4 w-4" />
-              <span>Book Trip</span>
+              <span>{t('dashboard.bookTrip')}</span>
             </a>
 
             <button
               onClick={handleLogout}
               className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white p-2.5 text-xs font-bold text-ink hover:bg-sand transition-colors"
-              title="Log Out"
+              title={t('dashboard.logOut')}
             >
               <LogOut className="h-3.5 w-3.5" />
             </button>
@@ -200,16 +200,16 @@ export default function UserDashboard() {
         {/* Trips List */}
         <div className="mt-8 space-y-6">
           {loading ? (
-            <div className="py-20 text-center text-muted">Loading reservations…</div>
+            <div className="py-20 text-center text-muted">{t('dashboard.loading')}</div>
           ) : trips.length === 0 ? (
             <div className="rounded-3xl bg-white p-12 text-center border border-ink/10 shadow-sm">
               <Car className="mx-auto h-12 w-12 text-muted/40 mb-3" />
-              <h3 className="text-xl font-bold text-ink">No bookings yet</h3>
+              <h3 className="text-xl font-bold text-ink">{t('dashboard.noBookings')}</h3>
               <p className="text-sm text-muted mt-1 max-w-md mx-auto">
-                Ready to explore Luxor, Aswan, the Red Sea, or Cairo? Request your first trip with Submarina Trips now.
+                {t('dashboard.noBookingsSub')}
               </p>
               <a href="/#book" className="pill-nile mt-6 inline-block text-xs">
-                Browse Popular Trips
+                {t('dashboard.browseTrips')}
               </a>
             </div>
           ) : (
@@ -228,10 +228,10 @@ export default function UserDashboard() {
 
               const cashPrice = confirmedPrice ?? estimatedPrice
               const priceLabel = confirmedPrice
-                ? 'Confirmed Cash Price'
+                ? t('status.confirmedCashPrice')
                 : estimatedPrice
-                ? 'Estimated Cash Price'
-                : 'To be confirmed'
+                ? t('status.estimatedCashPrice')
+                : t('status.toBeConfirmed')
 
               const guestNotes = b.notes
                 ? b.notes.replace(/^\[.*?\]\s*(•\s*Guest notes:\s*)?/i, '').trim()
@@ -276,7 +276,7 @@ export default function UserDashboard() {
                         {priceLabel}
                       </span>
                       <span className="whitespace-nowrap text-2xl font-black text-ink">
-                        {cashPrice ? `${format(cashPrice)} USD` : 'To be confirmed'}
+                        {cashPrice ? `${format(cashPrice)} USD` : t('status.toBeConfirmed')}
                       </span>
                     </div>
                   </div>
@@ -286,7 +286,7 @@ export default function UserDashboard() {
                     <div className="flex items-center gap-2">
                       <Calendar className="h-4 w-4 text-nile shrink-0" />
                       <span>
-                        <strong>Date:</strong>{' '}
+                        <strong>{t('status.pickupTime')}:</strong>{' '}
                         {new Date(b.pickup_at).toLocaleDateString(undefined, {
                           weekday: 'short',
                           month: 'short',
@@ -299,7 +299,7 @@ export default function UserDashboard() {
                     <div className="flex items-center gap-2">
                       <Clock className="h-4 w-4 text-nile shrink-0" />
                       <span>
-                        <strong>Pickup Time:</strong>{' '}
+                        <strong>{t('status.pickupTime')}:</strong>{' '}
                         {new Date(b.pickup_at).toLocaleTimeString([], {
                           hour: '2-digit',
                           minute: '2-digit',
@@ -310,7 +310,7 @@ export default function UserDashboard() {
                     <div className="flex items-center gap-2">
                       <MapPin className="h-4 w-4 text-nile shrink-0" />
                       <span>
-                        <strong>Travelers:</strong> {b.passengers} Guests · {b.bags} Bags
+                        <strong>{t('status.travelers')}:</strong> {b.passengers} Guests · {b.bags} Bags
                       </span>
                     </div>
 
@@ -318,14 +318,14 @@ export default function UserDashboard() {
                       <div className="flex items-center gap-2">
                         <Car className="h-4 w-4 text-nile shrink-0" />
                         <span className="capitalize">
-                          <strong>Vehicle:</strong> {b.vehicle_type} ({b.trip_type ? b.trip_type.replace('-', ' ') : 'one way'})
+                          <strong>{t('status.vehicleAndTrip')}:</strong> {b.vehicle_type} ({b.trip_type ? b.trip_type.replace('-', ' ') : 'one way'})
                         </span>
                       </div>
                     )}
 
                     {guestNotes && (
                       <div className="sm:col-span-2 text-xs text-muted">
-                        <strong>Notes:</strong> {guestNotes}
+                        <strong>{t('status.specialRequests')}:</strong> {guestNotes}
                       </div>
                     )}
                   </div>
@@ -333,7 +333,7 @@ export default function UserDashboard() {
                   {/* Note from Dispatch */}
                   {b.driver_note && (
                     <div className="mt-4 rounded-2xl bg-sand/60 p-4 border border-ink/10 text-xs text-ink">
-                      <span className="font-bold text-nile block mb-0.5">Note from Submarina Trips:</span>
+                      <span className="font-bold text-nile block mb-0.5">{t('status.dispatchMessage')}</span>
                       <p className="italic font-medium">"{b.driver_note}"</p>
                     </div>
                   )}
@@ -358,7 +358,7 @@ export default function UserDashboard() {
                         className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-600 transition-all ml-auto"
                       >
                         <MessageCircle className="h-4 w-4 fill-white" />
-                        <span>WhatsApp Submarina Trips</span>
+                        <span>{t('dashboard.chatDriver')}</span>
                       </a>
                     )}
                   </div>
@@ -379,8 +379,8 @@ export default function UserDashboard() {
                   <User className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-xl font-black text-ink">Edit Traveler Profile</h3>
-                  <p className="text-xs text-muted">Update your photo and contact info</p>
+                  <h3 className="text-xl font-black text-ink">{t('dashboard.modalTitle')}</h3>
+                  <p className="text-xs text-muted">{t('dashboard.modalSub')}</p>
                 </div>
               </div>
               <button
@@ -408,7 +408,7 @@ export default function UserDashboard() {
             <form onSubmit={handleSaveProfile} className="mt-6 space-y-5">
               {/* Profile Photo Upload */}
               <ImageUpload
-                label="Profile Picture / Avatar"
+                label={t('dashboard.avatarLabel')}
                 currentUrl={avatarUrl}
                 folder="travelers"
                 onImageUploaded={(url) => setAvatarUrl(url)}
@@ -416,7 +416,7 @@ export default function UserDashboard() {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
-                  Full Name / Username
+                  {t('dashboard.fullNameLabel')}
                 </label>
                 <input
                   type="text"
@@ -430,7 +430,7 @@ export default function UserDashboard() {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">
-                  WhatsApp / Phone Number
+                  {t('dashboard.phoneLabel')}
                 </label>
                 <input
                   type="tel"
@@ -440,7 +440,7 @@ export default function UserDashboard() {
                   className="w-full rounded-2xl border border-ink/15 bg-white px-4 py-3 text-sm focus:border-nile focus:outline-none focus:ring-2 focus:ring-nile/20"
                 />
                 <p className="mt-1 text-[11px] text-muted">
-                  Used by Submarina Trips dispatch to message you trip status updates.
+                  {t('dashboard.phoneHint')}
                 </p>
               </div>
 
@@ -450,14 +450,14 @@ export default function UserDashboard() {
                   onClick={() => setProfileModalOpen(false)}
                   className="rounded-full px-5 py-2.5 text-xs font-bold text-muted hover:bg-sand"
                 >
-                  Cancel
+                  {t('dashboard.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={savingProfile}
                   className="pill-nile text-xs font-bold shadow-md hover:shadow-lg disabled:opacity-50"
                 >
-                  {savingProfile ? 'Saving Changes…' : 'Save Profile'}
+                  {savingProfile ? t('dashboard.saving') : t('dashboard.save')}
                 </button>
               </div>
             </form>
