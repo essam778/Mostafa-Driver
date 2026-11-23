@@ -92,6 +92,10 @@ export default function Home() {
       addressCountry: 'EG',
     },
     priceRange: '$$',
+    sameAs: [
+      'https://www.instagram.com/submarine.tours?bqrl=MXR0YW9hejhwcHkxdg==',
+      'https://www.tiktok.com/@submarine.tours',
+    ],
   }), [t])
 
   useEffect(() => {

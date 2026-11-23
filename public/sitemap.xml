@@ -11,7 +11,7 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en"/>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-11-23</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
@@ -25,7 +25,7 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en"/>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-11-23</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
@@ -39,7 +39,7 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en"/>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-11-23</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
@@ -53,7 +53,7 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en"/>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-11-23</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
@@ -67,7 +67,7 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en"/>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-11-23</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
@@ -81,7 +81,7 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en"/>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-11-23</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
@@ -95,9 +95,303 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en"/>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-11-23</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://submarinatrips.com/en/book</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://submarinatrips.com/en/book"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://submarinatrips.com/de/book"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://submarinatrips.com/fr/book"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://submarinatrips.com/zh/book"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://submarinatrips.com/it/book"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/book"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/book"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/book"/>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://submarinatrips.com/de/book</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://submarinatrips.com/en/book"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://submarinatrips.com/de/book"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://submarinatrips.com/fr/book"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://submarinatrips.com/zh/book"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://submarinatrips.com/it/book"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/book"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/book"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/book"/>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://submarinatrips.com/fr/book</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://submarinatrips.com/en/book"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://submarinatrips.com/de/book"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://submarinatrips.com/fr/book"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://submarinatrips.com/zh/book"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://submarinatrips.com/it/book"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/book"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/book"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/book"/>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://submarinatrips.com/zh/book</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://submarinatrips.com/en/book"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://submarinatrips.com/de/book"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://submarinatrips.com/fr/book"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://submarinatrips.com/zh/book"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://submarinatrips.com/it/book"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/book"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/book"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/book"/>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://submarinatrips.com/it/book</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://submarinatrips.com/en/book"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://submarinatrips.com/de/book"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://submarinatrips.com/fr/book"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://submarinatrips.com/zh/book"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://submarinatrips.com/it/book"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/book"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/book"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/book"/>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://submarinatrips.com/es/book</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://submarinatrips.com/en/book"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://submarinatrips.com/de/book"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://submarinatrips.com/fr/book"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://submarinatrips.com/zh/book"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://submarinatrips.com/it/book"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/book"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/book"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/book"/>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://submarinatrips.com/ar/book</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://submarinatrips.com/en/book"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://submarinatrips.com/de/book"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://submarinatrips.com/fr/book"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://submarinatrips.com/zh/book"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://submarinatrips.com/it/book"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/book"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/book"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/book"/>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://submarinatrips.com/en/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://submarinatrips.com/en/privacy"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://submarinatrips.com/de/privacy"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://submarinatrips.com/fr/privacy"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://submarinatrips.com/zh/privacy"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://submarinatrips.com/it/privacy"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/privacy"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/privacy"/>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://submarinatrips.com/de/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://submarinatrips.com/en/privacy"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://submarinatrips.com/de/privacy"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://submarinatrips.com/fr/privacy"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://submarinatrips.com/zh/privacy"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://submarinatrips.com/it/privacy"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/privacy"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/privacy"/>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://submarinatrips.com/fr/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://submarinatrips.com/en/privacy"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://submarinatrips.com/de/privacy"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://submarinatrips.com/fr/privacy"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://submarinatrips.com/zh/privacy"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://submarinatrips.com/it/privacy"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/privacy"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/privacy"/>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://submarinatrips.com/zh/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://submarinatrips.com/en/privacy"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://submarinatrips.com/de/privacy"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://submarinatrips.com/fr/privacy"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://submarinatrips.com/zh/privacy"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://submarinatrips.com/it/privacy"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/privacy"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/privacy"/>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://submarinatrips.com/it/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://submarinatrips.com/en/privacy"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://submarinatrips.com/de/privacy"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://submarinatrips.com/fr/privacy"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://submarinatrips.com/zh/privacy"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://submarinatrips.com/it/privacy"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/privacy"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/privacy"/>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://submarinatrips.com/es/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://submarinatrips.com/en/privacy"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://submarinatrips.com/de/privacy"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://submarinatrips.com/fr/privacy"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://submarinatrips.com/zh/privacy"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://submarinatrips.com/it/privacy"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/privacy"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/privacy"/>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://submarinatrips.com/ar/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://submarinatrips.com/en/privacy"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://submarinatrips.com/de/privacy"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://submarinatrips.com/fr/privacy"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://submarinatrips.com/zh/privacy"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://submarinatrips.com/it/privacy"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/privacy"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/privacy"/>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://submarinatrips.com/en/terms</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://submarinatrips.com/en/terms"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://submarinatrips.com/de/terms"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://submarinatrips.com/fr/terms"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://submarinatrips.com/zh/terms"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://submarinatrips.com/it/terms"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/terms"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/terms"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/terms"/>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://submarinatrips.com/de/terms</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://submarinatrips.com/en/terms"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://submarinatrips.com/de/terms"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://submarinatrips.com/fr/terms"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://submarinatrips.com/zh/terms"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://submarinatrips.com/it/terms"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/terms"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/terms"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/terms"/>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://submarinatrips.com/fr/terms</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://submarinatrips.com/en/terms"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://submarinatrips.com/de/terms"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://submarinatrips.com/fr/terms"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://submarinatrips.com/zh/terms"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://submarinatrips.com/it/terms"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/terms"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/terms"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/terms"/>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://submarinatrips.com/zh/terms</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://submarinatrips.com/en/terms"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://submarinatrips.com/de/terms"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://submarinatrips.com/fr/terms"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://submarinatrips.com/zh/terms"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://submarinatrips.com/it/terms"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/terms"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/terms"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/terms"/>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://submarinatrips.com/it/terms</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://submarinatrips.com/en/terms"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://submarinatrips.com/de/terms"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://submarinatrips.com/fr/terms"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://submarinatrips.com/zh/terms"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://submarinatrips.com/it/terms"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/terms"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/terms"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/terms"/>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://submarinatrips.com/es/terms</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://submarinatrips.com/en/terms"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://submarinatrips.com/de/terms"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://submarinatrips.com/fr/terms"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://submarinatrips.com/zh/terms"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://submarinatrips.com/it/terms"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/terms"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/terms"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/terms"/>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://submarinatrips.com/ar/terms</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://submarinatrips.com/en/terms"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://submarinatrips.com/de/terms"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://submarinatrips.com/fr/terms"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://submarinatrips.com/zh/terms"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://submarinatrips.com/it/terms"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/terms"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/terms"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/terms"/>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://submarinatrips.com/en/trips/luxor-aswan</loc>
@@ -109,8 +403,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-aswan"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-aswan"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-aswan"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -123,8 +417,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-aswan"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-aswan"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-aswan"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -137,8 +431,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-aswan"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-aswan"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-aswan"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -151,8 +445,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-aswan"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-aswan"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-aswan"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -165,8 +459,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-aswan"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-aswan"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-aswan"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -179,8 +473,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-aswan"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-aswan"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-aswan"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -193,8 +487,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-aswan"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-aswan"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-aswan"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -207,8 +501,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-hurghada"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-hurghada"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-hurghada"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -221,8 +515,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-hurghada"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-hurghada"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-hurghada"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -235,8 +529,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-hurghada"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-hurghada"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-hurghada"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -249,8 +543,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-hurghada"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-hurghada"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-hurghada"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -263,8 +557,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-hurghada"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-hurghada"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-hurghada"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -277,8 +571,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-hurghada"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-hurghada"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-hurghada"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -291,8 +585,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-hurghada"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-hurghada"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-hurghada"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -305,8 +599,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-marsa-alam"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -319,8 +613,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-marsa-alam"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -333,8 +627,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-marsa-alam"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -347,8 +641,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-marsa-alam"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -361,8 +655,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-marsa-alam"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -375,8 +669,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-marsa-alam"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -389,8 +683,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-marsa-alam"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -403,8 +697,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/aswan-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/aswan-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/aswan-marsa-alam"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -417,8 +711,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/aswan-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/aswan-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/aswan-marsa-alam"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -431,8 +725,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/aswan-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/aswan-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/aswan-marsa-alam"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -445,8 +739,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/aswan-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/aswan-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/aswan-marsa-alam"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -459,8 +753,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/aswan-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/aswan-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/aswan-marsa-alam"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -473,8 +767,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/aswan-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/aswan-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/aswan-marsa-alam"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -487,8 +781,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/aswan-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/aswan-marsa-alam"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/aswan-marsa-alam"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -501,8 +795,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-cairo"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-cairo"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-cairo"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -515,8 +809,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-cairo"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-cairo"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-cairo"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -529,8 +823,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-cairo"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-cairo"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-cairo"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -543,8 +837,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-cairo"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-cairo"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-cairo"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -557,8 +851,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-cairo"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-cairo"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-cairo"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -571,8 +865,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-cairo"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-cairo"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-cairo"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -585,8 +879,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-cairo"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-cairo"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-cairo"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -599,8 +893,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/aswan-airport"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/aswan-airport"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/aswan-airport"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -613,8 +907,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/aswan-airport"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/aswan-airport"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/aswan-airport"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -627,8 +921,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/aswan-airport"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/aswan-airport"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/aswan-airport"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -641,8 +935,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/aswan-airport"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/aswan-airport"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/aswan-airport"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -655,8 +949,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/aswan-airport"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/aswan-airport"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/aswan-airport"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -669,8 +963,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/aswan-airport"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/aswan-airport"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/aswan-airport"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -683,8 +977,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/aswan-airport"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/aswan-airport"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/aswan-airport"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -697,8 +991,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-airport"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-airport"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-airport"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -711,8 +1005,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-airport"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-airport"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-airport"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -725,8 +1019,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-airport"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-airport"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-airport"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -739,8 +1033,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-airport"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-airport"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-airport"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -753,8 +1047,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-airport"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-airport"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-airport"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -767,8 +1061,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-airport"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-airport"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-airport"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -781,8 +1075,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-airport"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-airport"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-airport"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -795,8 +1089,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/hurghada-airport"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/hurghada-airport"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/hurghada-airport"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -809,8 +1103,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/hurghada-airport"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/hurghada-airport"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/hurghada-airport"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -823,8 +1117,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/hurghada-airport"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/hurghada-airport"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/hurghada-airport"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -837,8 +1131,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/hurghada-airport"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/hurghada-airport"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/hurghada-airport"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -851,8 +1145,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/hurghada-airport"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/hurghada-airport"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/hurghada-airport"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -865,8 +1159,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/hurghada-airport"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/hurghada-airport"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/hurghada-airport"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -879,8 +1173,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/hurghada-airport"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/hurghada-airport"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/hurghada-airport"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -893,8 +1187,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/hurghada-luxor-day-trip"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/hurghada-luxor-day-trip"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/hurghada-luxor-day-trip"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -907,8 +1201,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/hurghada-luxor-day-trip"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/hurghada-luxor-day-trip"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/hurghada-luxor-day-trip"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -921,8 +1215,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/hurghada-luxor-day-trip"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/hurghada-luxor-day-trip"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/hurghada-luxor-day-trip"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -935,8 +1229,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/hurghada-luxor-day-trip"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/hurghada-luxor-day-trip"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/hurghada-luxor-day-trip"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -949,8 +1243,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/hurghada-luxor-day-trip"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/hurghada-luxor-day-trip"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/hurghada-luxor-day-trip"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -963,8 +1257,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/hurghada-luxor-day-trip"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/hurghada-luxor-day-trip"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/hurghada-luxor-day-trip"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -977,8 +1271,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/hurghada-luxor-day-trip"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/hurghada-luxor-day-trip"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/hurghada-luxor-day-trip"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -991,8 +1285,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-over-day-tour"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1005,8 +1299,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-over-day-tour"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1019,8 +1313,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-over-day-tour"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1033,8 +1327,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-over-day-tour"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1047,8 +1341,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-over-day-tour"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1061,8 +1355,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-over-day-tour"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1075,8 +1369,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-over-day-tour"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1089,8 +1383,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/aswan-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/aswan-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/aswan-over-day-tour"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1103,8 +1397,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/aswan-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/aswan-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/aswan-over-day-tour"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1117,8 +1411,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/aswan-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/aswan-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/aswan-over-day-tour"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1131,8 +1425,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/aswan-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/aswan-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/aswan-over-day-tour"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1145,8 +1439,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/aswan-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/aswan-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/aswan-over-day-tour"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1159,8 +1453,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/aswan-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/aswan-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/aswan-over-day-tour"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1173,8 +1467,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/aswan-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/aswan-over-day-tour"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/aswan-over-day-tour"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1187,8 +1481,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-aswan-temple-route"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-aswan-temple-route"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-aswan-temple-route"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1201,8 +1495,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-aswan-temple-route"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-aswan-temple-route"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-aswan-temple-route"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1215,8 +1509,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-aswan-temple-route"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-aswan-temple-route"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-aswan-temple-route"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1229,8 +1523,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-aswan-temple-route"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-aswan-temple-route"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-aswan-temple-route"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1243,8 +1537,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-aswan-temple-route"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-aswan-temple-route"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-aswan-temple-route"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1257,8 +1551,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-aswan-temple-route"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-aswan-temple-route"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-aswan-temple-route"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1271,8 +1565,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-aswan-temple-route"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-aswan-temple-route"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-aswan-temple-route"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1285,8 +1579,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-hot-air-balloon"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-hot-air-balloon"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-hot-air-balloon"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1299,8 +1593,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-hot-air-balloon"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-hot-air-balloon"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-hot-air-balloon"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1313,8 +1607,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-hot-air-balloon"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-hot-air-balloon"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-hot-air-balloon"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1327,8 +1621,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-hot-air-balloon"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-hot-air-balloon"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-hot-air-balloon"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1341,8 +1635,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-hot-air-balloon"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-hot-air-balloon"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-hot-air-balloon"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1355,8 +1649,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-hot-air-balloon"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-hot-air-balloon"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-hot-air-balloon"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
@@ -1369,8 +1663,8 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://submarinatrips.com/es/trips/luxor-hot-air-balloon"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://submarinatrips.com/ar/trips/luxor-hot-air-balloon"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://submarinatrips.com/en/trips/luxor-hot-air-balloon"/>
-    <lastmod>2026-11-19</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-23</lastmod>
+    <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
 </urlset>

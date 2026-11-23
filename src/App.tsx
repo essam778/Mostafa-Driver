@@ -4,6 +4,7 @@ import Navbar from './components/Navbar'
 import ErrorBoundary from './components/ErrorBoundary'
 import { CurrencyProvider } from './context/CurrencyContext'
 import { I18nProvider, useI18n, Language, LANGUAGES } from './context/I18nContext'
+import { recordSiteVisit, logClientError } from './lib/analytics'
 
 const AnalyticsDeferred = lazy(() => {
   return new Promise<{ default: React.ComponentType }>((resolve) => {
@@ -110,6 +111,28 @@ function TripRedirect() {
 }
 
 export default function App() {
+  useEffect(() => {
+    // Record visitor session on public pages
+    recordSiteVisit()
+
+    // Global client error logging for unhandled promise rejections and runtime errors
+    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
+      logClientError(event.reason, 'unhandledrejection')
+    }
+
+    const handleError = (event: ErrorEvent) => {
+      logClientError(event.error || event.message, 'window.error')
+    }
+
+    window.addEventListener('unhandledrejection', handleUnhandledRejection)
+    window.addEventListener('error', handleError)
+
+    return () => {
+      window.removeEventListener('unhandledrejection', handleUnhandledRejection)
+      window.removeEventListener('error', handleError)
+    }
+  }, [])
+
   return (
     <ErrorBoundary>
       <I18nProvider>

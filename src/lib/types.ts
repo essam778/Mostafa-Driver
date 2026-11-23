@@ -57,6 +57,8 @@ export type DriverProfile = {
 export type Booking = {
   id: string
   public_token?: string
+  notified_at?: string | null
+  cancel_notified_at?: string | null
   user_id?: string | null
   guest_name: string
   guest_phone: string

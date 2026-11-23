@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "generate:sitemap": "node scripts/generateSitemap.js",
+    "build": "node scripts/generateSitemap.js && tsc && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "lint": "eslint ."
