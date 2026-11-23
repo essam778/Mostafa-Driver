@@ -20,6 +20,7 @@ export default function ReviewsSection() {
   const { lang, t } = useI18n()
   const [reviews, setReviews] = useState<RealReview[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [submittedMsg, setSubmittedMsg] = useState('')
@@ -34,11 +35,16 @@ export default function ReviewsSection() {
 
   async function loadReviews() {
     setLoading(true)
-    const data = await fetchApprovedReviews()
-    if (data && data.length > 0) {
-      setReviews(data as RealReview[])
+    setLoadError(false)
+    try {
+      const data = await fetchApprovedReviews()
+      setReviews(Array.isArray(data) ? (data as RealReview[]) : [])
+    } catch (err) {
+      console.warn('[ReviewsSection] Error loading reviews:', err)
+      setLoadError(true)
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   useEffect(() => {
@@ -228,6 +234,18 @@ export default function ReviewsSection() {
                   </div>
                 </div>
               ))}
+            </div>
+          ) : loadError ? (
+            <div className="rounded-3xl bg-sand/30 p-12 text-center border border-ink/10">
+              <MessageSquareQuote className="mx-auto h-12 w-12 text-amber-500/70 mb-3" />
+              <h3 className="text-lg font-bold text-ink">
+                {lang === 'ar' ? 'التقييمات غير متوفرة حالياً' : 'Reviews are momentarily refreshing...'}
+              </h3>
+              <p className="text-xs text-muted max-w-md mx-auto mt-1">
+                {lang === 'ar'
+                  ? 'يتم تحديث قائمة التقييمات حالياً، يرجى المحاولة بعد قليل.'
+                  : 'We are momentarily updating traveler feedback. Please check back in a few moments.'}
+              </p>
             </div>
           ) : reviews.length === 0 ? (
             <div className="rounded-3xl bg-sand/30 p-12 text-center border border-ink/10">

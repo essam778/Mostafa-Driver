@@ -26,6 +26,8 @@ export type Destination = {
   translations?: any
 }
 
+import { APP_CONFIG } from './config'
+
 export function cleanPhone(value?: string | null): string {
   return (value ?? '').replace(/\D/g, '')
 }
@@ -34,7 +36,7 @@ const ENV_DRIVER_PHONE = (import.meta.env.VITE_DRIVER_PHONE as string | undefine
 
 export function resolveDriverPhone(profilePhone?: string | null): string {
   const fromProfile = cleanPhone(profilePhone)
-  return fromProfile || cleanPhone(ENV_DRIVER_PHONE) || '201010846281'
+  return fromProfile || cleanPhone(ENV_DRIVER_PHONE) || APP_CONFIG.driverPhone
 }
 
 export type DriverProfile = {

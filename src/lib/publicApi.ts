@@ -67,11 +67,11 @@ export async function fetchApprovedReviews(): Promise<any[]> {
   try {
     const url = `${SUPABASE_URL}/rest/v1/reviews?select=id,guest_name,guest_country,guest_flag,trip_route,rating,review_text,is_verified,created_at&is_approved=eq.true&order=created_at.desc&limit=30`
     const res = await fetch(url, { headers: defaultHeaders })
-    if (!res.ok) return []
+    if (!res.ok) throw new Error(`HTTP error ${res.status}`)
     const data = await res.json()
     return Array.isArray(data) ? data : []
   } catch (err) {
     console.warn('[publicApi] fetchApprovedReviews notice:', err)
-    return []
+    throw err
   }
 }

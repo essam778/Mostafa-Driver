@@ -459,6 +459,8 @@ export default function Dashboard() {
 
     setIsAuthorized(true)
 
+    const queryErrors: string[] = []
+
     // Load Bookings
     const { data: bData, error: bErr } = await supabase
       .from('bookings')
@@ -466,18 +468,20 @@ export default function Dashboard() {
       .order('created_at', { ascending: false })
 
     if (bErr) {
-      setErr(bErr.message)
+      queryErrors.push(`Bookings: ${bErr.message}`)
     } else {
       setRows(bData || [])
     }
 
     // Load Driver Profile Settings (Phone and Notification Email)
-    const { data: pData } = await supabase
+    const { data: pData, error: pErr } = await supabase
       .from('driver_profile')
       .select('id,name,title,photo_url,bio,phone,experience_years,car_model,rating,reviews_count,is_available,updated_at')
       .limit(1)
       .maybeSingle()
-    if (pData) {
+    if (pErr) {
+      queryErrors.push(`Profile: ${pErr.message}`)
+    } else if (pData) {
       if (pData.phone) setDriverPhoneSetting(pData.phone)
     }
 
@@ -497,11 +501,13 @@ export default function Dashboard() {
     }
 
     // Load Custom Destinations/Routes and Gallery Photos from DB
-    const { data: dData } = await supabase
+    const { data: dData, error: dErr } = await supabase
       .from('destinations')
       .select('*')
       .order('name')
-    if (dData) {
+    if (dErr) {
+      queryErrors.push(`Routes: ${dErr.message}`)
+    } else if (dData) {
       const gallery = dData.filter((d) => d.slug?.startsWith('tourist-photo-') || d.slug?.startsWith('fleet-photo-'))
       const routes = dData.filter((d) => !d.slug?.startsWith('tourist-photo-') && !d.slug?.startsWith('fleet-photo-'))
       setGalleryPhotos(gallery)
@@ -509,11 +515,21 @@ export default function Dashboard() {
     }
 
     // Load All Reviews
-    const { data: rData } = await supabase
+    const { data: rData, error: rErr } = await supabase
       .from('reviews')
       .select('*')
       .order('created_at', { ascending: false })
-    if (rData) setReviews(rData)
+    if (rErr) {
+      queryErrors.push(`Reviews: ${rErr.message}`)
+    } else if (rData) {
+      setReviews(rData)
+    }
+
+    if (queryErrors.length > 0) {
+      setErr(queryErrors.join(' | '))
+    } else {
+      setErr('')
+    }
 
     setLoading(false)
   }, [nav])

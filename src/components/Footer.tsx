@@ -2,11 +2,12 @@ import { Link } from 'react-router-dom'
 import { Compass, ShieldCheck, Mail, Phone, ExternalLink } from 'lucide-react'
 import { useI18n } from '../context/I18nContext'
 import InstallPwaButton from './InstallPwaButton'
+import { APP_CONFIG } from '../lib/config'
 
 export default function Footer({ phone }: { phone?: string | null }) {
-  const { t, isRtl } = useI18n()
-  const displayPhone = phone || '+20 101 084 6281'
-  const cleanPhone = (phone || '201010846281').replace(/\D/g, '')
+  const { t, lang, isRtl } = useI18n()
+  const displayPhone = phone || APP_CONFIG.driverPhoneDisplay
+  const cleanPhone = (phone || APP_CONFIG.driverPhone).replace(/\D/g, '')
 
   return (
     <footer className="bg-ink text-sand/80 py-8 sm:pt-16 sm:pb-12 px-4 sm:px-6 border-t border-white/10">
@@ -87,8 +88,8 @@ export default function Footer({ phone }: { phone?: string | null }) {
               </li>
               <li className="flex items-center gap-1.5">
                 <Mail className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                <a href="mailto:submarinatrips@gmail.com" className="hover:text-white transition-colors truncate">
-                  submarinatrips@gmail.com
+                <a href={`mailto:${APP_CONFIG.supportEmail}`} className="hover:text-white transition-colors truncate">
+                  {APP_CONFIG.supportEmail}
                 </a>
               </li>
               <li className="text-[10px] sm:text-[11px] text-sand/60">
@@ -119,8 +120,16 @@ export default function Footer({ phone }: { phone?: string | null }) {
         {/* Bottom Rights */}
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-sand/60">
           <p className="text-[11px]">{t('footer.rights')}</p>
-          <div className="flex items-center gap-3 text-[11px]">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-[11px]">
             <span>submarinatrips.com</span>
+            <span>·</span>
+            <Link to={`/${lang}/privacy`} className="hover:text-white underline transition-colors">
+              {lang === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy'}
+            </Link>
+            <span>·</span>
+            <Link to={`/${lang}/terms`} className="hover:text-white underline transition-colors">
+              {lang === 'ar' ? 'شروط الخدمة' : 'Terms of Service'}
+            </Link>
             <span>·</span>
             <span>{t('footer.cashRates')}</span>
           </div>

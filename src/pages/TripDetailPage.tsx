@@ -4,6 +4,7 @@ import type { TripCard } from '../data/trips'
 import { getLocalizedTrip } from '../data/tripTranslations'
 import { getTripSeoContent } from '../data/tripSeoData'
 import { useI18n } from '../context/I18nContext'
+import { APP_CONFIG } from '../lib/config'
 import { supabase, Destination, resolveDriverPhone } from '../lib/supabase'
 import { buildTripCard, filterActiveDestinations } from '../lib/destinations'
 import SeoHead from '../components/SeoHead'
@@ -146,7 +147,7 @@ export default function TripDetailPage() {
           '@type': 'TravelAgency',
           name: 'Submarina Trips',
           url: 'https://submarinatrips.com',
-          telephone: '+201010846281',
+          telephone: APP_CONFIG.driverPhoneFormatted,
         },
       },
       {

@@ -1,11 +1,12 @@
 import { FormEvent, useEffect, useState, useMemo, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { supabase, Destination, resolveDriverPhone } from '../lib/supabase'
 import { TripCard, VehicleType, TripType } from '../data/trips'
 import { getLocalizedTrip } from '../data/tripTranslations'
 import { useI18n } from '../context/I18nContext'
 import { sendDriverBookingEmail } from '../lib/email'
 import { buildTripCard, filterActiveDestinations } from '../lib/destinations'
+import { APP_CONFIG } from '../lib/config'
 import {
   priceFor,
   availableVehicles,
@@ -266,8 +267,12 @@ export default function BookingForm({
     if (new Date(when).getTime() < Date.now() - 30 * 60 * 1000) {
       return 'Pickup date and time cannot be in the past.'
     }
-    if (passengers < 1 || passengers > 15) return 'Travelers must be between 1 and 15.'
-    if (bags < 0 || bags > 15) return 'Luggage bags must be between 0 and 15.'
+    if (passengers < APP_CONFIG.minPassengers || passengers > APP_CONFIG.maxPassengers) {
+      return `Travelers must be between ${APP_CONFIG.minPassengers} and ${APP_CONFIG.maxPassengers}.`
+    }
+    if (bags < APP_CONFIG.minBags || bags > APP_CONFIG.maxBags) {
+      return `Luggage bags must be between ${APP_CONFIG.minBags} and ${APP_CONFIG.maxBags}.`
+    }
     return null
   }
 
@@ -331,7 +336,7 @@ export default function BookingForm({
     try {
       const rpcPromise = supabase.rpc('create_booking', params)
       const timeoutPromise = new Promise<{ data: null; error: { message: string } }>((_, reject) =>
-        setTimeout(() => reject(new Error('timeout')), 15000)
+        setTimeout(() => reject(new Error('timeout')), APP_CONFIG.bookingSubmitTimeoutMs)
       )
       const res = (await Promise.race([rpcPromise, timeoutPromise])) as any
       data = res.data
@@ -1135,6 +1140,35 @@ export default function BookingForm({
                 )}
               </button>
             </div>
+
+            {/* One-line consent note per Spec S4.1 */}
+            <p className="pt-2 text-center text-[11px] text-muted">
+              {lang === 'ar' ? (
+                <>
+                  بإرسال هذا الطلب، فإنك توافق على{' '}
+                  <Link to={`/${lang}/terms`} className="text-nile font-bold hover:underline">
+                    شروط الخدمة
+                  </Link>{' '}
+                  و{' '}
+                  <Link to={`/${lang}/privacy`} className="text-nile font-bold hover:underline">
+                    سياسة الخصوصية
+                  </Link>
+                  .
+                </>
+              ) : (
+                <>
+                  By submitting, you agree to our{' '}
+                  <Link to={`/${lang}/terms`} className="text-nile font-bold hover:underline">
+                    Terms of Service
+                  </Link>{' '}
+                  and{' '}
+                  <Link to={`/${lang}/privacy`} className="text-nile font-bold hover:underline">
+                    Privacy Policy
+                  </Link>
+                  .
+                </>
+              )}
+            </p>
           </div>
         )}
       </form>

@@ -6,6 +6,7 @@ import { fetchDriverProfile } from '../lib/publicApi'
 import WhatsAppButton from '../components/WhatsAppButton'
 import HeroSection from '../components/HeroSection'
 import { useI18n } from '../context/I18nContext'
+import { APP_CONFIG } from '../lib/config'
 import SeoHead from '../components/SeoHead'
 
 // Lazy-loaded sections
@@ -84,7 +85,7 @@ export default function Home() {
     logo: 'https://submarinatrips.com/logo-512.png',
     image: 'https://images.unsplash.com/photo-1539650116574-8efeb43e2750?auto=format&fit=crop&w=1200&q=80',
     description: t('hero.sub'),
-    telephone: '+201010846281',
+    telephone: APP_CONFIG.driverPhoneFormatted,
     address: {
       '@type': 'PostalAddress',
       addressLocality: 'Luxor',

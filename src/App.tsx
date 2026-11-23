@@ -33,6 +33,8 @@ const Dashboard = lazy(() => import('./pages/driver/Dashboard'))
 const TouristAuth = lazy(() => import('./pages/auth/TouristAuth'))
 const UserDashboard = lazy(() => import('./pages/UserDashboard'))
 const BookingPage = lazy(() => import('./pages/BookingPage'))
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
+const TermsPage = lazy(() => import('./pages/TermsPage'))
 
 // Language Route Wrapper: Validates :lang param, syncs with I18nContext without forcing persistent storage
 function LanguageRouteWrapper() {
@@ -124,12 +126,16 @@ export default function App() {
                 <Route path="trips/:slug" element={<TripDetailPage />} />
                 <Route path="book" element={<BookingPage />} />
                 <Route path="my-trips" element={<UserDashboard />} />
+                <Route path="privacy" element={<PrivacyPage />} />
+                <Route path="terms" element={<TermsPage />} />
               </Route>
 
               {/* Direct unlocalized routes with auto-redirects or auth */}
               <Route path="/trips/:slug" element={<TripRedirect />} />
               <Route path="/trip/:token" element={<TripStatus />} />
               <Route path="/book" element={<Navigate to="/en/book" replace />} />
+              <Route path="/privacy" element={<Navigate to="/en/privacy" replace />} />
+              <Route path="/terms" element={<Navigate to="/en/terms" replace />} />
               <Route path="/auth" element={<TouristAuth />} />
               <Route path="/login" element={<TouristAuth />} />
               <Route path="/my-trips" element={<UserDashboard />} />
