@@ -8,7 +8,7 @@ All migrations are forward-only and executed via the Supabase SQL Editor.
 | Migration File | Description | Status |
 |---|---|---|
 | `001_init.sql` | Initial schema: `destinations`, `bookings`, `driver_profile`, `driver_admins`, basic RLS and triggers | APPLIED live |
-| `002_fx_rates.sql` | Currency conversion table `fx_rates` (Dead table, scheduled for drop in Phase 2) | APPLIED live |
+| `002_fx_rates.sql` | Currency conversion table `fx_rates` (Dead table, dropped in 022) | SUPERSEDED |
 | `002_user_and_fleet_management.sql` | Fleet management, user roles, driver admin checks (shares prefix `002`) | APPLIED live |
 | `003_storage_reviews_and_features.sql` | Storage bucket setup, `reviews` table, customer review policies | APPLIED live |
 | `004_performance_indexes.sql` | Performance indexes on bookings and destinations queries | APPLIED live |
@@ -26,6 +26,9 @@ All migrations are forward-only and executed via the Supabase SQL Editor.
 | `016_customer_decision_email.sql` | Approval/rejection notification column and tracking | APPLIED live |
 | `017_server_side_pricing.sql` | Server-side pricing recalculation and enforcement in `create_booking` | APPLIED live |
 | `018_hardening_and_status.sql` | Status tracking, cancelation handling, and cancellation token support | APPLIED live |
+| `019_reviews_autopublish.sql` | Automated review moderation trigger, spam heuristics, and booking constraints | APPLIED live |
+| `021_cancel_notify.sql` | Customer cancellation tracking column `cancel_notified_at` on bookings | APPLIED live |
+| `022_database_alignment.sql` | Drops dead tables `fx_rates` & `gallery_photos`, creates golden `create_booking` and storage policies | READY TO APPLY |
 
 ## Migration Conventions
 
