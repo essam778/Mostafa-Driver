@@ -16,6 +16,7 @@ export default tseslint.config(
       'supabase/**',
       'ops/**',
       'audit/**',
+      '.agents/**',
     ],
   },
   js.configs.recommended,

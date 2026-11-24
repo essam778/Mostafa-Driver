@@ -29,6 +29,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
+    include: ['src/test/**/*.{test,spec}.{ts,tsx}'],
   },
   build: {
     // Raise the warning threshold so the split chunks don't trigger noise

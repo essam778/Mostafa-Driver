@@ -95,6 +95,7 @@ const es: Record<string, string> = {
     'fleet.f5.desc': 'Tarifas fijas y transparentes en Dólares ($). Pague directamente en efectivo al llegar a destino.',
     'fleet.bookWith': 'Reservar con Submarina Trips',
     'fleet.whatsapp': 'Soporte por WhatsApp',
+    'fleet.freeWifi': 'Wi-Fi gratis',
 
     // Tourists (Viajeros Felices)
     'tourists.badge': 'Viajeros Felices',

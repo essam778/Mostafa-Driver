@@ -2,7 +2,7 @@ node_modules
 dist
 .env*
 !.env.example
-
+.md
 # Operational and audit
 ops/
 audit/
@@ -18,3 +18,5 @@ scratch_*.json
 test_after_*.json
 *_lh*.json
 AUDIT_REPORT.md
+
+.agents/

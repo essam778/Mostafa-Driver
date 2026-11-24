@@ -156,4 +156,29 @@ describe('BookingForm Integration Component', () => {
     fireEvent.click(incButton)
     expect(screen.getByText('$210')).toBeInTheDocument()
   })
+
+  it('displays Free Wi-Fi badge exclusively for Luxury vehicle tier', () => {
+    renderBookingForm()
+
+    // Free Wi-Fi badge should be present in the Luxury vehicle selector
+    const wifiBadges = screen.getAllByText('Free Wi-Fi')
+    expect(wifiBadges.length).toBe(1)
+
+    // The Luxury vehicle option button should contain Free Wi-Fi
+    const luxuryTitle = screen.getByText(/Luxury VIP/i)
+    const luxuryButton = luxuryTitle.closest('button')
+    expect(luxuryButton).toBeInTheDocument()
+    expect(luxuryButton).toHaveTextContent('Free Wi-Fi')
+
+    // Sedan and HiAce buttons must NOT contain Free Wi-Fi
+    const sedanTitle = screen.getByText(/Private Sedan/i)
+    const sedanButton = sedanTitle.closest('button')
+    expect(sedanButton).toBeInTheDocument()
+    expect(sedanButton).not.toHaveTextContent('Free Wi-Fi')
+
+    const hiaceTitle = screen.getByText(/HiAce Van/i)
+    const hiaceButton = hiaceTitle.closest('button')
+    expect(hiaceButton).toBeInTheDocument()
+    expect(hiaceButton).not.toHaveTextContent('Free Wi-Fi')
+  })
 })

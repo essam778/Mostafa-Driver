@@ -24,6 +24,7 @@ import {
   AlertTriangle,
   AlertCircle,
   MessageCircle,
+  Wifi,
 } from 'lucide-react'
 
 export default function TripDetailPage() {
@@ -579,13 +580,23 @@ export default function TripDetailPage() {
                       <div className="h-10 w-10 rounded-2xl bg-nile/10 flex items-center justify-center text-nile">
                         <Car className="h-5 w-5" />
                       </div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">
-                        Premium Class
-                      </span>
+                      <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-nile/10 text-nile border border-nile/20">
+                          <Wifi className="h-3 w-3" />
+                          <span>{t('fleet.freeWifi')}</span>
+                        </span>
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">
+                          Premium Class
+                        </span>
+                      </div>
                     </div>
                     <h3 className="text-lg font-bold text-ink mb-1">{t('trips.luxury')}</h3>
                     <p className="text-xs text-muted mb-4">{t('booking.vehLuxurySub')}</p>
                     <ul className="space-y-2 text-xs text-ink/80 mb-6">
+                      <li className="flex items-center gap-2">
+                        <Wifi className="h-3.5 w-3.5 text-nile shrink-0" />
+                        <span className="font-bold text-nile">{t('fleet.freeWifi')}</span>
+                      </li>
                       <li className="flex items-center gap-2">
                         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
                         <span>1 - 3 Passengers (VIP Comfort)</span>

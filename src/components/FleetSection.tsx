@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { PhoneCall, Car } from 'lucide-react'
+import { PhoneCall, Car, Wifi } from 'lucide-react'
 import { useI18n } from '../context/I18nContext'
 import { cleanPhone } from '../lib/types'
 import { fetchPhotos } from '../lib/publicApi'
@@ -81,9 +81,17 @@ export default function FleetSection({ phone = APP_CONFIG.driverPhone }: FleetSe
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
                 <div className="absolute bottom-3.5 left-3.5 right-3.5 text-white">
-                  <span className="inline-block rounded-full bg-nile px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow">
-                    {item.tag}
-                  </span>
+                  <div className="flex items-center gap-1.5 flex-wrap mb-1">
+                    <span className="inline-block rounded-full bg-nile px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow">
+                      {item.tag}
+                    </span>
+                    {(item.tag?.toLowerCase().includes('luxury') || item.caption?.toLowerCase().includes('luxury')) && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 text-ink px-2 py-0.5 text-[10px] font-black shadow">
+                        <Wifi className="h-2.5 w-2.5" />
+                        <span>{t('fleet.freeWifi')}</span>
+                      </span>
+                    )}
+                  </div>
                   <p className="mt-1 text-xs sm:text-sm font-bold leading-snug drop-shadow line-clamp-1">
                     {item.caption}
                   </p>

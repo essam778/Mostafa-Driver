@@ -95,6 +95,7 @@ const de: Record<string, string> = {
     'fleet.f5.desc': 'Faire Festpreise in US-Dollar ($). Sie zahlen bar am Zielort ohne Kreditkartenzwang.',
     'fleet.bookWith': 'Mit Submarina Trips Buchen',
     'fleet.whatsapp': 'WhatsApp Support',
+    'fleet.freeWifi': 'Kostenloses WLAN',
 
     // Tourists (Glückliche Reisende)
     'tourists.badge': 'Glückliche Gäste',
