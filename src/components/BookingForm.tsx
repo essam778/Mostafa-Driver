@@ -117,6 +117,26 @@ export default function BookingForm({
   const [turnstileToken, setTurnstileToken] = useState<string>('')
   const [turnstileError, setTurnstileError] = useState<string>('')
 
+  // Submission Lock, Anti-Abuse & Graceful Turnstile Fallback State
+  const submittingRef = useRef(false)
+  const formMountedAtRef = useRef<number>(Date.now())
+  const submissionIdRef = useRef<string>(
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : 'sub_' + Math.random().toString(36).substring(2) + Date.now().toString(36)
+  )
+  const [turnstileTimedOut, setTurnstileTimedOut] = useState(false)
+
+  // Track Turnstile widget state with a 6-second timeout
+  useEffect(() => {
+    if (step === 2 && !turnstileToken) {
+      const timer = setTimeout(() => {
+        setTurnstileTimedOut(true)
+      }, 6000)
+      return () => clearTimeout(timer)
+    }
+  }, [step, turnstileToken])
+
   // Route Picker UI State
   const routeDropdownRef = useRef<HTMLDivElement>(null)
   const [routePickerOpen, setRoutePickerOpen] = useState(false)
@@ -302,6 +322,9 @@ export default function BookingForm({
     e.preventDefault()
     setErr('')
 
+    // Synchronous submission lock to prevent mobile double-tap race conditions
+    if (submittingRef.current) return
+
     const step1Problem = validateStep1()
     if (step1Problem) {
       setErr(step1Problem)
@@ -318,19 +341,26 @@ export default function BookingForm({
     }
 
     const f = new FormData(e.currentTarget)
-    if (f.get('website')) return // honeypot
+    const honeypotVal = String(f.get('website_url') || f.get('website') || '').trim()
+    if (honeypotVal) {
+      return // honeypot triggered
+    }
 
     if (!activeTrip || !activeTrip.dbId) {
       setErr('This route is not available for online booking. Please contact us on WhatsApp.')
       return
     }
 
-    if (!turnstileToken) {
+    const isFallback = !turnstileToken && (turnstileTimedOut || Boolean(turnstileError))
+    if (!turnstileToken && !isFallback) {
       setErr(getLocalizedBookingError('turnstile_missing', lang))
       return
     }
 
+    submittingRef.current = true
     setBusy(true)
+
+    const elapsedMs = Date.now() - formMountedAtRef.current
 
     const params = {
       p_destination: activeTrip.dbId,
@@ -359,7 +389,11 @@ export default function BookingForm({
 
       const payload = {
         ...params,
-        turnstileToken,
+        submissionId: submissionIdRef.current,
+        turnstileToken: turnstileToken || undefined,
+        turnstileFallback: isFallback,
+        honeypot: honeypotVal,
+        elapsedMs,
       }
 
       const fetchPromise = fetch(`${supabaseUrl}/functions/v1/create-booking-secure`, {
@@ -384,6 +418,7 @@ export default function BookingForm({
 
       token = await Promise.race([fetchPromise, timeoutPromise])
     } catch (submitEx: any) {
+      submittingRef.current = false
       setBusy(false)
       turnstileRef.current?.reset()
       setTurnstileToken('')
@@ -392,6 +427,7 @@ export default function BookingForm({
     }
 
     if (!token) {
+      submittingRef.current = false
       setBusy(false)
       turnstileRef.current?.reset()
       setTurnstileToken('')
@@ -418,6 +454,7 @@ export default function BookingForm({
       console.warn('[BookingForm] Notification dispatch notice:', dispatchErr)
     })
 
+    submittingRef.current = false
     setBusy(false)
     nav(`/trip/${token}`)
   }
@@ -492,7 +529,13 @@ export default function BookingForm({
         {onClearSelectedTrip && (
           <button
             type="button"
-            onClick={onClearSelectedTrip}
+            onClick={() => {
+              submissionIdRef.current =
+                typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+                  ? crypto.randomUUID()
+                  : 'sub_' + Math.random().toString(36).substring(2) + Date.now().toString(36)
+              onClearSelectedTrip()
+            }}
             className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-bold text-muted hover:text-ink shadow-sm transition-colors"
           >
             {t('booking.changeRoute')}
@@ -541,7 +584,16 @@ export default function BookingForm({
 
       {/* Booking Form Body */}
       <form onSubmit={submitBooking}>
+        {/* Invisible honeypot inputs for anti-bot protection */}
         <input type="text" name="website" className="hidden" tabIndex={-1} autoComplete="off" />
+        <input
+          type="text"
+          name="website_url"
+          className="sr-only hidden"
+          aria-hidden="true"
+          tabIndex={-1}
+          autoComplete="off"
+        />
 
         {/* ================= STEP 1: TRIP & VEHICLE SELECTION ================= */}
         {step === 1 && (
@@ -1148,17 +1200,21 @@ export default function BookingForm({
               />
             </div>
 
-            {/* Cloudflare Turnstile anti-abuse widget */}
+            {/* Cloudflare Turnstile anti-abuse widget with graceful fallback */}
             <TurnstileWidget
               ref={turnstileRef}
               lang={lang}
               onVerify={(tok) => {
                 setTurnstileToken(tok)
                 setTurnstileError('')
+                setTurnstileTimedOut(false)
               }}
               onError={(errCode) => {
                 setTurnstileToken('')
-                setTurnstileError(getLocalizedBookingError(errCode || 'turnstile_failed', lang))
+                setTurnstileTimedOut(true)
+                // When fallback is enabled, do not display blocking error to the traveler
+                setTurnstileError('')
+                console.warn('[BookingForm] Turnstile widget error, fallback activated:', errCode)
               }}
               onExpire={() => {
                 setTurnstileToken('')

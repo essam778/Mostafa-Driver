@@ -21,12 +21,17 @@ export function mapDbErrorToCode(errorMessage: string): string {
 export function getLocalizedBookingError(code: string, lang: string): string {
   const isAr = lang === 'ar'
   switch (code) {
+    case 'bot_detected':
     case 'turnstile_missing':
     case 'turnstile_failed':
     case 'turnstile_verification_failed':
       return isAr
         ? 'فشل التحقق الأمني ضد الروبوتات. يرجى إعادة المحاولة أو التواصل معنا عبر واتساب.'
         : 'Security verification failed. Please try again or reach out on WhatsApp.'
+    case 'form_submitted_too_fast':
+      return isAr
+        ? 'تم إرسال النموذج بسرعة كبيرة. يرجى الانتظار بضع ثوانٍ وإعادة المحاولة.'
+        : 'Form submitted too quickly. Please take a moment and try again.'
     case 'turnstile_load_failed':
       return isAr
         ? 'تعذر تحميل أداة التحقق الأمني. يرجى التحقق من اتصال الإنترنت أو التواصل معنا عبر واتساب.'

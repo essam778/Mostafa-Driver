@@ -101,6 +101,48 @@ Deno.serve(async (request: Request) => {
       return json({ error: 'Notifications unavailable: server configuration missing' }, 503, request)
     }
 
+    // Strict Authorization: Require service_role key OR authenticated driver admin JWT
+    const authHeader = request.headers.get('authorization') || request.headers.get('Authorization') || ''
+    const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i)
+    if (!bearerMatch) {
+      console.warn('[booking-notify] Unauthorized: Missing or malformed Authorization header.')
+      return json({ error: 'Unauthorized' }, 401, request)
+    }
+
+    const bearerToken = bearerMatch[1].trim()
+    const supabase = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+
+    let isAuthorized = false
+    if (bearerToken === serviceRoleKey) {
+      // 1. Internal server-to-server dispatch (e.g. from create-booking-secure)
+      isAuthorized = true
+    } else {
+      // 2. Authenticated driver admin JWT (e.g. from Driver Dashboard "Retry Email")
+      try {
+        const { data: userData, error: userError } = await supabase.auth.getUser(bearerToken)
+        if (!userError && userData?.user?.id) {
+          const { data: adminRecord, error: adminError } = await supabase
+            .from('driver_admins')
+            .select('user_id')
+            .eq('user_id', userData.user.id)
+            .maybeSingle()
+
+          if (!adminError && adminRecord) {
+            isAuthorized = true
+          }
+        }
+      } catch (authErr) {
+        console.warn('[booking-notify] Error validating driver token:', authErr)
+      }
+    }
+
+    if (!isAuthorized) {
+      console.warn('[booking-notify] Forbidden/Unauthorized: Caller is neither service_role nor driver admin.')
+      return json({ error: 'Unauthorized' }, 401, request)
+    }
+
     const body = (await request.json().catch(() => null)) as {
       token?: unknown
     } | null
@@ -110,10 +152,6 @@ Deno.serve(async (request: Request) => {
       console.warn('[booking-notify] Bad request: "token" parameter is required.')
       return json({ error: 'Invalid request: token is required' }, 400, request)
     }
-
-    const supabase = createClient(supabaseUrl, serviceRoleKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    })
 
     // 1. Atomic claim: update notified_at only if it is currently null
     const { data: booking, error: claimError } = await supabase
