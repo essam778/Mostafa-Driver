@@ -95,6 +95,7 @@ const zh: Record<string, string> = {
     'fleet.f5.desc': '一口价美元（$）现金结算，送达目的地后现场支付，无需线上绑定信用卡。',
     'fleet.bookWith': '通过 Submarina Trips 预订',
     'fleet.whatsapp': 'WhatsApp 在线咨询',
+    'fleet.freeWifi': '免费 Wi-Fi',
 
     // Tourists (真实游客记录)
     'tourists.badge': '全球旅客好评',

@@ -14,6 +14,7 @@ import {
   MapPin,
   MessageCircle,
   AlertCircle,
+  Wifi,
 } from 'lucide-react'
 
 export default function TripsSection() {
@@ -205,9 +206,13 @@ export default function TripsSection() {
               {/* Luxury Car */}
               {trip.pricing?.vehicles.luxury && (
                 <div className="flex items-center justify-between pt-1 border-t border-ink/5">
-                  <span className="font-semibold text-ink flex items-center gap-1.5">
+                  <span className="font-semibold text-ink flex items-center gap-1.5 flex-wrap">
                     <Car className="h-3.5 w-3.5 text-nile" />
                     <span>{t('trips.luxury')}</span>
+                    <span className="inline-flex items-center gap-0.5 rounded-full bg-nile/10 text-nile px-1.5 py-0.5 text-[9px] font-bold">
+                      <Wifi className="h-2.5 w-2.5" />
+                      <span>{t('fleet.freeWifi')}</span>
+                    </span>
                   </span>
                   <div className="text-right">
                     <span className="font-black text-ink">${trip.pricing.vehicles.luxury.oneWay}</span>

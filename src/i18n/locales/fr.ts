@@ -95,6 +95,7 @@ const fr: Record<string, string> = {
     'fleet.f5.desc': 'Règlement direct en espèces (USD) à l’arrivée. Pas de carte bancaire en ligne requise.',
     'fleet.bookWith': 'Réserver avec Submarina Trips',
     'fleet.whatsapp': 'Assistance WhatsApp',
+    'fleet.freeWifi': 'Wi-Fi gratuit',
 
     // Tourists (Voyageurs Heureux)
     'tourists.badge': 'Voyageurs Heureux',
