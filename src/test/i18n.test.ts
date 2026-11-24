@@ -17,12 +17,12 @@ describe('I18n Context & Multi-Language Support', () => {
     expect(codes).toContain('es')
     expect(codes).toContain('zh')
 
-    expect(LANGUAGES.find((l) => l.code === 'zh')?.flag).toBe('🇨🇳')
-    expect(LANGUAGES.find((l) => l.code === 'fr')?.flag).toBe('🇫🇷')
-    expect(LANGUAGES.find((l) => l.code === 'de')?.flag).toBe('🇩🇪')
-    expect(LANGUAGES.find((l) => l.code === 'it')?.flag).toBe('🇮🇹')
-    expect(LANGUAGES.find((l) => l.code === 'es')?.flag).toBe('🇪🇸')
-    expect(LANGUAGES.find((l) => l.code === 'en')?.flag).toBe('🇬🇧')
+    expect(LANGUAGES.find((l) => l.code === 'zh')?.flag).toBe('\uD83C\uDDE8\uD83C\uDDF3')
+    expect(LANGUAGES.find((l) => l.code === 'fr')?.flag).toBe('\uD83C\uDDEB\uD83C\uDDF7')
+    expect(LANGUAGES.find((l) => l.code === 'de')?.flag).toBe('\uD83C\uDDE9\uD83C\uDDEA')
+    expect(LANGUAGES.find((l) => l.code === 'it')?.flag).toBe('\uD83C\uDDEE\uD83C\uDDF9')
+    expect(LANGUAGES.find((l) => l.code === 'es')?.flag).toBe('\uD83C\uDDEA\uD83C\uDDF8')
+    expect(LANGUAGES.find((l) => l.code === 'en')?.flag).toBe('\uD83C\uDDEC\uD83C\uDDE7')
   })
 
   it('translates correctly across multiple languages', () => {
@@ -48,7 +48,7 @@ describe('I18n Context & Multi-Language Support', () => {
 
     act(() => { result.current.setLang('zh') })
     expect(result.current.lang).toBe('zh')
-    expect(result.current.t('nav.trips')).toBe('行程与价格')
+    expect(result.current.t('nav.trips')).toBe('\u884c\u7a0b\u4e0e\u4ef7\u683c')
   })
 
   it('translates fleet.freeWifi across all 7 supported languages', () => {
@@ -56,12 +56,12 @@ describe('I18n Context & Multi-Language Support', () => {
 
     const expectedMap = {
       en: 'Free Wi-Fi',
-      ar: 'واي فاي مجاني',
+      ar: '\u0648\u0627\u064a \u0641\u0627\u064a \u0645\u062c\u0627\u0646\u064a',
       de: 'Kostenloses WLAN',
       fr: 'Wi-Fi gratuit',
       es: 'Wi-Fi gratis',
       it: 'Wi-Fi gratuito',
-      zh: '免费 Wi-Fi',
+      zh: '\u514d\u8d39 Wi-Fi',
     } as const
 
     for (const [code, expectedText] of Object.entries(expectedMap)) {
@@ -78,11 +78,15 @@ describe('I18n Context & Multi-Language Support', () => {
 
     const expectedMap = {
       en: 'Design by',
-      ar: 'تصميم',
+      ar: '\u062a\u0635\u0645\u064a\u0645',
       de: 'Design von',
-      fr: 'Conçu par',
-      es: 'Diseñado por',
-      it: 'Progettato da',m      zh: '设计：',m    } as constmm    for (const [code, expectedText] of Object.entries(expectedMap)) {
+      fr: 'Con\u00e7u par',
+      es: 'Dise\u00f1ado por',
+      it: 'Progettato da',
+      zh: '\u8bbe\u8ba1\uff1a',
+    } as const
+
+    for (const [code, expectedText] of Object.entries(expectedMap)) {
       act(() => {
         result.current.setLang(code as keyof typeof expectedMap)
       })
