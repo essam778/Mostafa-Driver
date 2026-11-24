@@ -38,6 +38,7 @@ import {
   Sparkles,
   Search,
   MessageCircle,
+  Wifi,
 } from 'lucide-react'
 
 interface BookingFormProps {
@@ -804,7 +805,7 @@ export default function BookingForm({
                     <button
                       type="button"
                       onClick={() => setVehicle('luxury')}
-                      className={`flex flex-col items-start rounded-2xl p-3.5 border text-left transition-all ${
+                      className={`flex flex-col items-start rounded-2xl p-3.5 border text-left rtl:text-right transition-all ${
                         vehicle === 'luxury'
                           ? 'border-nile bg-nile/5 ring-2 ring-nile/30 shadow-sm'
                           : 'border-ink/10 bg-white hover:bg-sand/40'
@@ -823,7 +824,13 @@ export default function BookingForm({
                           USD
                         </span>
                       </div>
-                      <p className="text-[11px] text-muted">{t('booking.vehLuxurySub')}</p>
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 w-full">
+                        <p className="text-[11px] text-muted">{t('booking.vehLuxurySub')}</p>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-nile/10 text-nile border border-nile/20 px-2 py-0.5 text-[10px] font-bold shrink-0">
+                          <Wifi className="h-3 w-3 text-nile" />
+                          <span>{t('fleet.freeWifi')}</span>
+                        </span>
+                      </div>
                     </button>
                   )}
 

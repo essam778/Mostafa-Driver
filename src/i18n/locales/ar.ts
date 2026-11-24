@@ -95,6 +95,7 @@ const ar: Record<string, string> = {
     'fleet.f5.desc': 'أسعار ثابتة ومحددة بالدولار الأمريكي ($). الدفع كاش عند الوصول بدون بطاقة ائتمان.',
     'fleet.bookWith': 'احجز مع Submarina Trips',
     'fleet.whatsapp': 'خدمة عملاء واتساب',
+    'fleet.freeWifi': 'واي فاي مجاني',
 
     // Tourists (سياحنا وضيوفنا)
     'tourists.badge': 'ضيوفنا وسائحونا',

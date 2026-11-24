@@ -95,6 +95,7 @@ const it: Record<string, string> = {
     'fleet.f5.desc': 'Paga direttamente in contanti (USD) a destinazione. Nessuna carta di credito online.',
     'fleet.bookWith': 'Prenota con Submarina Trips',
     'fleet.whatsapp': 'Supporto WhatsApp',
+    'fleet.freeWifi': 'Wi-Fi gratuito',
 
     // Tourists (Ospiti Felici)
     'tourists.badge': 'Viaggiatori Soddisfatti',

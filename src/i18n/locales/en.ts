@@ -98,6 +98,7 @@ const en: Record<string, string> = {
     'fleet.f5.desc': 'Clear upfront pricing in US Dollars ($). Pay cash at drop-off with zero advance credit card required.',
     'fleet.bookWith': 'Book with Submarina Trips',
     'fleet.whatsapp': 'WhatsApp Support',
+    'fleet.freeWifi': 'Free Wi-Fi',
 
     // Tourists (Happy Travelers Section)
     'tourists.badge': 'Happy Travelers',

@@ -78,4 +78,26 @@ describe('I18n Context & Multi-Language Support', () => {
     expect(result.current.lang).toBe('zh')
     expect(result.current.t('nav.trips')).toBe('行程与价格')
   })
+
+  it('translates fleet.freeWifi across all 7 supported languages', () => {
+    const { result } = renderHook(() => useI18n(), { wrapper })
+
+    const expectedMap: Record<string, string> = {
+      en: 'Free Wi-Fi',
+      ar: 'واي فاي مجاني',
+      de: 'Kostenloses WLAN',
+      fr: 'Wi-Fi gratuit',
+      es: 'Wi-Fi gratis',
+      it: 'Wi-Fi gratuito',
+      zh: '免费 Wi-Fi',
+    }
+
+    for (const [code, expectedText] of Object.entries(expectedMap)) {
+      act(() => {
+        result.current.setLang(code as any)
+      })
+      expect(result.current.lang).toBe(code)
+      expect(result.current.t('fleet.freeWifi')).toBe(expectedText)
+    }
+  })
 })
