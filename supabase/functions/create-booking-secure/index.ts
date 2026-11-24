@@ -99,49 +99,12 @@ Deno.serve(async (request: Request) => {
       p_notes,
       p_vehicle_type,
       p_trip_type,
+      submissionId,
       turnstileToken,
+      turnstileFallback,
+      honeypot,
+      elapsedMs,
     } = body
-
-    if (!turnstileToken || typeof turnstileToken !== 'string') {
-      return json({ ok: false, error: 'turnstile_missing' }, 400, request)
-    }
-
-    // Turnstile Secret Verification
-    const turnstileSecret = Deno.env.get('TURNSTILE_SECRET_KEY')
-    if (!turnstileSecret) {
-      console.error('[create-booking-secure] TURNSTILE_SECRET_KEY is not set')
-      return json({ ok: false, error: 'turnstile_config_error' }, 500, request)
-    }
-
-    // Remote IP from first value of x-forwarded-for header
-    const xff = request.headers.get('x-forwarded-for') || ''
-    const clientIp = xff.split(',')[0].trim() || request.headers.get('cf-connecting-ip') || undefined
-
-    const verifyParams = new URLSearchParams()
-    verifyParams.append('secret', turnstileSecret)
-    verifyParams.append('response', turnstileToken.trim())
-    if (clientIp) {
-      verifyParams.append('remoteip', clientIp)
-    }
-
-    const verifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: verifyParams.toString(),
-    })
-
-    if (!verifyRes.ok) {
-      console.warn('[create-booking-secure] Turnstile verify HTTP status:', verifyRes.status)
-      return json({ ok: false, error: 'turnstile_verification_failed' }, 403, request)
-    }
-
-    const verifyData = await verifyRes.json()
-    if (!verifyData.success) {
-      console.warn('[create-booking-secure] Turnstile challenge failed:', verifyData['error-codes'])
-      return json({ ok: false, error: 'turnstile_verification_failed' }, 403, request)
-    }
 
     // Initialize Supabase Service-Role client
     const supabaseUrl = Deno.env.get('SUPABASE_URL')
@@ -156,6 +119,118 @@ Deno.serve(async (request: Request) => {
     const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false },
     })
+
+    const hasTurnstileToken = typeof turnstileToken === 'string' && turnstileToken.trim().length > 0
+    const isTurnstileFallback = Boolean(turnstileFallback)
+
+    if (hasTurnstileToken) {
+      // 1. Standard Cloudflare Turnstile Secret Verification
+      const turnstileSecret = Deno.env.get('TURNSTILE_SECRET_KEY')
+      if (!turnstileSecret) {
+        console.error('[create-booking-secure] TURNSTILE_SECRET_KEY is not set')
+        return json({ ok: false, error: 'turnstile_config_error' }, 500, request)
+      }
+
+      // Remote IP from first value of x-forwarded-for header
+      const xff = request.headers.get('x-forwarded-for') || ''
+      const clientIp = xff.split(',')[0].trim() || request.headers.get('cf-connecting-ip') || undefined
+
+      const verifyParams = new URLSearchParams()
+      verifyParams.append('secret', turnstileSecret)
+      verifyParams.append('response', turnstileToken.trim())
+      if (clientIp) {
+        verifyParams.append('remoteip', clientIp)
+      }
+
+      const verifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: verifyParams.toString(),
+      })
+
+      if (!verifyRes.ok) {
+        console.warn('[create-booking-secure] Turnstile verify HTTP status:', verifyRes.status)
+        return json({ ok: false, error: 'turnstile_verification_failed' }, 403, request)
+      }
+
+      const verifyData = await verifyRes.json()
+      if (!verifyData.success) {
+        console.warn('[create-booking-secure] Turnstile challenge failed:', verifyData['error-codes'])
+        return json({ ok: false, error: 'turnstile_verification_failed' }, 403, request)
+      }
+    } else if (isTurnstileFallback) {
+      // 2. Graceful Turnstile Fallback verification:
+      // Condition 1: Honeypot must be completely empty
+      if (honeypot && typeof honeypot === 'string' && honeypot.trim().length > 0) {
+        console.warn('[create-booking-secure] Fallback blocked: honeypot field filled')
+        return json({ ok: false, error: 'bot_detected' }, 400, request)
+      }
+
+      // Condition 2: elapsedMs >= 2000 (human inspection interval)
+      if (typeof elapsedMs !== 'number' || elapsedMs < 2000) {
+        console.warn(`[create-booking-secure] Fallback blocked: elapsedMs < 2000ms (${elapsedMs})`)
+        return json({ ok: false, error: 'form_submitted_too_fast' }, 400, request)
+      }
+
+      // Condition 3: Rate limit check (reject if guest_phone has >= 3 bookings in past 10 minutes)
+      const cleanPhone = typeof p_phone === 'string' ? p_phone.trim() : ''
+      if (cleanPhone) {
+        const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString()
+        const { data: recentBookings, error: rateErr } = await serviceClient
+          .from('bookings')
+          .select('id')
+          .eq('guest_phone', cleanPhone)
+          .gte('created_at', tenMinutesAgo)
+
+        if (!rateErr && recentBookings && recentBookings.length >= 3) {
+          console.warn('[create-booking-secure] Fallback blocked: phone rate limit exceeded (>=3 in 10m)')
+          return json({ ok: false, error: 'rate_limit' }, 429, request)
+        }
+      }
+    } else {
+      return json({ ok: false, error: 'turnstile_missing' }, 400, request)
+    }
+
+    // ─── IDEMPOTENCY / ANTI-DUPLICATE GUARD ─────────────────────────────────
+    // Before inserting a new booking, check if an active booking (pending/approved)
+    // with identical phone, pickup_at, and route was created within the last 90 seconds.
+    const cleanPhone = typeof p_phone === 'string' ? p_phone.trim() : ''
+    const cleanPickup = typeof p_pickup === 'string' ? p_pickup.trim() : ''
+    const cleanDropoff = typeof p_dropoff === 'string' ? p_dropoff.trim() : ''
+    let cleanPickupAtIso: string | null = null
+    try {
+      cleanPickupAtIso = p_pickup_at ? new Date(p_pickup_at).toISOString() : null
+    } catch {
+      cleanPickupAtIso = null
+    }
+
+    if (cleanPhone && cleanPickupAtIso) {
+      const ninetySecondsAgo = new Date(Date.now() - 90 * 1000).toISOString()
+      let dupQuery = serviceClient
+        .from('bookings')
+        .select('id, public_token, status, created_at')
+        .eq('guest_phone', cleanPhone)
+        .eq('pickup_at', cleanPickupAtIso)
+        .eq('pickup_location', cleanPickup)
+        .eq('dropoff_location', cleanDropoff)
+        .in('status', ['pending', 'approved'])
+        .gte('created_at', ninetySecondsAgo)
+        .order('created_at', { ascending: false })
+        .limit(1)
+
+      if (p_destination) {
+        dupQuery = dupQuery.eq('destination_id', p_destination)
+      }
+
+      const { data: existingDup, error: dupErr } = await dupQuery.maybeSingle()
+
+      if (!dupErr && existingDup?.public_token) {
+        console.log('[create-booking-secure] Idempotency: duplicate booking detected within 90s, returning existing token:', existingDup.public_token)
+        return json({ ok: true, token: existingDup.public_token, duplicate: true }, 200, request)
+      }
+    }
 
     // Resolve User ID if Authorization Bearer JWT is passed
     let resolvedUserId: string | null = null

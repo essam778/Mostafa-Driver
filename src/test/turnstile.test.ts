@@ -23,6 +23,8 @@ describe('Turnstile & create_booking_secure pure error mapping', () => {
 
   it('provides translated user-friendly messages for all error codes in English and Arabic', () => {
     const errorCodes = [
+      'bot_detected',
+      'form_submitted_too_fast',
       'turnstile_missing',
       'turnstile_failed',
       'turnstile_verification_failed',
