@@ -182,6 +182,7 @@ const de: Record<string, string> = {
     'faq.a4': 'Niemals. Bei uns gibt es ausnahmslos keine Provisionsstopps in Parfüm- oder Alabasterwerkstätten.',
 
     'footer.rights': 'Submarina Trips (submarinatrips.com). Alle Rechte vorbehalten.',
+    'footer.designBy': 'Design von',
     'footer.aboutTitle': 'Über Submarina Trips',
     'footer.aboutDesc': 'Submarina Trips ist Ihr zuverlässiger Partner für erstklassige Chauffeurtransfers in Ägypten.',
     'footer.license': 'Offizielle Tourismuslizenz & Polizeigenehmigung',

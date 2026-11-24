@@ -182,6 +182,7 @@ const ar: Record<string, string> = {
     'faq.a4': 'مطلقاً. تلتزم شركة Submarina Trips بسياسة صارمة خالية 100% من العمولات؛ لن نقوم أبداً بتحويل مسارك إلى مصانع العطور أو ورش الألباستر أو أي توقفات تسوق غير مرغوبة.',
 
     'footer.rights': 'Submarina Trips (submarinatrips.com). جميع الحقوق محفوظة.',
+    'footer.designBy': 'تصميم',
     'footer.aboutTitle': 'عن Submarina Trips',
     'footer.aboutDesc': 'Submarina Trips هي شركة النقل والرحلات السياحية الخاصة المعتمدة في مصر لتوصيل المسافرين بين الأقصر وأسوان والغردقة ومرسى علم والقاهرة.',
     'footer.license': 'ترخيص سياحي رسمي وتصاريح أمنية',

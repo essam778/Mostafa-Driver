@@ -182,6 +182,7 @@ const es: Record<string, string> = {
     'faq.a4': 'Jamás. En Submarina Trips tenemos una estricta política de cero comisiones y cero paradas no deseadas en tiendas de perfumes o alabastro.',
 
     'footer.rights': 'Submarina Trips (submarinatrips.com). Todos los derechos reservados.',
+    'footer.designBy': 'Diseñado por',
     'footer.aboutTitle': 'Sobre Submarina Trips',
     'footer.aboutDesc': 'Submarina Trips es la empresa de transporte privado y excursiones de referencia en Egipto.',
     'footer.license': 'Licencia Turística Oficial y Permisos Policiales',

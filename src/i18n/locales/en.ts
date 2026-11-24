@@ -189,6 +189,7 @@ const en: Record<string, string> = {
 
     // Footer
     'footer.rights': 'Submarina Trips (submarinatrips.com). Premium Egyptian Transfers & Excursions. All rights reserved.',
+    'footer.designBy': 'Design by',
     'footer.aboutTitle': 'About Submarina Trips',
     'footer.aboutDesc': 'Submarina Trips is Egypt’s trusted private transport company providing luxury transfers and bespoke tours between Luxor, Aswan, Hurghada, Marsa Alam, and Cairo.',
     'footer.license': 'Official Tourism License & Police Clearance',
