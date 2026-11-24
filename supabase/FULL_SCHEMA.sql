@@ -1,11 +1,12 @@
 -- ============================================================================
--- SUBMARINA TRIPS - COMPLETE STANDALONE DATABASE SCHEMA (FULL_SCHEMA.sql)
--- Synthesized across Migrations 001 through 026.
+-- TOURISM TRANSFER & TOURS PLATFORM - CLEAN WHITE-LABEL SCHEMA (FULL_SCHEMA.sql)
+-- Synthesized across Migrations 001 through 026 (Zero pre-seeded routes/branding).
 --
--- This script is completely idempotent (safe to run on a brand-new database or
--- an existing database). It sets up all extensions, types, tables, constraints,
--- indexes, RPC functions, triggers, RLS policies, storage bucket configurations,
--- permissions, and initial seed data.
+-- Idempotent & production-hardened:
+--   - Strict RLS isolation & server-side pricing validation
+--   - Rate-limiting triggers on reviews, site_visits, and client_error_logs
+--   - Storage bucket ('luxor-media') with admin-only write policies
+--   - Starts with an empty destinations table so routes are added cleanly via /admin
 --
 -- Target: Supabase SQL Editor (PostgreSQL 15+)
 -- ============================================================================
@@ -26,12 +27,12 @@ END $$;
 
 -- ─── SECTION 2: TABLES & SCHEMAS ─────────────────────────────────────────────
 
--- 1. DRIVER ADMINS (maps Supabase auth.users to driver role)
+-- 1. DRIVER ADMINS (maps Supabase auth.users to driver/admin role)
 CREATE TABLE IF NOT EXISTS public.driver_admins (
   user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE
 );
 
--- 2. DESTINATIONS (Catalog of routes, tours, and transfer packages)
+-- 2. DESTINATIONS (Catalog of routes, tours, and transfer packages - starts empty)
 CREATE TABLE IF NOT EXISTS public.destinations (
   id                         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   slug                       text UNIQUE NOT NULL,
@@ -67,16 +68,16 @@ CREATE TABLE IF NOT EXISTS public.destinations (
 -- 3. DRIVER PROFILE (Company & dispatcher profile information)
 CREATE TABLE IF NOT EXISTS public.driver_profile (
   id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  name             text NOT NULL DEFAULT 'Submarina Trips Dispatch Team',
-  title            text NOT NULL DEFAULT 'Executive Chauffeur & Tourism Fleet',
-  photo_url        text NOT NULL DEFAULT 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=900&q=80',
-  bio              text NOT NULL DEFAULT 'Ahlan wa sahlan! Welcome to Submarina Trips (submarinatrips.com). We provide private luxury transfers, airport Meet & Greet, and bespoke excursions across Luxor, Aswan, Hurghada, and Cairo.',
-  phone            text NOT NULL DEFAULT '201000000000',
-  email            text DEFAULT 'info@submarinatrips.com',
-  experience_years int NOT NULL DEFAULT 12,
-  car_model        text NOT NULL DEFAULT 'Modern Toyota Hiace / Sedan (Air Conditioned)',
+  name             text NOT NULL DEFAULT 'Executive Dispatch Team',
+  title            text NOT NULL DEFAULT 'Private Chauffeur & Tourism Fleet',
+  photo_url        text NOT NULL DEFAULT '',
+  bio              text NOT NULL DEFAULT 'Private airport transfers, intercity rides, and custom day tours with professional English-speaking chauffeurs.',
+  phone            text NOT NULL DEFAULT '',
+  email            text DEFAULT '',
+  experience_years int NOT NULL DEFAULT 10,
+  car_model        text NOT NULL DEFAULT 'Modern Air-Conditioned Sedan / HiAce',
   rating           numeric(2,1) NOT NULL DEFAULT 5.0,
-  reviews_count    int NOT NULL DEFAULT 220,
+  reviews_count    int NOT NULL DEFAULT 0,
   is_available     boolean NOT NULL DEFAULT true,
   updated_at       timestamptz NOT NULL DEFAULT now()
 );
@@ -110,7 +111,7 @@ CREATE TABLE IF NOT EXISTS public.bookings (
   price_usd                numeric(10,2) DEFAULT 0.00,
   meet_and_greet           boolean NOT NULL DEFAULT true,
   category                 text DEFAULT 'intercity',
-  driver_email             text DEFAULT 'info@submarinatrips.com',
+  driver_email             text,
   created_at               timestamptz NOT NULL DEFAULT now()
 );
 
@@ -178,7 +179,7 @@ CREATE TABLE IF NOT EXISTS public.reviews (
   guest_name    text NOT NULL CHECK (char_length(guest_name) BETWEEN 2 AND 100),
   guest_country text NOT NULL DEFAULT 'Traveler',
   guest_flag    text NOT NULL DEFAULT '🌍',
-  trip_route    text NOT NULL DEFAULT 'Luxor Private Tour',
+  trip_route    text NOT NULL DEFAULT 'Private Transfer',
   rating        int NOT NULL CHECK (rating BETWEEN 1 AND 5),
   review_text   text NOT NULL CHECK (char_length(review_text) BETWEEN 5 AND 1000),
   is_verified   boolean NOT NULL DEFAULT false,
@@ -341,7 +342,7 @@ BEGIN
 
   -- Enforce 3-hour cancellation cutoff before scheduled pickup
   IF v_booking.pickup_at <= now() + interval '3 hours' THEN
-    RAISE EXCEPTION 'Trips cannot be cancelled online within 3 hours of scheduled pickup. Please contact Captain Mostafa directly on WhatsApp.';
+    RAISE EXCEPTION 'Trips cannot be cancelled online within 3 hours of scheduled pickup. Please contact dispatch directly on WhatsApp.';
   END IF;
 
   UPDATE public.bookings
@@ -416,7 +417,7 @@ AS $$
   ORDER BY pickup_at DESC;
 $$;
 
--- 7. CREATE_BOOKING_SECURE: Production RPC invoked strictly by Cloudflare Edge Function
+-- 7. CREATE_BOOKING_SECURE: Production RPC invoked strictly by Edge Function
 CREATE OR REPLACE FUNCTION public.create_booking_secure(
   p_destination  uuid,
   p_pickup       text,
@@ -1045,7 +1046,7 @@ GRANT EXECUTE ON FUNCTION public.decide_booking(uuid, public.booking_status, int
 GRANT EXECUTE ON FUNCTION public.delete_booking(uuid) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.get_my_trips() TO authenticated, service_role;
 
--- Restrict create_booking_secure strictly to service_role (Cloudflare Edge Function)
+-- Restrict create_booking_secure strictly to service_role (Edge Function)
 REVOKE ALL ON FUNCTION public.create_booking_secure(uuid, text, text, timestamptz, int, int, text, text, text, text, text, text, uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_booking_secure(uuid, text, text, timestamptz, int, int, text, text, text, text, text, text, uuid) TO service_role;
 
@@ -1082,54 +1083,28 @@ EXCEPTION WHEN OTHERS THEN NULL;
 END $$;
 
 
--- ─── SECTION 10: SEED DATA INITIALIZATION ────────────────────────────────────
+-- ─── SECTION 10: CLEAN INITIALIZATION (ZERO PRE-SEEDED ROUTES) ───────────────
 
--- Default driver profile row
+-- Initialize one neutral company profile row (editable from /admin)
 INSERT INTO public.driver_profile (
   name, title, photo_url, bio, phone, email, experience_years, car_model, rating, reviews_count, is_available
 )
 SELECT
-  'Submarina Trips Dispatch Team',
-  'Executive Chauffeur & Tourism Fleet',
-  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=900&q=80',
-  'Welcome to Submarina Trips (submarinatrips.com). We provide private luxury transfers, airport Meet & Greet, and bespoke excursions across Luxor, Aswan, Hurghada, and Cairo.',
-  '201000000000',
-  'info@submarinatrips.com',
-  12,
-  'Modern Toyota Hiace / Sedan (Air Conditioned)',
+  'Executive Dispatch Team',
+  'Private Chauffeur & Tourism Fleet',
+  '',
+  'Private airport transfers, intercity rides, and custom day tours.',
+  '',
+  '',
+  10,
+  'Modern Air-Conditioned Sedan / HiAce',
   5.0,
-  220,
+  0,
   true
 WHERE NOT EXISTS (SELECT 1 FROM public.driver_profile);
 
--- Default core routes with server-side pricing
-INSERT INTO public.destinations (
-  slug, name, description, est_price_egp, price_usd, roundtrip_price_usd,
-  luxury_price_usd, luxury_roundtrip_price_usd, hiace_price_usd, hiace_roundtrip_price_usd,
-  per_person_price_usd, allow_roundtrip, sort_order, category
-)
-VALUES
-  ('luxor-aswan', 'Luxor to Aswan Transfer', 'Private intercity transfer with optional temple stops (Edfu & Kom Ombo)', 53, 53, 85, 65, 100, 65, 100, null, true, 1, 'intercity'),
-  ('luxor-hurghada', 'Luxor to Hurghada Transfer', 'Direct highway private transfer from Luxor to the Red Sea coast', 53, 53, null, 65, null, 65, null, null, false, 2, 'intercity'),
-  ('luxor-marsa-alam', 'Luxor to Marsa Alam Transfer', 'Scenic journey from Luxor to Marsa Alam coastal resorts', 100, 100, null, 120, null, null, null, null, false, 3, 'intercity'),
-  ('aswan-marsa-alam', 'Aswan to Marsa Alam Transfer', 'Direct desert route between Aswan and Marsa Alam', 135, 135, null, 145, null, null, null, null, false, 4, 'intercity'),
-  ('luxor-cairo', 'Luxor to Cairo VIP Transfer', 'Long-distance private executive transfer between Luxor and Cairo', 160, 160, null, 170, null, 177, null, null, false, 5, 'intercity'),
-  ('luxor-airport', 'Luxor Airport Meet & Greet', 'Terminal pickup with personalized name board and direct transfer', 10, 10, null, null, null, 15, null, null, false, 6, 'airport'),
-  ('aswan-airport', 'Aswan Airport Meet & Greet', 'VIP pickup at Aswan International Airport to city hotel/Nile cruise', 10, 10, null, null, null, 15, null, null, false, 7, 'airport'),
-  ('hurghada-airport', 'Hurghada Airport Meet & Greet', 'On-time pickup at Hurghada Airport directly to your resort', 10, 10, null, null, null, 15, null, null, false, 8, 'airport'),
-  ('hurghada-luxor-day-trip', 'Hurghada to Luxor Day Tour', 'Full-day excursion exploring Karnak, Valley of the Kings & Hatshepsut', 140, 140, 140, null, null, null, null, null, true, 9, 'day-trip'),
-  ('luxor-over-day-tour', 'Luxor East & West Bank Tour', 'Comprehensive tour of Valley of the Kings, Hatshepsut, Karnak & Luxor Temple', 39, 39, 39, null, null, null, null, null, true, 10, 'day-trip'),
-  ('aswan-over-day-tour', 'Aswan Highlights Day Tour', 'Visit Philae Temple, High Dam, and the Unfinished Obelisk with private chauffeur', 50, 50, 50, null, null, null, null, null, true, 11, 'day-trip'),
-  ('luxor-aswan-temple-route', 'Luxor to Aswan with Temple Sightseeing', 'Full-day transfer stopping at Edfu Temple of Horus & Kom Ombo Temple', 79, 79, 79, null, null, null, null, null, true, 12, 'day-trip'),
-  ('luxor-hot-air-balloon', 'Luxor Sunrise Hot Air Balloon Ride', 'Breathtaking sunrise flight over West Bank monuments and the Nile River', 70, 70, null, null, null, null, null, 70, false, 13, 'excursion')
-ON CONFLICT (slug) DO UPDATE
-SET price_usd                  = EXCLUDED.price_usd,
-    roundtrip_price_usd        = EXCLUDED.roundtrip_price_usd,
-    luxury_price_usd           = EXCLUDED.luxury_price_usd,
-    luxury_roundtrip_price_usd = EXCLUDED.luxury_roundtrip_price_usd,
-    hiace_price_usd            = EXCLUDED.hiace_price_usd,
-    hiace_roundtrip_price_usd  = EXCLUDED.hiace_roundtrip_price_usd,
-    per_person_price_usd       = EXCLUDED.per_person_price_usd;
+-- Note: public.destinations intentionally starts empty so routes and pricing
+-- can be added cleanly from scratch via the Admin Dashboard (/admin).
 
 NOTIFY pgrst, 'reload schema';
 
