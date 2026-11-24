@@ -183,6 +183,7 @@ const fr: Record<string, string> = {
     'faq.a4': 'Jamais. Nous appliquons une politique stricte sans commissions : aucun arrêt imposé dans les fabriques d’albâtre ou parfumeries.',
 
     'footer.rights': 'Submarina Trips (submarinatrips.com). Tous droits réservés.',
+    'footer.designBy': 'Conçu par',
     'footer.aboutTitle': 'À Propos de Submarina Trips',
     'footer.aboutDesc': 'Submarina Trips est l’agence de transport et d’excursions privées de référence en Égypte.',
     'footer.license': 'Licence Touristique Officielle et Autorisations de Police',

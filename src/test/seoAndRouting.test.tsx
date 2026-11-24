@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import { BrowserRouter } from 'react-router-dom'
 import { TRIP_SEO_DATA, getTripSeoContent } from '../data/tripSeoData'
 import { STATIC_TRIPS } from '../data/trips'
-import { LANGUAGES } from '../context/I18nContext'
+import { LANGUAGES, I18nProvider } from '../context/I18nContext'
 import SeoHead from '../components/SeoHead'
+import Footer from '../components/Footer'
 
 describe('SEO & Dedicated Trip Landing Pages', () => {
   it('covers target search queries for international tourists', () => {
@@ -95,6 +97,19 @@ describe('SEO & Dedicated Trip Landing Pages', () => {
     expect(document.documentElement.dir).toBe('ltr')
     expect(document.title).toBe('Privater Transfer Luxor nach Assuan')
     expect(document.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe('https://submarinatrips.com/Link_logo.jpeg')
+
+    // Test default fallback og-image and 1200x630 dimensions
+    render(
+      <SeoHead
+        title="Submarina Trips"
+        description="Private transfers in Egypt"
+        lang="en"
+      />
+    )
+
+    expect(document.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe('https://www.submarinatrips.com/og-image.jpg')
+    expect(document.querySelector('meta[property="og:image:width"]')?.getAttribute('content')).toBe('1200')
+    expect(document.querySelector('meta[property="og:image:height"]')?.getAttribute('content')).toBe('630')
   })
 
   it('verifies 98 URLs: 7 homepages + 91 excursion pages across all 7 languages', () => {
@@ -105,5 +120,22 @@ describe('SEO & Dedicated Trip Landing Pages', () => {
     expect(expectedHomeUrls.length).toBe(7)
     expect(expectedTripUrls.length).toBe(91)
     expect(expectedHomeUrls.length + expectedTripUrls.length).toBe(98)
+  })
+
+  it('renders localized developer credit link in Footer', () => {
+    render(
+      <BrowserRouter>
+        <I18nProvider>
+          <Footer />
+        </I18nProvider>
+      </BrowserRouter>
+    )
+
+    expect(screen.getByText('Design by')).toBeInTheDocument()
+    const creditLink = screen.getByRole('link', { name: 'Essam Hisham' })
+    expect(creditLink).toBeInTheDocument()
+    expect(creditLink).toHaveAttribute('href', 'https://essam-hisham.vercel.app/')
+    expect(creditLink).toHaveAttribute('target', '_blank')
+    expect(creditLink).toHaveAttribute('rel', 'noopener noreferrer')
   })
 })

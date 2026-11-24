@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "generate:sitemap": "node scripts/generateSitemap.js",
+    "generate:og": "node scripts/generateOgImage.js",
     "build": "node scripts/generateSitemap.js && tsc && vite build",
     "preview": "vite preview",
     "test": "vitest run",

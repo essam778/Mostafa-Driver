@@ -27,7 +27,7 @@ export default function SeoHead({
   description,
   lang,
   path = '',
-  imageUrl = 'https://submarinatrips.com/Link_logo.jpeg',
+  imageUrl = 'https://www.submarinatrips.com/og-image.jpg',
   jsonLd,
 }: SeoHeadProps) {
   useEffect(() => {
@@ -59,7 +59,7 @@ export default function SeoHead({
     const ogLocale = OG_LOCALES[lang] || 'en_US'
 
     // Guarantee absolute URL for social crawlers (WhatsApp, Facebook, Twitter)
-    const rawImage = imageUrl || `${BASE_DOMAIN}/Link_logo.jpeg`
+    const rawImage = imageUrl || 'https://www.submarinatrips.com/og-image.jpg'
     const absoluteImageUrl = rawImage.startsWith('http://') || rawImage.startsWith('https://')
       ? rawImage
       : `${BASE_DOMAIN}${rawImage.startsWith('/') ? rawImage : `/${rawImage}`}`
@@ -71,8 +71,8 @@ export default function SeoHead({
     setMetaTag('property', 'og:image', absoluteImageUrl)
     setMetaTag('property', 'og:image:secure_url', absoluteImageUrl)
     setMetaTag('property', 'og:image:type', 'image/jpeg')
-    setMetaTag('property', 'og:image:width', '1600')
-    setMetaTag('property', 'og:image:height', '1066')
+    setMetaTag('property', 'og:image:width', '1200')
+    setMetaTag('property', 'og:image:height', '630')
     setMetaTag('property', 'og:image:alt', title)
     setMetaTag('property', 'og:site_name', 'Submarina Trips')
     setMetaTag('property', 'og:locale', ogLocale)

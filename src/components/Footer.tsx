@@ -145,8 +145,23 @@ export default function Footer({ phone }: { phone?: string | null }) {
 
         {/* Bottom Rights */}
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-sand/60">
-          <p className="text-[11px]">{t('footer.rights')}</p>
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-[11px]">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-[11px]">
+            <p>{t('footer.rights')}</p>
+            <span className="hidden sm:inline">·</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span>{t('footer.designBy')}</span>
+              <a
+                href="https://essam-hisham.vercel.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                dir="ltr"
+                className="font-semibold text-amber-300 hover:text-amber-200 underline-offset-4 hover:underline transition-colors"
+              >
+                Essam Hisham
+              </a>
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 sm:gap-3 text-[11px]">
             <span>submarinatrips.com</span>
             <span>·</span>
             <Link to={`/${lang}/privacy`} className="hover:text-white underline transition-colors">

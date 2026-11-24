@@ -183,6 +183,7 @@ const zh: Record<string, string> = {
     'faq.a4': '绝对不会。Submarina Trips 坚决执行“零进店、零回扣”标准，绝不会强制带您去香精店或雪花石膏作坊。',
 
     'footer.rights': 'Submarina Trips (submarinatrips.com)。保留所有权利。',
+    'footer.designBy': '设计：',
     'footer.aboutTitle': '关于 Submarina Trips',
     'footer.aboutDesc': 'Submarina Trips 是埃及值得信赖的私人交通与高端旅游服务提供商。',
     'footer.license': '埃及官方旅游资质与安检通行许可',

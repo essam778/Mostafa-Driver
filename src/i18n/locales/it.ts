@@ -183,6 +183,7 @@ const it: Record<string, string> = {
     'faq.a4': 'Assolutamente no. Adottiamo una severa politica no-commissioni: zero deviazioni nei negozi di souvenir o fabbriche di alabastro.',
 
     'footer.rights': 'Submarina Trips (submarinatrips.com). Tutti i diritti riservati.',
+    'footer.designBy': 'Progettato da',
     'footer.aboutTitle': 'Chi Siamo',
     'footer.aboutDesc': 'Submarina Trips è la compagnia di autisti privati e tour di riferimento in Egitto.',
     'footer.license': 'Licenza Turistica Ufficiale e Permessi di Polizia',
