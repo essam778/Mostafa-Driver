@@ -123,6 +123,36 @@ describe('BookingForm Integration Component', () => {
     expect(screen.getByText('1 Guests')).toBeInTheDocument()
   })
 
+  it('blocks Sedan and Luxury above capacity and offers a HiAce switch', () => {
+    const { container } = renderBookingForm()
+
+    const increasePassengers = screen.getByLabelText(/Increase passengers/i)
+    fireEvent.click(increasePassengers)
+    fireEvent.click(increasePassengers)
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/accommodate up to 3 passengers/i)
+    expect(screen.getByRole('button', { name: /Private Sedan/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Luxury VIP/i })).toBeDisabled()
+
+    const futurePickup = new Date(Date.now() + 60 * 60 * 1000)
+    const localPickup = new Date(
+      futurePickup.getTime() - futurePickup.getTimezoneOffset() * 60_000
+    )
+      .toISOString()
+      .slice(0, 16)
+    const pickupTime = container.querySelector<HTMLInputElement>('input[type="datetime-local"]')
+    if (!pickupTime) throw new Error('Pickup date input was not rendered')
+    fireEvent.change(pickupTime, {
+      target: { value: localPickup },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Continue/i }))
+    expect(screen.getByText(/Selected vehicle accommodates up to 3 passengers/i)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Switch to Toyota HiAce/i }))
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('increments and decrements luggage bags', () => {
     renderBookingForm()
 

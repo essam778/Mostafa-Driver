@@ -6,6 +6,7 @@ describe('Turnstile & create_booking_secure pure error mapping', () => {
     expect(mapDbErrorToCode('Pickup time cannot be in the past')).toBe('past_time')
     expect(mapDbErrorToCode('Pickup time cannot be more than 12 months in the future')).toBe('time_too_far')
     expect(mapDbErrorToCode('Too many requests. Please try again later')).toBe('rate_limit')
+    expect(mapDbErrorToCode('Vehicle capacity exceeded: sedan allows 3 passengers')).toBe('capacity_exceeded')
     expect(mapDbErrorToCode('This route is not available')).toBe('unavailable')
     expect(mapDbErrorToCode('This vehicle or trip type is not available on this route')).toBe('unavailable')
     expect(mapDbErrorToCode('Invalid number of passengers (1-15 allowed)')).toBe('invalid_passengers')

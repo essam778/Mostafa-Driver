@@ -178,7 +178,7 @@ export default function HeroSection() {
           {t('hero.sub')}
         </p>
 
-        {/* Brand Slogan: [Drive Save Pay Less] */}
+        {/* Brand Slogan: [Drive Safe Pay Less] */}
         <div className="mt-5 sm:mt-6 flex justify-center">
           <div className="inline-flex items-center gap-2.5 rounded-full bg-black/40 backdrop-blur-md px-5 py-2 border border-amber-300/40 text-amber-300 shadow-xl drop-shadow">
             <span className="flex h-2 w-2 rounded-full bg-amber-400 animate-ping" />

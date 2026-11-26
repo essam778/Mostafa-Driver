@@ -12,6 +12,9 @@ export type Destination = {
   hiace_roundtrip_price_usd?: number | null
   roundtrip_price_usd?: number | null
   per_person_price_usd?: number | null
+  original_price_usd?: number | null
+  discount_percent?: number | null
+  discount_badge?: string | null
   allow_roundtrip?: boolean | null
   pickup_default?: string | null
   dropoff_default?: string | null

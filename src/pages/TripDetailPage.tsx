@@ -7,6 +7,7 @@ import { useI18n } from '../context/I18nContext'
 import { APP_CONFIG } from '../lib/config'
 import { supabase, Destination, resolveDriverPhone } from '../lib/supabase'
 import { buildTripCard, filterActiveDestinations } from '../lib/destinations'
+import { getAnchorPriceUsd, getDiscountBadgeLabel } from '../lib/tripPricing'
 import SeoHead from '../components/SeoHead'
 import Footer from '../components/Footer'
 import {
@@ -114,6 +115,17 @@ export default function TripDetailPage() {
 
   const localized = useMemo(() => (trip ? getLocalizedTrip(trip, lang) : null), [trip, lang])
   const seoData = useMemo(() => (trip ? getTripSeoContent(trip.slug, lang) : null), [trip, lang])
+  const anchorPrice =
+    trip?.fromPrice != null
+      ? getAnchorPriceUsd(trip.fromPrice, trip.discountPercent, trip.originalPriceUsd)
+      : null
+  const discountBadgeLabel = trip
+    ? getDiscountBadgeLabel(
+        trip.discountPercent,
+        trip.discountBadge,
+        t('booking.discountBadgeDefault')
+      )
+    : null
 
   // Other related routes from active DB trips
   const relatedTrips = useMemo(() => {
@@ -389,6 +401,11 @@ export default function TripDetailPage() {
                   <Compass className="h-3.5 w-3.5 text-amber-300" />
                   {localized.badge || 'VIP Private Transfer'}
                 </span>
+                {discountBadgeLabel && (
+                  <span className="inline-flex items-center rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-950 border border-amber-300">
+                    {discountBadgeLabel}
+                  </span>
+                )}
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200">
                   <ShieldCheck className="h-3.5 w-3.5 text-amber-700" />
                   {t('trips.meetAndGreetBadge')}
@@ -428,13 +445,29 @@ export default function TripDetailPage() {
                     <Award className="h-3 w-3 text-nile" />
                     {t('trips.fixedCashRate')}
                   </span>
-                  <span className="text-sm sm:text-base font-black text-emerald-800 mt-0.5 block">
-                    {trip.isPerPerson
-                      ? `$${trip.fromPrice} USD ${t('trips.perPersonShort')}`
-                      : trip.isBookable && trip.fromPrice != null
-                      ? `${t('trips.fromRate')} $${trip.fromPrice} USD`
-                      : 'Custom Quoted'}
-                  </span>
+                  {trip.isPerPerson ? (
+                    <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-sm sm:text-base font-black text-emerald-800" dir="ltr">
+                      {anchorPrice != null && (
+                        <del className="text-xs font-semibold text-muted">${anchorPrice}</del>
+                      )}
+                      <span>
+                        ${trip.fromPrice} USD {t('trips.perPersonShort')}
+                      </span>
+                    </span>
+                  ) : trip.isBookable && trip.fromPrice != null ? (
+                    <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-sm sm:text-base font-black text-emerald-800" dir="ltr">
+                      {anchorPrice != null && (
+                        <del className="text-xs font-semibold text-muted">${anchorPrice}</del>
+                      )}
+                      <span>
+                        {t('trips.fromRate')} ${trip.fromPrice} USD
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="text-sm sm:text-base font-black text-emerald-800 mt-0.5 block">
+                      Custom Quoted
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -655,7 +688,7 @@ export default function TripDetailPage() {
                     <ul className="space-y-2 text-xs text-ink/80 mb-6">
                       <li className="flex items-center gap-2">
                         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                        <span>Up to 10 Passengers</span>
+                        <span>{t('booking.hiAceCapacity')}</span>
                       </li>
                       <li className="flex items-center gap-2">
                         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />

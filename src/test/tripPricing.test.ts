@@ -6,6 +6,9 @@ import {
   priceFor,
   availableVehicles,
   availableTripTypes,
+  VEHICLE_CAPACITY,
+  getAnchorPriceUsd,
+  getDiscountBadgeLabel,
 } from '../lib/tripPricing'
 
 describe('tripPricing helper', () => {
@@ -176,5 +179,16 @@ describe('tripPricing helper', () => {
 
     // Per person with passenger 0 defaults to 1 passenger
     expect(priceFor(offer, 'sedan', 'one-way', 0)).toBe(25)
+  })
+
+  it('enforces passenger capacity by vehicle and resolves display-only promo prices', () => {
+    expect(VEHICLE_CAPACITY).toEqual({ sedan: 3, luxury: 3, hiace: 15 })
+    expect(getAnchorPriceUsd(80, 20, 100)).toBe(100)
+    expect(getAnchorPriceUsd(80, 20)).toBe(100)
+    expect(getAnchorPriceUsd(80, 20, 75)).toBeNull()
+    expect(getAnchorPriceUsd(80, null)).toBeNull()
+    expect(getDiscountBadgeLabel(20, null, '{percent}% RABATT')).toBe('20% RABATT')
+    expect(getDiscountBadgeLabel(20, 'Limited offer', '{percent}% OFF')).toBe('Limited offer')
+    expect(getDiscountBadgeLabel(0)).toBeNull()
   })
 })

@@ -17,6 +17,33 @@ interface PhotoItem {
   caption: string
 }
 
+const DEFAULT_FLEET_PHOTOS: PhotoItem[] = [
+  {
+    id: 'default-fleet-1',
+    url: '/images/Cars/car-1.webp',
+    tag: 'Executive Sedan',
+    caption: 'Air-Conditioned Modern Sedan (Up to 3 Passengers)',
+  },
+  {
+    id: 'default-fleet-2',
+    url: '/images/Cars/car-2.webp',
+    tag: 'Luxury VIP',
+    caption: 'VIP Leather Executive Ride (Up to 3 Passengers)',
+  },
+  {
+    id: 'default-fleet-3',
+    url: '/images/Cars/car-3.webp',
+    tag: 'Toyota HiAce',
+    caption: 'Spacious Minibus with AC (Up to 15 Passengers)',
+  },
+  {
+    id: 'default-fleet-4',
+    url: '/images/Cars/car-4.webp',
+    tag: 'Family Tour Van',
+    caption: 'Comfortable Long-Distance Group Carrier',
+  },
+]
+
 export default function FleetSection({ phone = APP_CONFIG.driverPhone }: FleetSectionProps) {
   const { t, lang } = useI18n()
   const formattedPhone = cleanPhone(phone || APP_CONFIG.driverPhone)
@@ -29,6 +56,8 @@ export default function FleetSection({ phone = APP_CONFIG.driverPhone }: FleetSe
       setLoading(false)
     })
   }, [])
+
+  const displayPhotos = photos.length > 0 ? photos : DEFAULT_FLEET_PHOTOS
 
   return (
     <section id="fleet" className="bg-sand/60 py-10 sm:py-20 px-4 sm:px-6 border-y border-ink/10 overflow-hidden">
@@ -45,7 +74,7 @@ export default function FleetSection({ phone = APP_CONFIG.driverPhone }: FleetSe
         </div>
 
         {/* Mobile Swipe Hint */}
-        {photos.length > 1 && (
+        {displayPhotos.length > 1 && (
           <div className="flex sm:hidden items-center justify-center gap-1.5 text-[11px] font-bold text-nile mb-3">
             <span>{t('trips.swipePhotos')}</span>
           </div>
@@ -63,17 +92,17 @@ export default function FleetSection({ phone = APP_CONFIG.driverPhone }: FleetSe
               </div>
             ))}
           </div>
-        ) : photos.length > 0 ? (
+        ) : displayPhotos.length > 0 ? (
           <div className="flex overflow-x-auto pb-4 gap-4 snap-x snap-mandatory sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 sm:gap-6 sm:overflow-visible mb-10 sm:mb-12">
-            {photos.map((item, idx) => (
+            {displayPhotos.map((item, idx) => (
               <div
                 key={item.id || idx}
-                className="shrink-0 w-[82vw] max-w-[320px] sm:w-auto sm:max-w-none snap-center group relative overflow-hidden rounded-3xl bg-ink shadow-lg aspect-[4/3] border border-ink/10"
+                className="shrink-0 w-[82vw] max-w-[320px] sm:w-auto sm:max-w-none snap-center group relative overflow-hidden rounded-3xl bg-sand/40 shadow-lg aspect-[4/3] border border-ink/10"
               >
                 <img
                   src={item.url}
                   alt={item.caption}
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 bg-sand/30"
                   loading="lazy"
                   decoding="async"
                   width="400"
