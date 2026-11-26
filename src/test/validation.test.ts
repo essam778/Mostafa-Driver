@@ -576,37 +576,35 @@ describe('Input Validation Utilities', () => {
   describe('normalizeDestinationPromoFields', () => {
     it('normalizes blank optional fields to null', () => {
       expect(normalizeDestinationPromoFields({
-        original_price_usd: '  ',
         discount_percent: '',
         discount_badge: '  ',
       })).toEqual({
         valid: true,
         value: {
-          original_price_usd: null,
           discount_percent: null,
           discount_badge: null,
         },
       })
     })
 
-    it('accepts positive prices, whole discounts in range, and trims badge text', () => {
+    it('accepts valid discounts and trims badge text', () => {
       expect(normalizeDestinationPromoFields({
-        original_price_usd: '125.50',
         discount_percent: 90,
         discount_badge: '  Hot Deal  ',
       })).toEqual({
         valid: true,
         value: {
-          original_price_usd: 125.5,
           discount_percent: 90,
           discount_badge: 'Hot Deal',
         },
       })
     })
 
-    it('rejects non-positive prices and percentages outside the integer range 1..90', () => {
-      expect(normalizeDestinationPromoFields({ original_price_usd: 0 }).valid).toBe(false)
-      expect(normalizeDestinationPromoFields({ original_price_usd: Number.NaN }).valid).toBe(false)
+    it('accepts the minimum discount and rejects percentages outside the integer range 1..90', () => {
+      expect(normalizeDestinationPromoFields({ discount_percent: 1 })).toEqual({
+        valid: true,
+        value: { discount_percent: 1, discount_badge: null },
+      })
       expect(normalizeDestinationPromoFields({ discount_percent: 0 })).toEqual({
         valid: false,
         field: 'discount_percent',

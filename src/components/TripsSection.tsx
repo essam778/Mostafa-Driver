@@ -66,7 +66,7 @@ export default function TripsSection() {
     const isBalloon = trip.slug === 'luxor-hot-air-balloon'
     const anchorPrice =
       trip.fromPrice != null
-        ? getAnchorPriceUsd(trip.fromPrice, trip.discountPercent, trip.originalPriceUsd)
+        ? getAnchorPriceUsd(trip.fromPrice, trip.discountPercent)
         : null
     const discountBadgeLabel = getDiscountBadgeLabel(
       trip.discountPercent,

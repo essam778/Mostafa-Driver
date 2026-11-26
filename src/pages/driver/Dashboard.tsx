@@ -953,7 +953,6 @@ export default function Dashboard() {
       category: 'intercity',
       image_url: 'https://images.unsplash.com/photo-1506197603052-3cc9c3a201bd?auto=format&fit=crop&w=800&q=75',
       is_active: true,
-      original_price_usd: null,
       discount_percent: null,
       discount_badge: null,
     })
@@ -1048,7 +1047,6 @@ export default function Dashboard() {
       category: tr.category,
       image_url: tr.imageUrl,
       is_active: true,
-      original_price_usd: null,
       discount_percent: null,
       discount_badge: null,
     })
@@ -1138,16 +1136,11 @@ export default function Dashboard() {
     }
 
     const promoResult = normalizeDestinationPromoFields({
-      original_price_usd: editingTrip.original_price_usd,
       discount_percent: editingTrip.discount_percent,
       discount_badge: editingTrip.discount_badge,
     })
     if (!promoResult.valid) {
-      setErr(
-        promoResult.field === 'original_price_usd'
-          ? t('admin.errOriginalPricePositive')
-          : t('admin.errDiscountPercentRange')
-      )
+      setErr(t('admin.errDiscountPercentRange'))
       return
     }
 
@@ -4166,28 +4159,6 @@ export default function Dashboard() {
               <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
                 <h3 className="text-sm font-bold text-slate-800">{t('admin.promoHeading')}</h3>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                  <div className="min-w-0">
-                    <label htmlFor="trip-original-price" className="mb-1 block text-xs font-bold text-slate-700">
-                      {t('admin.originalPriceUsd')}
-                    </label>
-                    <p id="trip-original-price-hint" className="mb-2 text-[11px] text-slate-500">
-                      {t('admin.originalPriceHint')}
-                    </p>
-                    <input
-                      id="trip-original-price"
-                      type="number"
-                      min="0.01"
-                      step="0.01"
-                      dir="ltr"
-                      value={editingTrip.original_price_usd ?? ''}
-                      onChange={(e) => setEditingTrip({
-                        ...editingTrip,
-                        original_price_usd: e.target.value === '' ? null : Number(e.target.value),
-                      })}
-                      aria-describedby="trip-original-price-hint"
-                      className="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50 p-2.5 text-sm text-slate-900 focus:border-nile focus:bg-white focus:outline-none"
-                    />
-                  </div>
                   <div className="min-w-0">
                     <label htmlFor="trip-discount-percent" className="mb-1 block text-xs font-bold text-slate-700">
                       {t('admin.discountPercent')}

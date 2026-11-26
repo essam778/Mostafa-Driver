@@ -53,7 +53,7 @@ describe('Submarina Trips Routes & Excursions Data', () => {
     expect(balloon?.perPersonRate).toBe(70)
   })
 
-  it('maps display-only promotional prices from destination rows', () => {
+  it('maps display-only discount fields from destination rows', () => {
     const trip = buildTripCard({
       id: 'destination-id',
       slug: 'promo-route',
@@ -62,13 +62,11 @@ describe('Submarina Trips Routes & Excursions Data', () => {
       image_url: null,
       est_price_egp: null,
       price_usd: 80,
-      original_price_usd: 100,
       discount_percent: 20,
       discount_badge: 'Special offer',
     })
 
     expect(trip.fromPrice).toBe(80)
-    expect(trip.originalPriceUsd).toBe(100)
     expect(trip.discountPercent).toBe(20)
     expect(trip.discountBadge).toBe('Special offer')
   })

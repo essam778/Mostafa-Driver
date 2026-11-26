@@ -465,7 +465,6 @@ export function validateRouteEditorInput(
 }
 
 export interface DestinationPromoFields {
-  original_price_usd: number | null
   discount_percent: number | null
   discount_badge: string | null
 }
@@ -473,20 +472,14 @@ export interface DestinationPromoFields {
 type OptionalPromoNumber = number | string | null | undefined
 
 export function normalizeDestinationPromoFields(input: {
-  original_price_usd?: OptionalPromoNumber
   discount_percent?: OptionalPromoNumber
   discount_badge?: string | null
 }):
   | { valid: true; value: DestinationPromoFields }
-  | { valid: false; field: 'original_price_usd' | 'discount_percent' } {
+  | { valid: false; field: 'discount_percent' } {
   const normalizeNumber = (value: OptionalPromoNumber): number | null => {
     if (value == null || (typeof value === 'string' && !value.trim())) return null
     return Number(value)
-  }
-
-  const originalPriceUsd = normalizeNumber(input.original_price_usd)
-  if (originalPriceUsd !== null && (!Number.isFinite(originalPriceUsd) || originalPriceUsd <= 0)) {
-    return { valid: false, field: 'original_price_usd' }
   }
 
   const discountPercent = normalizeNumber(input.discount_percent)
@@ -500,7 +493,6 @@ export function normalizeDestinationPromoFields(input: {
   return {
     valid: true,
     value: {
-      original_price_usd: originalPriceUsd,
       discount_percent: discountPercent,
       discount_badge: input.discount_badge?.trim() || null,
     },

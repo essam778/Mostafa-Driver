@@ -28,6 +28,27 @@ import {
   Wifi,
 } from 'lucide-react'
 
+function PromoPrice({
+  activePrice,
+  discountPercent,
+  priceClassName,
+}: {
+  activePrice: number
+  discountPercent?: number | null
+  priceClassName: string
+}) {
+  const anchorPrice = getAnchorPriceUsd(activePrice, discountPercent)
+
+  return (
+    <span className="inline-flex max-w-full flex-wrap items-baseline justify-end gap-x-2 text-right" dir="ltr">
+      {anchorPrice != null && (
+        <del className="text-xs font-semibold text-muted">${anchorPrice}</del>
+      )}
+      <span className={priceClassName}>${activePrice} USD</span>
+    </span>
+  )
+}
+
 export default function TripDetailPage() {
   const { slug: rawSlug } = useParams<{ slug: string }>()
   const { lang, t, isRtl } = useI18n()
@@ -117,7 +138,7 @@ export default function TripDetailPage() {
   const seoData = useMemo(() => (trip ? getTripSeoContent(trip.slug, lang) : null), [trip, lang])
   const anchorPrice =
     trip?.fromPrice != null
-      ? getAnchorPriceUsd(trip.fromPrice, trip.discountPercent, trip.originalPriceUsd)
+      ? getAnchorPriceUsd(trip.fromPrice, trip.discountPercent)
       : null
   const discountBadgeLabel = trip
     ? getDiscountBadgeLabel(
@@ -546,7 +567,13 @@ export default function TripDetailPage() {
               <h3 className="text-2xl font-black text-ink mb-2">{localized.title}</h3>
               <p className="text-xs text-muted mb-6">{localized.description}</p>
               <div className="py-4 border-y border-ink/10 mb-6">
-                <span className="text-3xl sm:text-5xl font-black text-amber-950">${trip.fromPrice} USD</span>
+                {trip.fromPrice != null && (
+                  <PromoPrice
+                    activePrice={trip.fromPrice}
+                    discountPercent={trip.discountPercent}
+                    priceClassName="text-3xl sm:text-5xl font-black text-amber-950"
+                  />
+                )}
                 <span className="text-xs font-bold text-muted block mt-1">per traveler (all inclusive)</span>
               </div>
               <Link
@@ -590,12 +617,20 @@ export default function TripDetailPage() {
                   <div className="pt-4 border-t border-ink/10">
                     <div className="flex items-baseline justify-between">
                       <span className="text-xs text-muted font-semibold">{t('trips.oneWay')}:</span>
-                      <span className="text-2xl font-black text-ink">${trip.pricing.vehicles.sedan.oneWay} USD</span>
+                      <PromoPrice
+                        activePrice={trip.pricing.vehicles.sedan.oneWay}
+                        discountPercent={trip.discountPercent}
+                        priceClassName="text-2xl font-black text-ink"
+                      />
                     </div>
                     {trip.pricing.vehicles.sedan.roundTrip && (
                       <div className="flex items-baseline justify-between mt-1 text-xs text-muted">
                         <span>{t('trips.roundTrip')}:</span>
-                        <span className="font-bold text-nile">${trip.pricing.vehicles.sedan.roundTrip} USD</span>
+                        <PromoPrice
+                          activePrice={trip.pricing.vehicles.sedan.roundTrip}
+                          discountPercent={trip.discountPercent}
+                          priceClassName="font-bold text-nile"
+                        />
                       </div>
                     )}
                     <Link
@@ -653,12 +688,20 @@ export default function TripDetailPage() {
                   <div className="pt-4 border-t border-ink/10">
                     <div className="flex items-baseline justify-between">
                       <span className="text-xs text-muted font-semibold">{t('trips.oneWay')}:</span>
-                      <span className="text-2xl font-black text-nile">${trip.pricing.vehicles.luxury.oneWay} USD</span>
+                      <PromoPrice
+                        activePrice={trip.pricing.vehicles.luxury.oneWay}
+                        discountPercent={trip.discountPercent}
+                        priceClassName="text-2xl font-black text-nile"
+                      />
                     </div>
                     {trip.pricing.vehicles.luxury.roundTrip && (
                       <div className="flex items-baseline justify-between mt-1 text-xs text-muted">
                         <span>{t('trips.roundTrip')}:</span>
-                        <span className="font-bold text-nile">${trip.pricing.vehicles.luxury.roundTrip} USD</span>
+                        <PromoPrice
+                          activePrice={trip.pricing.vehicles.luxury.roundTrip}
+                          discountPercent={trip.discountPercent}
+                          priceClassName="font-bold text-nile"
+                        />
                       </div>
                     )}
                     <Link
@@ -703,12 +746,20 @@ export default function TripDetailPage() {
                   <div className="pt-4 border-t border-ink/10">
                     <div className="flex items-baseline justify-between">
                       <span className="text-xs text-muted font-semibold">{t('trips.oneWay')}:</span>
-                      <span className="text-2xl font-black text-ink">${trip.pricing.vehicles.hiace.oneWay} USD</span>
+                      <PromoPrice
+                        activePrice={trip.pricing.vehicles.hiace.oneWay}
+                        discountPercent={trip.discountPercent}
+                        priceClassName="text-2xl font-black text-ink"
+                      />
                     </div>
                     {trip.pricing.vehicles.hiace.roundTrip && (
                       <div className="flex items-baseline justify-between mt-1 text-xs text-muted">
                         <span>{t('trips.roundTrip')}:</span>
-                        <span className="font-bold text-nile">${trip.pricing.vehicles.hiace.roundTrip} USD</span>
+                        <PromoPrice
+                          activePrice={trip.pricing.vehicles.hiace.roundTrip}
+                          discountPercent={trip.discountPercent}
+                          priceClassName="font-bold text-nile"
+                        />
                       </div>
                     )}
                     <Link
