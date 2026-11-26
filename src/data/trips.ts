@@ -19,7 +19,6 @@ export interface TripCard {
   duration: string
   distance: string
   badge?: string
-  originalPriceUsd?: number | null
   discountPercent?: number | null
   discountBadge?: string | null
   description: string

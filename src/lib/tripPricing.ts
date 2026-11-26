@@ -199,22 +199,16 @@ export const VEHICLE_CAPACITY: Record<VehicleType, number> = {
  */
 export function getAnchorPriceUsd(
   activePriceUsd: number,
-  discountPercent?: number | null,
-  originalPriceUsd?: number | null
+  discountPercent?: number | null
 ): number | null {
   if (!Number.isFinite(activePriceUsd) || activePriceUsd <= 0) {
     return null
   }
 
-  if (originalPriceUsd != null) {
-    return Number.isFinite(originalPriceUsd) && originalPriceUsd > activePriceUsd
-      ? originalPriceUsd
-      : null
-  }
-
   if (
     discountPercent == null ||
     !Number.isFinite(discountPercent) ||
+    !Number.isInteger(discountPercent) ||
     discountPercent < 1 ||
     discountPercent > 90
   ) return null
@@ -234,7 +228,13 @@ export function getDiscountBadgeLabel(
   if (customBadge && customBadge.trim()) {
     return customBadge.trim()
   }
-  if (discountPercent != null && Number.isFinite(discountPercent) && discountPercent >= 1 && discountPercent <= 90) {
+  if (
+    discountPercent != null &&
+    Number.isFinite(discountPercent) &&
+    Number.isInteger(discountPercent) &&
+    discountPercent >= 1 &&
+    discountPercent <= 90
+  ) {
     return defaultTemplate.replace('{percent}', String(Math.round(discountPercent)))
   }
   return null

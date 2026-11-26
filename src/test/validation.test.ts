@@ -12,6 +12,7 @@ import {
   validateReviewInput,
   predictReviewAutoApproval,
   validateRouteEditorInput,
+  normalizeDestinationPromoFields,
   type RouteEditorInput,
 } from '../lib/validation'
 import { STATIC_TRIPS } from '../data/trips'
@@ -569,6 +570,53 @@ describe('Input Validation Utilities', () => {
         created_at: new Date().toISOString(),
       }
       expect(detectBookingRiskSignals(cleanBooking, [])).toEqual([])
+    })
+  })
+
+  describe('normalizeDestinationPromoFields', () => {
+    it('normalizes blank optional fields to null', () => {
+      expect(normalizeDestinationPromoFields({
+        discount_percent: '',
+        discount_badge: '  ',
+      })).toEqual({
+        valid: true,
+        value: {
+          discount_percent: null,
+          discount_badge: null,
+        },
+      })
+    })
+
+    it('accepts valid discounts and trims badge text', () => {
+      expect(normalizeDestinationPromoFields({
+        discount_percent: 90,
+        discount_badge: '  Hot Deal  ',
+      })).toEqual({
+        valid: true,
+        value: {
+          discount_percent: 90,
+          discount_badge: 'Hot Deal',
+        },
+      })
+    })
+
+    it('accepts the minimum discount and rejects percentages outside the integer range 1..90', () => {
+      expect(normalizeDestinationPromoFields({ discount_percent: 1 })).toEqual({
+        valid: true,
+        value: { discount_percent: 1, discount_badge: null },
+      })
+      expect(normalizeDestinationPromoFields({ discount_percent: 0 })).toEqual({
+        valid: false,
+        field: 'discount_percent',
+      })
+      expect(normalizeDestinationPromoFields({ discount_percent: 91 })).toEqual({
+        valid: false,
+        field: 'discount_percent',
+      })
+      expect(normalizeDestinationPromoFields({ discount_percent: 1.5 })).toEqual({
+        valid: false,
+        field: 'discount_percent',
+      })
     })
   })
 })

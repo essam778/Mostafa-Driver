@@ -72,7 +72,6 @@ export function buildTripCard(dest: Destination): TripCard {
       dest.badge ||
       staticFound?.badge ||
       (isAirport ? 'Airport Transfer' : isExcursion ? 'VIP Excursion' : 'Popular Route'),
-    originalPriceUsd: dest.original_price_usd ?? null,
     discountPercent: dest.discount_percent ?? null,
     discountBadge: dest.discount_badge ?? null,
     duration: dest.duration || staticFound?.duration || 'Flexible',

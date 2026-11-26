@@ -3,8 +3,14 @@ import { useNavigate, Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import { supabase, Booking, Destination } from '../../lib/supabase'
 import { STATIC_TRIPS } from '../../data/trips'
-import { validateRouteEditorInput, normalizeWhatsAppPhone, detectBookingRiskSignals } from '../../lib/validation'
+import {
+  validateRouteEditorInput,
+  normalizeWhatsAppPhone,
+  detectBookingRiskSignals,
+  normalizeDestinationPromoFields,
+} from '../../lib/validation'
 import { getCountryInfo } from '../../lib/analytics'
+import { useI18n } from '../../context/I18nContext'
 import CustomSelect, { SelectOption } from '../../components/ui/CustomSelect'
 import ImageUpload from '../../components/ImageUpload'
 import {
@@ -429,6 +435,7 @@ const ARCHIVE_MONTH_OPTIONS: SelectOption[] = (() => {
 
 export default function Dashboard() {
   const nav = useNavigate()
+  const { t } = useI18n()
   const [currentView, setCurrentView] = useState<ViewMode>('dispatch')
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [adminUser, setAdminUser] = useState<User | null>(null)
@@ -946,6 +953,8 @@ export default function Dashboard() {
       category: 'intercity',
       image_url: 'https://images.unsplash.com/photo-1506197603052-3cc9c3a201bd?auto=format&fit=crop&w=800&q=75',
       is_active: true,
+      discount_percent: null,
+      discount_badge: null,
     })
     setSedanEnabled(true)
     setLuxuryEnabled(false)
@@ -1038,6 +1047,8 @@ export default function Dashboard() {
       category: tr.category,
       image_url: tr.imageUrl,
       is_active: true,
+      discount_percent: null,
+      discount_badge: null,
     })
 
     if (isPerPerson) {
@@ -1121,6 +1132,15 @@ export default function Dashboard() {
 
     if (!editingTrip.name || !editingTrip.name.trim()) {
       setErr('Please enter a route name.')
+      return
+    }
+
+    const promoResult = normalizeDestinationPromoFields({
+      discount_percent: editingTrip.discount_percent,
+      discount_badge: editingTrip.discount_badge,
+    })
+    if (!promoResult.valid) {
+      setErr(t('admin.errDiscountPercentRange'))
       return
     }
 
@@ -1380,6 +1400,7 @@ export default function Dashboard() {
       badge: editingTrip.badge,
       category: editingTrip.category || 'intercity',
       is_active: editingTrip.is_active ?? true,
+      ...promoResult.value,
     }
 
     if (translationsPayload !== undefined) {
@@ -4134,6 +4155,52 @@ export default function Dashboard() {
                   className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2 text-[11px] text-slate-900 focus:outline-none focus:border-nile focus:bg-white"
                 />
               </div>
+
+              <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+                <h3 className="text-sm font-bold text-slate-800">{t('admin.promoHeading')}</h3>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <div className="min-w-0">
+                    <label htmlFor="trip-discount-percent" className="mb-1 block text-xs font-bold text-slate-700">
+                      {t('admin.discountPercent')}
+                    </label>
+                    <p id="trip-discount-percent-hint" className="mb-2 text-[11px] text-slate-500">
+                      {t('admin.discountPercentHint')}
+                    </p>
+                    <input
+                      id="trip-discount-percent"
+                      type="number"
+                      min="1"
+                      max="90"
+                      step="1"
+                      dir="ltr"
+                      value={editingTrip.discount_percent ?? ''}
+                      onChange={(e) => setEditingTrip({
+                        ...editingTrip,
+                        discount_percent: e.target.value === '' ? null : Number(e.target.value),
+                      })}
+                      aria-describedby="trip-discount-percent-hint"
+                      className="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50 p-2.5 text-sm text-slate-900 focus:border-nile focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  <div className="min-w-0 md:col-span-2">
+                    <label htmlFor="trip-discount-badge" className="mb-1 block text-xs font-bold text-slate-700">
+                      {t('admin.discountBadge')}
+                    </label>
+                    <p id="trip-discount-badge-hint" className="mb-2 text-[11px] text-slate-500">
+                      {t('admin.discountBadgeHint')}
+                    </p>
+                    <input
+                      id="trip-discount-badge"
+                      type="text"
+                      value={editingTrip.discount_badge ?? ''}
+                      onChange={(e) => setEditingTrip({ ...editingTrip, discount_badge: e.target.value })}
+                      placeholder={t('admin.discountBadgePlaceholder')}
+                      aria-describedby="trip-discount-badge-hint"
+                      className="w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50 p-2.5 text-sm text-slate-900 focus:border-nile focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </section>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>

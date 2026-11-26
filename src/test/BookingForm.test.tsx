@@ -57,6 +57,17 @@ const { mockDestination, mockPerPersonDestination } = vi.hoisted(() => {
 
 const mockTrip = buildTripCard(mockDestination as Destination)
 const mockPerPersonTrip = buildTripCard(mockPerPersonDestination as Destination)
+const mockPromoTrip = buildTripCard({
+  ...mockDestination,
+  price_usd: 90,
+  roundtrip_price_usd: 180,
+  luxury_price_usd: 120,
+  luxury_roundtrip_price_usd: 225,
+  hiace_price_usd: 150,
+  hiace_roundtrip_price_usd: 270,
+  discount_percent: 10,
+  discount_badge: 'Hot Deal',
+} as Destination)
 
 vi.mock('../lib/supabase', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../lib/supabase')>()
@@ -103,6 +114,23 @@ describe('BookingForm Integration Component', () => {
     expect(screen.getByText(/Travelers/i)).toBeInTheDocument()
     expect(screen.getByText(/Luggage/i)).toBeInTheDocument()
     expect(screen.getAllByText(/\$53/i).length).toBeGreaterThanOrEqual(1)
+  })
+
+  it('updates the promo anchor with vehicle and trip type while retaining the actual price', () => {
+    renderBookingForm(mockPromoTrip)
+
+    expect(screen.getByText('$90')).toBeInTheDocument()
+    expect(screen.getByText('$100').tagName).toBe('DEL')
+    expect(screen.getByText('$90').tagName).not.toBe('DEL')
+    expect(screen.getByText('Hot Deal')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Luxury VIP/i }))
+    expect(screen.getAllByText('$120').length).toBeGreaterThan(0)
+    expect(screen.getByText('$133')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Round-Trip/i }))
+    expect(screen.getAllByText('$225').length).toBeGreaterThan(0)
+    expect(screen.getByText('$250')).toBeInTheDocument()
   })
 
   it('increments and decrements passengers', () => {

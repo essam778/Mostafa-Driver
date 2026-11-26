@@ -181,11 +181,26 @@ describe('tripPricing helper', () => {
     expect(priceFor(offer, 'sedan', 'one-way', 0)).toBe(25)
   })
 
-  it('enforces passenger capacity by vehicle and resolves display-only promo prices', () => {
+  it('calculates display-only anchors from each active vehicle and trip price', () => {
     expect(VEHICLE_CAPACITY).toEqual({ sedan: 3, luxury: 3, hiace: 15 })
-    expect(getAnchorPriceUsd(80, 20, 100)).toBe(100)
-    expect(getAnchorPriceUsd(80, 20)).toBe(100)
-    expect(getAnchorPriceUsd(80, 20, 75)).toBeNull()
+
+    const offer = getTripPricingOffer({
+      price_usd: 90,
+      roundtrip_price_usd: 180,
+      luxury_price_usd: 120,
+      luxury_roundtrip_price_usd: 225,
+      hiace_price_usd: 150,
+      hiace_roundtrip_price_usd: 270,
+    })
+
+    expect(getAnchorPriceUsd(90, 10)).toBe(100)
+    expect(getAnchorPriceUsd(priceFor(offer, 'sedan', 'one-way', 1) ?? 0, 10)).toBe(100)
+    expect(getAnchorPriceUsd(priceFor(offer, 'luxury', 'one-way', 1) ?? 0, 10)).toBe(133)
+    expect(getAnchorPriceUsd(priceFor(offer, 'luxury', 'round-trip', 1) ?? 0, 10)).toBe(250)
+    expect(getAnchorPriceUsd(priceFor(offer, 'hiace', 'round-trip', 1) ?? 0, 10)).toBe(300)
+    expect(getAnchorPriceUsd(80, 0)).toBeNull()
+    expect(getAnchorPriceUsd(80, 91)).toBeNull()
+    expect(getAnchorPriceUsd(80, 20.5)).toBeNull()
     expect(getAnchorPriceUsd(80, null)).toBeNull()
     expect(getDiscountBadgeLabel(20, null, '{percent}% RABATT')).toBe('20% RABATT')
     expect(getDiscountBadgeLabel(20, 'Limited offer', '{percent}% OFF')).toBe('Limited offer')

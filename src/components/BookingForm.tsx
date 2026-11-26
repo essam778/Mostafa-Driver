@@ -14,6 +14,8 @@ import {
   availableVehicles,
   availableTripTypes,
   VEHICLE_CAPACITY,
+  getAnchorPriceUsd,
+  getDiscountBadgeLabel,
 } from '../lib/tripPricing'
 import {
   ShieldAlert,
@@ -266,6 +268,12 @@ export default function BookingForm({
     if (!activeTrip?.pricing) return 0
     return priceFor(activeTrip.pricing, vehicle, tripType, passengers) || 0
   }, [activeTrip, vehicle, tripType, passengers])
+  const anchorPrice = getAnchorPriceUsd(calculatedPrice, activeTrip?.discountPercent)
+  const discountBadgeLabel = getDiscountBadgeLabel(
+    activeTrip?.discountPercent,
+    activeTrip?.discountBadge,
+    t('booking.discountBadgeDefault')
+  )
   const vehicleCapacityExceeded =
     Boolean(activeTrip && !activeTrip.isPerPerson) &&
     passengers > VEHICLE_CAPACITY[vehicle]
@@ -1139,9 +1147,19 @@ export default function BookingForm({
                     {t('booking.ratesNotice')}
                   </p>
                 </div>
-                <div className="text-right shrink-0">
-                  <span className="text-xl sm:text-2xl font-black text-ink">${calculatedPrice}</span>
-                  <span className="text-xs font-bold text-muted ml-1">USD</span>
+                <div className="flex min-w-0 max-w-[55%] flex-col items-end text-right" dir="ltr">
+                  {discountBadgeLabel && (
+                    <span className="mb-1 inline-block max-w-full break-words whitespace-normal rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-black text-amber-950">
+                      {discountBadgeLabel}
+                    </span>
+                  )}
+                  <div className="flex flex-wrap items-baseline justify-end gap-x-1.5">
+                    {anchorPrice != null && (
+                      <del className="text-xs font-semibold text-muted">${anchorPrice}</del>
+                    )}
+                    <span className="text-xl font-black text-ink sm:text-2xl">${calculatedPrice}</span>
+                    <span className="text-xs font-bold text-muted">USD</span>
+                  </div>
                 </div>
               </div>
             </div>

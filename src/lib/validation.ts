@@ -463,3 +463,38 @@ export function validateRouteEditorInput(
 
   return { valid: true }
 }
+
+export interface DestinationPromoFields {
+  discount_percent: number | null
+  discount_badge: string | null
+}
+
+type OptionalPromoNumber = number | string | null | undefined
+
+export function normalizeDestinationPromoFields(input: {
+  discount_percent?: OptionalPromoNumber
+  discount_badge?: string | null
+}):
+  | { valid: true; value: DestinationPromoFields }
+  | { valid: false; field: 'discount_percent' } {
+  const normalizeNumber = (value: OptionalPromoNumber): number | null => {
+    if (value == null || (typeof value === 'string' && !value.trim())) return null
+    return Number(value)
+  }
+
+  const discountPercent = normalizeNumber(input.discount_percent)
+  if (
+    discountPercent !== null &&
+    (!Number.isInteger(discountPercent) || discountPercent < 1 || discountPercent > 90)
+  ) {
+    return { valid: false, field: 'discount_percent' }
+  }
+
+  return {
+    valid: true,
+    value: {
+      discount_percent: discountPercent,
+      discount_badge: input.discount_badge?.trim() || null,
+    },
+  }
+}
