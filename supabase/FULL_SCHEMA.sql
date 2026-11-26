@@ -57,6 +57,9 @@ CREATE TABLE IF NOT EXISTS public.destinations (
   luxury_roundtrip_price_usd numeric(10,2),
   hiace_roundtrip_price_usd  numeric(10,2),
   per_person_price_usd       numeric(10,2),
+  original_price_usd         numeric(10,2) CONSTRAINT destinations_original_price_usd_check CHECK (original_price_usd IS NULL OR original_price_usd > 0) DEFAULT NULL,
+  discount_percent           int CHECK (discount_percent IS NULL OR (discount_percent >= 1 AND discount_percent <= 90)) DEFAULT NULL,
+  discount_badge             text DEFAULT NULL,
   allow_roundtrip            boolean DEFAULT false,
   translations               jsonb DEFAULT '{}'::jsonb
 );
@@ -139,6 +142,35 @@ ALTER TABLE public.bookings
     CHECK (passengers >= 1 AND passengers <= 15),
   ADD CONSTRAINT chk_bookings_bags
     CHECK (bags >= 0 AND bags <= 15);
+
+-- Enforce the physical passenger capacity of the selected vehicle.
+CREATE OR REPLACE FUNCTION public.enforce_booking_vehicle_capacity()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+DECLARE
+  v_vehicle text;
+BEGIN
+  v_vehicle := lower(coalesce(nullif(trim(NEW.vehicle_type), ''), 'sedan'));
+
+  IF v_vehicle IN ('sedan', 'luxury') AND NEW.passengers > 3 THEN
+    RAISE EXCEPTION 'Vehicle capacity exceeded: sedan and luxury vehicles allow a maximum of 3 passengers';
+  END IF;
+
+  IF v_vehicle = 'hiace' AND NEW.passengers > 15 THEN
+    RAISE EXCEPTION 'Vehicle capacity exceeded: HiAce allows a maximum of 15 passengers';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS bookings_enforce_vehicle_capacity ON public.bookings;
+CREATE TRIGGER bookings_enforce_vehicle_capacity
+  BEFORE INSERT OR UPDATE OF passengers, vehicle_type ON public.bookings
+  FOR EACH ROW
+  EXECUTE FUNCTION public.enforce_booking_vehicle_capacity();
 
 -- 5. REVIEWS (Tourist feedback, ratings, and moderation)
 CREATE TABLE IF NOT EXISTS public.reviews (

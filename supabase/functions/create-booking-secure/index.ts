@@ -60,6 +60,7 @@ function mapDbErrorToCode(errorMessage: string): string {
   if (msg.includes('in the past')) return 'past_time'
   if (msg.includes('12 months')) return 'time_too_far'
   if (msg.includes('too many requests')) return 'rate_limit'
+  if (msg.includes('vehicle capacity exceeded')) return 'capacity_exceeded'
   if (msg.includes('not available')) return 'unavailable'
   if (msg.includes('passengers')) return 'invalid_passengers'
   if (msg.includes('bags')) return 'invalid_bags'

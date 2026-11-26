@@ -13,6 +13,7 @@ import {
   priceFor,
   availableVehicles,
   availableTripTypes,
+  VEHICLE_CAPACITY,
 } from '../lib/tripPricing'
 import {
   ShieldAlert,
@@ -265,6 +266,9 @@ export default function BookingForm({
     if (!activeTrip?.pricing) return 0
     return priceFor(activeTrip.pricing, vehicle, tripType, passengers) || 0
   }, [activeTrip, vehicle, tripType, passengers])
+  const vehicleCapacityExceeded =
+    Boolean(activeTrip && !activeTrip.isPerPerson) &&
+    passengers > VEHICLE_CAPACITY[vehicle]
 
   const minWhen = toLocalInput(new Date(Date.now() - 10 * 60 * 1000))
 
@@ -299,6 +303,11 @@ export default function BookingForm({
       return (t('booking.errPassengers') || 'Travelers must be between {min} and {max}.')
         .replace('{min}', String(APP_CONFIG.minPassengers))
         .replace('{max}', String(APP_CONFIG.maxPassengers))
+    }
+    if (vehicleCapacityExceeded) {
+      return availVehicles.includes('hiace')
+        ? t('booking.errCapacitySedanLuxury')
+        : t('booking.capacityUnavailable')
     }
     if (bags < APP_CONFIG.minBags || bags > APP_CONFIG.maxBags) {
       return (t('booking.errBags') || 'Luggage bags must be between {min} and {max}.')
@@ -362,6 +371,12 @@ export default function BookingForm({
 
     const elapsedMs = Date.now() - formMountedAtRef.current
 
+    const bookingVehicle: VehicleType = activeTrip.isPerPerson
+      ? passengers > VEHICLE_CAPACITY.sedan
+        ? 'hiace'
+        : 'sedan'
+      : vehicle
+
     const params = {
       p_destination: activeTrip.dbId,
       p_pickup: pickup.trim(),
@@ -373,7 +388,7 @@ export default function BookingForm({
       p_phone: phone.trim(),
       p_email: guestEmail.trim() || null,
       p_notes: notes.trim() || null,
-      p_vehicle_type: activeTrip.isPerPerson ? 'sedan' : vehicle,
+      p_vehicle_type: bookingVehicle,
       p_trip_type: activeTrip.isPerPerson ? 'one-way' : tripType,
     }
 
@@ -423,6 +438,13 @@ export default function BookingForm({
       turnstileRef.current?.reset()
       setTurnstileToken('')
       const errCode = submitEx?.message || 'booking_failed'
+      if (errCode === 'capacity_exceeded') {
+        return setErr(
+          availVehicles.includes('hiace')
+            ? t('booking.errCapacitySedanLuxury')
+            : t('booking.capacityUnavailable')
+        )
+      }
       return setErr(getLocalizedBookingError(errCode, lang))
     }
 
@@ -446,7 +468,7 @@ export default function BookingForm({
       pickupAt: new Date(when).toISOString(),
       passengers,
       bags,
-      vehicleType: activeTrip.isPerPerson ? 'sedan' : vehicle,
+      vehicleType: bookingVehicle,
       tripType: activeTrip.isPerPerson ? 'one-way' : tripType,
       priceUsd: calculatedPrice,
       notes: notes.trim() || null,
@@ -828,8 +850,9 @@ export default function BookingForm({
                   {availVehicles.includes('sedan') && activeTrip.pricing?.vehicles.sedan && (
                     <button
                       type="button"
+                      disabled={passengers > VEHICLE_CAPACITY.sedan}
                       onClick={() => setVehicle('sedan')}
-                      className={`flex flex-col items-start rounded-2xl p-3.5 border text-left transition-all ${
+                      className={`flex flex-col items-start rounded-2xl p-3.5 border text-left transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                         vehicle === 'sedan'
                           ? 'border-nile bg-nile/5 ring-2 ring-nile/30 shadow-sm'
                           : 'border-ink/10 bg-white hover:bg-sand/40'
@@ -856,8 +879,9 @@ export default function BookingForm({
                   {availVehicles.includes('luxury') && activeTrip.pricing?.vehicles.luxury && (
                     <button
                       type="button"
+                      disabled={passengers > VEHICLE_CAPACITY.luxury}
                       onClick={() => setVehicle('luxury')}
-                      className={`flex flex-col items-start rounded-2xl p-3.5 border text-left rtl:text-right transition-all ${
+                      className={`flex flex-col items-start rounded-2xl p-3.5 border text-left rtl:text-right transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                         vehicle === 'luxury'
                           ? 'border-nile bg-nile/5 ring-2 ring-nile/30 shadow-sm'
                           : 'border-ink/10 bg-white hover:bg-sand/40'
@@ -914,6 +938,34 @@ export default function BookingForm({
                     </button>
                   )}
                 </div>
+                {vehicleCapacityExceeded && (
+                  <div
+                    role="alert"
+                    className="mt-3 flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-amber-950 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="flex min-w-0 items-start gap-2">
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                      <p className="text-xs font-semibold leading-relaxed">
+                        {availVehicles.includes('hiace')
+                          ? t('booking.capacityWarning')
+                          : t('booking.capacityUnavailable')}
+                      </p>
+                    </div>
+                    {availVehicles.includes('hiace') && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setVehicle('hiace')
+                          setErr('')
+                        }}
+                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-nile px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-ink focus:outline-none focus:ring-2 focus:ring-nile/30"
+                      >
+                        <Car className="h-3.5 w-3.5" />
+                        {t('booking.switchToHiace')}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 

@@ -7,6 +7,7 @@ import type { TripCard } from '../data/trips'
 import { getLocalizedTrip } from '../data/tripTranslations'
 import { useI18n } from '../context/I18nContext'
 import { buildTripCard, filterActiveDestinations } from '../lib/destinations'
+import { getAnchorPriceUsd, getDiscountBadgeLabel } from '../lib/tripPricing'
 import {
   Car,
   ArrowRight,
@@ -63,6 +64,15 @@ export default function TripsSection() {
   const renderTripCard = (trip: TripCard) => {
     const isVipOverDay = trip.category === 'excursion'
     const isBalloon = trip.slug === 'luxor-hot-air-balloon'
+    const anchorPrice =
+      trip.fromPrice != null
+        ? getAnchorPriceUsd(trip.fromPrice, trip.discountPercent, trip.originalPriceUsd)
+        : null
+    const discountBadgeLabel = getDiscountBadgeLabel(
+      trip.discountPercent,
+      trip.discountBadge,
+      t('booking.discountBadgeDefault')
+    )
 
     return (
       <article
@@ -77,7 +87,7 @@ export default function TripsSection() {
         <Link
           to={`/${lang}/trips/${trip.slug}`}
           className="relative h-48 sm:h-52 w-full overflow-hidden bg-sand/30 block cursor-pointer"
-          aria-label={`${trip.title} - ${t('trips.details')}`}
+          aria-label={`${trip.title}${discountBadgeLabel ? `, ${discountBadgeLabel}` : ''} - ${t('trips.details')}`}
         >
           <img
             src={trip.imageUrl}
@@ -90,6 +100,11 @@ export default function TripsSection() {
             height="340"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+          {discountBadgeLabel && (
+            <span className="absolute bottom-3 end-3 rounded-full bg-amber-400 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-amber-950 shadow-md">
+              {discountBadgeLabel}
+            </span>
+          )}
 
           {/* Badges */}
           <div aria-hidden="true" className="absolute top-3 inset-x-3 flex items-center justify-between gap-2 pointer-events-none">
@@ -251,13 +266,16 @@ export default function TripsSection() {
 
           {/* Bottom Action & Pricing bar */}
           <div className="mt-auto pt-4 border-t border-ink/10 flex items-center justify-between gap-2">
-            <div className="shrink-0 min-w-0">
+            <div className="min-w-0 flex-1">
               <span className="block text-[10px] font-bold uppercase tracking-wider text-muted whitespace-nowrap">
                 {trip.isPerPerson ? (lang === 'ar' ? 'سعر الفرد' : 'Per Person') : t('trips.fromRate')}
               </span>
-              <div className="flex items-baseline gap-1 whitespace-nowrap">
+              <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5" dir="ltr">
                 {trip.isBookable && trip.fromPrice != null ? (
                   <>
+                    {anchorPrice != null && (
+                      <del className="text-xs font-semibold text-muted">${anchorPrice}</del>
+                    )}
                     <span className={`text-xl font-black ${isVipOverDay ? 'text-amber-900' : 'text-ink'}`}>
                       ${trip.fromPrice}
                     </span>

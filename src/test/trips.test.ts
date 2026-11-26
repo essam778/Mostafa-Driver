@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { STATIC_TRIPS } from '../data/trips'
+import { buildTripCard } from '../lib/destinations'
 
 describe('Submarina Trips Routes & Excursions Data', () => {
   it('contains all static routes, airport transfers, and excursions', () => {
@@ -50,5 +51,25 @@ describe('Submarina Trips Routes & Excursions Data', () => {
     const balloon = STATIC_TRIPS.find((t) => t.id === 'luxor-hot-air-balloon')
     expect(balloon?.isPerPerson).toBe(true)
     expect(balloon?.perPersonRate).toBe(70)
+  })
+
+  it('maps display-only promotional prices from destination rows', () => {
+    const trip = buildTripCard({
+      id: 'destination-id',
+      slug: 'promo-route',
+      name: 'Promo route',
+      description: null,
+      image_url: null,
+      est_price_egp: null,
+      price_usd: 80,
+      original_price_usd: 100,
+      discount_percent: 20,
+      discount_badge: 'Special offer',
+    })
+
+    expect(trip.fromPrice).toBe(80)
+    expect(trip.originalPriceUsd).toBe(100)
+    expect(trip.discountPercent).toBe(20)
+    expect(trip.discountBadge).toBe('Special offer')
   })
 })

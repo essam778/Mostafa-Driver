@@ -178,3 +178,64 @@ export function availableTripTypes(
   }
   return ['one-way']
 }
+
+/**
+ * Strict passenger capacity limits per vehicle type.
+ * - sedan: max 3 passengers
+ * - luxury: max 3 passengers
+ * - hiace: max 15 passengers
+ */
+export const VEHICLE_CAPACITY: Record<VehicleType, number> = {
+  sedan: 3,
+  luxury: 3,
+  hiace: 15,
+}
+
+/**
+ * Calculates display-only strikethrough anchor price before discount.
+ * When discountPercent is between 1 and 90:
+ * Returns Math.round(activePriceUsd / (1 - discountPercent / 100)).
+ * Otherwise returns null.
+ */
+export function getAnchorPriceUsd(
+  activePriceUsd: number,
+  discountPercent?: number | null,
+  originalPriceUsd?: number | null
+): number | null {
+  if (!Number.isFinite(activePriceUsd) || activePriceUsd <= 0) {
+    return null
+  }
+
+  if (originalPriceUsd != null) {
+    return Number.isFinite(originalPriceUsd) && originalPriceUsd > activePriceUsd
+      ? originalPriceUsd
+      : null
+  }
+
+  if (
+    discountPercent == null ||
+    !Number.isFinite(discountPercent) ||
+    discountPercent < 1 ||
+    discountPercent > 90
+  ) return null
+
+  return Math.round(activePriceUsd / (1 - discountPercent / 100))
+}
+
+/**
+ * Resolves the display badge label for a promotional discount.
+ * Returns customBadge if specified, otherwise "{discountPercent}% OFF", or null if no discount.
+ */
+export function getDiscountBadgeLabel(
+  discountPercent?: number | null,
+  customBadge?: string | null,
+  defaultTemplate = '{percent}% OFF'
+): string | null {
+  if (customBadge && customBadge.trim()) {
+    return customBadge.trim()
+  }
+  if (discountPercent != null && Number.isFinite(discountPercent) && discountPercent >= 1 && discountPercent <= 90) {
+    return defaultTemplate.replace('{percent}', String(Math.round(discountPercent)))
+  }
+  return null
+}
