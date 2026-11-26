@@ -12,6 +12,7 @@ import {
   validateReviewInput,
   predictReviewAutoApproval,
   validateRouteEditorInput,
+  normalizeDestinationPromoFields,
   type RouteEditorInput,
 } from '../lib/validation'
 import { STATIC_TRIPS } from '../data/trips'
@@ -569,6 +570,55 @@ describe('Input Validation Utilities', () => {
         created_at: new Date().toISOString(),
       }
       expect(detectBookingRiskSignals(cleanBooking, [])).toEqual([])
+    })
+  })
+
+  describe('normalizeDestinationPromoFields', () => {
+    it('normalizes blank optional fields to null', () => {
+      expect(normalizeDestinationPromoFields({
+        original_price_usd: '  ',
+        discount_percent: '',
+        discount_badge: '  ',
+      })).toEqual({
+        valid: true,
+        value: {
+          original_price_usd: null,
+          discount_percent: null,
+          discount_badge: null,
+        },
+      })
+    })
+
+    it('accepts positive prices, whole discounts in range, and trims badge text', () => {
+      expect(normalizeDestinationPromoFields({
+        original_price_usd: '125.50',
+        discount_percent: 90,
+        discount_badge: '  Hot Deal  ',
+      })).toEqual({
+        valid: true,
+        value: {
+          original_price_usd: 125.5,
+          discount_percent: 90,
+          discount_badge: 'Hot Deal',
+        },
+      })
+    })
+
+    it('rejects non-positive prices and percentages outside the integer range 1..90', () => {
+      expect(normalizeDestinationPromoFields({ original_price_usd: 0 }).valid).toBe(false)
+      expect(normalizeDestinationPromoFields({ original_price_usd: Number.NaN }).valid).toBe(false)
+      expect(normalizeDestinationPromoFields({ discount_percent: 0 })).toEqual({
+        valid: false,
+        field: 'discount_percent',
+      })
+      expect(normalizeDestinationPromoFields({ discount_percent: 91 })).toEqual({
+        valid: false,
+        field: 'discount_percent',
+      })
+      expect(normalizeDestinationPromoFields({ discount_percent: 1.5 })).toEqual({
+        valid: false,
+        field: 'discount_percent',
+      })
     })
   })
 })

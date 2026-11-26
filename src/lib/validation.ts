@@ -463,3 +463,46 @@ export function validateRouteEditorInput(
 
   return { valid: true }
 }
+
+export interface DestinationPromoFields {
+  original_price_usd: number | null
+  discount_percent: number | null
+  discount_badge: string | null
+}
+
+type OptionalPromoNumber = number | string | null | undefined
+
+export function normalizeDestinationPromoFields(input: {
+  original_price_usd?: OptionalPromoNumber
+  discount_percent?: OptionalPromoNumber
+  discount_badge?: string | null
+}):
+  | { valid: true; value: DestinationPromoFields }
+  | { valid: false; field: 'original_price_usd' | 'discount_percent' } {
+  const normalizeNumber = (value: OptionalPromoNumber): number | null => {
+    if (value == null || (typeof value === 'string' && !value.trim())) return null
+    return Number(value)
+  }
+
+  const originalPriceUsd = normalizeNumber(input.original_price_usd)
+  if (originalPriceUsd !== null && (!Number.isFinite(originalPriceUsd) || originalPriceUsd <= 0)) {
+    return { valid: false, field: 'original_price_usd' }
+  }
+
+  const discountPercent = normalizeNumber(input.discount_percent)
+  if (
+    discountPercent !== null &&
+    (!Number.isInteger(discountPercent) || discountPercent < 1 || discountPercent > 90)
+  ) {
+    return { valid: false, field: 'discount_percent' }
+  }
+
+  return {
+    valid: true,
+    value: {
+      original_price_usd: originalPriceUsd,
+      discount_percent: discountPercent,
+      discount_badge: input.discount_badge?.trim() || null,
+    },
+  }
+}
