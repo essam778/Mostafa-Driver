@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
-const BASE_URL = 'https://submarinatrips.com'
+const BASE_URL = 'https://www.submarinatrips.com'
 const LANGUAGES = ['en', 'de', 'fr', 'zh', 'it', 'es', 'ar']
 const TODAY = new Date().toISOString().split('T')[0]
 
@@ -35,7 +35,7 @@ const STATIC_PAGES = [
 
 const allPagePaths = [
   ...STATIC_PAGES,
-  ...ROUTES.map((slug) => `/trips/${slug}`),
+  ...ROUTES.map((slug) => `/trips/${slug.replace(/[\]\)\}\s]+$/, '')}`),
 ]
 
 function generateSitemapXml() {

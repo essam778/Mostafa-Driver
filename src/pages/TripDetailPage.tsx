@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, Navigate } from 'react-router-dom'
 import type { TripCard } from '../data/trips'
 import { getLocalizedTrip } from '../data/tripTranslations'
 import { getTripSeoContent } from '../data/tripSeoData'
@@ -28,8 +28,9 @@ import {
 } from 'lucide-react'
 
 export default function TripDetailPage() {
-  const { slug } = useParams<{ slug: string }>()
+  const { slug: rawSlug } = useParams<{ slug: string }>()
   const { lang, t, isRtl } = useI18n()
+  const slug = rawSlug ? rawSlug.replace(/[\])}\s]+$/, '') : ''
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [dbDestination, setDbDestination] = useState<Destination | null>(null)
   const [allDbTrips, setAllDbTrips] = useState<Destination[]>([])
@@ -172,7 +173,7 @@ export default function TripDetailPage() {
         ...(reviewsJsonLd && reviewsJsonLd.length > 0 ? { review: reviewsJsonLd } : {}),
         offers: {
           '@type': 'Offer',
-          url: `https://submarinatrips.com/${lang}/trips/${trip.slug}`,
+          url: `https://www.submarinatrips.com/${lang}/trips/${trip.slug}`,
           priceCurrency: 'USD',
           price,
           availability: trip.isBookable ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
@@ -233,7 +234,7 @@ export default function TripDetailPage() {
         provider: {
           '@type': 'TravelAgency',
           name: 'Submarina Trips',
-          url: 'https://submarinatrips.com',
+          url: 'https://www.submarinatrips.com',
           telephone: APP_CONFIG.driverPhoneFormatted,
           sameAs: [
             'https://www.instagram.com/submarine.tours?bqrl=MXR0YW9hejhwcHkxdg==',
@@ -249,19 +250,19 @@ export default function TripDetailPage() {
             '@type': 'ListItem',
             position: 1,
             name: 'Home',
-            item: `https://submarinatrips.com/${lang}`,
+            item: `https://www.submarinatrips.com/${lang}`,
           },
           {
             '@type': 'ListItem',
             position: 2,
             name: 'Routes & Excursions',
-            item: `https://submarinatrips.com/${lang}#trips`,
+            item: `https://www.submarinatrips.com/${lang}#trips`,
           },
           {
             '@type': 'ListItem',
             position: 3,
             name: localized.title,
-            item: `https://submarinatrips.com/${lang}/trips/${trip.slug}`,
+            item: `https://www.submarinatrips.com/${lang}/trips/${trip.slug}`,
           },
         ],
       },
@@ -279,6 +280,11 @@ export default function TripDetailPage() {
       },
     ]
   }, [trip, localized, seoData, lang, approvedReviews])
+
+  // Redirect if route had stray trailing brackets or punctuation (e.g. luxor-aswan])
+  if (rawSlug && slug && rawSlug !== slug) {
+    return <Navigate to={`/${lang}/trips/${slug}`} replace />
+  }
 
   if (loading) {
     return (

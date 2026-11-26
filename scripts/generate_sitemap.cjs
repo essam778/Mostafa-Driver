@@ -17,7 +17,7 @@ const slugs = [
   'luxor-hot-air-balloon'
 ];
 
-const domain = 'https://submarinatrips.com';
+const domain = 'https://www.submarinatrips.com';
 const today = '2026-11-19';
 
 let urls = [];

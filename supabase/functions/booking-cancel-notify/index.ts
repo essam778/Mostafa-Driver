@@ -22,7 +22,7 @@ function getCorsHeaders(request: Request): Record<string, string> {
     ALLOWED_ORIGINS.includes(origin) ||
     (Boolean(configuredOrigin) && origin === configuredOrigin)
 
-  const allowedOrigin = isAllowed ? origin : 'https://submarinatrips.com'
+  const allowedOrigin = isAllowed ? origin : 'https://www.submarinatrips.com'
 
   return {
     'Access-Control-Allow-Origin': allowedOrigin,
@@ -35,7 +35,7 @@ function getCorsHeaders(request: Request): Record<string, string> {
 
 function json(body: unknown, status = 200, request?: Request): Response {
   const corsHeaders = request ? getCorsHeaders(request) : {
-    'Access-Control-Allow-Origin': 'https://submarinatrips.com',
+    'Access-Control-Allow-Origin': 'https://www.submarinatrips.com',
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Vary': 'Origin',
@@ -176,7 +176,7 @@ Deno.serve(async (request: Request) => {
 
     // 5. Construct email details
     const pickupTime = formatPickup(booking.pickup_at)
-    const siteUrl = (Deno.env.get('SITE_URL') ?? 'https://submarinatrips.com').replace(/\/$/, '')
+    const siteUrl = (Deno.env.get('SITE_URL') ?? 'https://www.submarinatrips.com').replace(/\/$/, '')
     const dashboardUrl = `${siteUrl}/admin`
 
     const priceText =
