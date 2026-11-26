@@ -1,5 +1,5 @@
 # Submarina Trips - Production Search Engine Crawler Directives
-# Domain: https://submarinatrips.com
+# Domain: https://www.submarinatrips.com
 
 User-agent: *
 Allow: /
@@ -10,5 +10,5 @@ Disallow: /my-trips
 Disallow: /trip/*
 
 # Sitemap index
-Sitemap: https://submarinatrips.com/sitemap.xml
-Host: https://submarinatrips.com
+Sitemap: https://www.submarinatrips.com/sitemap.xml
+Host: https://www.submarinatrips.com

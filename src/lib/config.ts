@@ -14,7 +14,7 @@ export const APP_CONFIG = {
   infoEmail: 'info@submarinatrips.com',
 
   // Production site URL
-  siteUrl: 'https://submarinatrips.com',
+  siteUrl: 'https://www.submarinatrips.com',
 
   // Capacity & baggage constraints
   maxPassengers: 15,

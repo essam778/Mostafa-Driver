@@ -10,7 +10,7 @@ export interface SeoHeadProps {
   jsonLd?: Record<string, any> | Array<Record<string, any>>
 }
 
-const BASE_DOMAIN = 'https://submarinatrips.com'
+const BASE_DOMAIN = 'https://www.submarinatrips.com'
 
 const OG_LOCALES: Record<Language, string> = {
   en: 'en_US',
@@ -54,15 +54,17 @@ export default function SeoHead({
     setMetaTag('name', 'description', description)
 
     // 4. OpenGraph Social & WhatsApp Sharing Meta Tags
-    const cleanPath = path ? (path.startsWith('/') ? path : `/${path}`) : ''
+    const sanitizedPath = (path || '').replace(/[\])}\s]+$/, '')
+    const cleanPath = sanitizedPath ? (sanitizedPath.startsWith('/') ? sanitizedPath : `/${sanitizedPath}`) : ''
     const canonicalUrl = `${BASE_DOMAIN}/${lang}${cleanPath}`
     const ogLocale = OG_LOCALES[lang] || 'en_US'
 
     // Guarantee absolute URL for social crawlers (WhatsApp, Facebook, Twitter)
     const rawImage = imageUrl || 'https://www.submarinatrips.com/og-image.jpg'
-    const absoluteImageUrl = rawImage.startsWith('http://') || rawImage.startsWith('https://')
-      ? rawImage
-      : `${BASE_DOMAIN}${rawImage.startsWith('/') ? rawImage : `/${rawImage}`}`
+    const normalizedImage = rawImage.replace('https://submarinatrips.com', BASE_DOMAIN)
+    const absoluteImageUrl = normalizedImage.startsWith('http://') || normalizedImage.startsWith('https://')
+      ? normalizedImage
+      : `${BASE_DOMAIN}${normalizedImage.startsWith('/') ? normalizedImage : `/${normalizedImage}`}`
 
     setMetaTag('property', 'og:title', title)
     setMetaTag('property', 'og:description', description)

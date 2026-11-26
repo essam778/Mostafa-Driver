@@ -42,14 +42,19 @@ function LanguageRouteWrapper() {
   const { lang: paramLang } = useParams<{ lang: string }>()
   const { lang, setLang } = useI18n()
   const validCodes = LANGUAGES.map((l) => l.code)
+  const cleanLang = paramLang ? paramLang.replace(/[\])}\s]+$/, '') : ''
 
   useEffect(() => {
-    if (paramLang && validCodes.includes(paramLang as Language) && paramLang !== lang) {
-      setLang(paramLang as Language, false)
+    if (cleanLang && validCodes.includes(cleanLang as Language) && cleanLang !== lang) {
+      setLang(cleanLang as Language, false)
     }
-  }, [paramLang, lang, setLang, validCodes])
+  }, [cleanLang, lang, setLang, validCodes])
 
-  if (!paramLang || !validCodes.includes(paramLang as Language)) {
+  if (paramLang && paramLang !== cleanLang && validCodes.includes(cleanLang as Language)) {
+    return <Navigate to={`/${cleanLang}`} replace />
+  }
+
+  if (!cleanLang || !validCodes.includes(cleanLang as Language)) {
     return <Navigate to={`/${lang}`} replace />
   }
 
@@ -107,7 +112,8 @@ function RootRedirect() {
 function TripRedirect() {
   const { slug } = useParams<{ slug: string }>()
   const { lang } = useI18n()
-  return <Navigate to={`/${lang}/trips/${slug}`} replace />
+  const cleanSlug = slug ? slug.replace(/[\])}\s]+$/, '') : ''
+  return <Navigate to={`/${lang}/trips/${cleanSlug}`} replace />
 }
 
 export default function App() {

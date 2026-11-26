@@ -64,7 +64,7 @@ describe('SEO & Dedicated Trip Landing Pages', () => {
         description="احجز توصيل خاص بين الأقصر وأسوان"
         lang="ar"
         path="trips/luxor-aswan"
-        imageUrl="https://submarinatrips.com/og-test.jpg"
+        imageUrl="https://www.submarinatrips.com/og-test.jpg"
       />
     )
 
@@ -79,8 +79,8 @@ describe('SEO & Dedicated Trip Landing Pages', () => {
 
     expect(ogTitle).toBe('توصيل خاص من الأقصر إلى أسوان')
     expect(ogDesc).toBe('احجز توصيل خاص بين الأقصر وأسوان')
-    expect(ogUrl).toBe('https://submarinatrips.com/ar/trips/luxor-aswan')
-    expect(ogImage).toBe('https://submarinatrips.com/og-test.jpg')
+    expect(ogUrl).toBe('https://www.submarinatrips.com/ar/trips/luxor-aswan')
+    expect(ogImage).toBe('https://www.submarinatrips.com/og-test.jpg')
 
     // Test German (LTR) and relative path conversion to absolute URL
     render(
@@ -96,7 +96,7 @@ describe('SEO & Dedicated Trip Landing Pages', () => {
     expect(document.documentElement.lang).toBe('de')
     expect(document.documentElement.dir).toBe('ltr')
     expect(document.title).toBe('Privater Transfer Luxor nach Assuan')
-    expect(document.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe('https://submarinatrips.com/Link_logo.jpeg')
+    expect(document.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe('https://www.submarinatrips.com/Link_logo.jpeg')
 
     // Test default fallback og-image and 1200x630 dimensions
     render(
@@ -114,8 +114,8 @@ describe('SEO & Dedicated Trip Landing Pages', () => {
 
   it('verifies 98 URLs: 7 homepages + 91 excursion pages across all 7 languages', () => {
     const langs = ['en', 'de', 'fr', 'zh', 'it', 'es', 'ar']
-    const expectedHomeUrls = langs.map((l) => `https://submarinatrips.com/${l}`)
-    const expectedTripUrls = STATIC_TRIPS.flatMap((t) => langs.map((l) => `https://submarinatrips.com/${l}/trips/${t.slug}`))
+    const expectedHomeUrls = langs.map((l) => `https://www.submarinatrips.com/${l}`)
+    const expectedTripUrls = STATIC_TRIPS.flatMap((t) => langs.map((l) => `https://www.submarinatrips.com/${l}/trips/${t.slug}`))
 
     expect(expectedHomeUrls.length).toBe(7)
     expect(expectedTripUrls.length).toBe(91)
