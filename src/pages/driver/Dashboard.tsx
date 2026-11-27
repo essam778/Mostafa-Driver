@@ -1838,11 +1838,11 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden flex flex-col lg:flex-row bg-slate-50 text-slate-800 antialiased font-sans" dir="ltr">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden flex flex-col lg:h-screen lg:min-h-0 lg:overflow-hidden lg:flex-row bg-slate-50 text-slate-800 antialiased font-sans" dir="ltr">
       {/* ========================================================================= */}
       {/* 1. LEFT SIDEBAR (STICKY ON DESKTOP, HIDDEN ON MOBILE) */}
       {/* ========================================================================= */}
-      <aside className="hidden lg:flex w-64 border-r border-slate-200 bg-white flex-col justify-between shrink-0 shadow-sm sticky top-0 h-screen overflow-y-auto z-30">
+      <aside className="hidden lg:sticky lg:top-0 lg:flex w-64 border-r border-slate-200 bg-white flex-col justify-between shrink-0 shadow-sm h-screen max-h-screen overflow-y-auto z-30">
         <div className="p-5 space-y-6">
           {/* Brand Logo & Name */}
           <div className="flex items-center gap-3 pb-4 border-b border-slate-200">
@@ -2253,7 +2253,7 @@ export default function Dashboard() {
       {/* ========================================================================= */}
       {/* 2. MAIN WORKSPACE AREA */}
       {/* ========================================================================= */}
-      <main className="flex-1 flex flex-col min-w-0 w-full max-w-full overflow-x-hidden overflow-y-auto">
+      <main className="flex-1 flex flex-col min-w-0 w-full max-w-full overflow-x-hidden overflow-y-auto lg:min-h-0">
         {/* Top Control Header */}
         <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-md px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
           <div>
