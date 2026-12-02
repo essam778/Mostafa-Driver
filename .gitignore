@@ -10,6 +10,7 @@ audit/
 supabase/.temp/
 .vercel
 *.log
+*.pdf
 
 # Lighthouse & Performance run reports
 baseline_*.json

@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 import en from '../i18n/locales/en'
+import { importWithRetry } from '../lib/lazyRetry'
 
 export type Language = 'en' | 'fr' | 'de' | 'it' | 'es' | 'zh' | 'ar'
 
@@ -92,12 +93,18 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (loadedDicts[lang]) return
+    const loader = localeLoaders[lang]
+    if (!loader) return
     let isMounted = true
-    localeLoaders[lang]?.().then((mod) => {
-      if (isMounted) {
-        setLoadedDicts((prev) => ({ ...prev, [lang]: mod.default }))
-      }
-    })
+    importWithRetry(loader)
+      .then((mod) => {
+        if (isMounted) {
+          setLoadedDicts((prev) => ({ ...prev, [lang]: mod.default }))
+        }
+      })
+      .catch(() => {
+        // Fallback silently to English dictionary if locale chunk fails after retries
+      })
     return () => {
       isMounted = false
     }

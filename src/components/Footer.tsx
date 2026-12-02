@@ -16,7 +16,7 @@ export default function Footer({ phone }: { phone?: string | null }) {
           
           {/* Brand & Mission */}
           <div className="col-span-2 lg:col-span-1 space-y-3">
-            <Link to="/" className="inline-flex items-center gap-2.5">
+            <Link to={`/${lang}`} className="inline-flex items-center gap-2.5">
               <img
                 src="/logo.webp"
                 alt="Submarina Trips"
@@ -73,22 +73,22 @@ export default function Footer({ phone }: { phone?: string | null }) {
             </h3>
             <ul className="space-y-2 text-xs">
               <li>
-                <a href="/#trips" className="hover:text-white transition-colors">
+                <a href={`/${lang}#trips`} className="hover:text-white transition-colors">
                   {t('nav.trips')}
                 </a>
               </li>
               <li>
-                <a href="/#fleet" className="hover:text-white transition-colors">
+                <a href={`/${lang}#fleet`} className="hover:text-white transition-colors">
                   {t('nav.fleet')}
                 </a>
               </li>
               <li>
-                <a href="/#reviews" className="hover:text-white transition-colors">
+                <a href={`/${lang}#reviews`} className="hover:text-white transition-colors">
                   {t('nav.reviews')}
                 </a>
               </li>
               <li>
-                <a href="/#book" className="hover:text-white transition-colors">
+                <a href={`/${lang}#book`} className="hover:text-white transition-colors">
                   {t('nav.bookNow')}
                 </a>
               </li>

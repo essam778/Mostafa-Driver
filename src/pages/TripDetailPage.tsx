@@ -75,22 +75,34 @@ export default function TripDetailPage() {
 
     async function load() {
       try {
-        const { data, error } = await supabase
-          .from('destinations')
-          .select('*')
-          .eq('is_active', true)
-          .order('sort_order', { ascending: true })
+        const [destRes, reviewsRes] = await Promise.all([
+          supabase
+            .from('destinations')
+            .select('*')
+            .eq('is_active', true)
+            .order('sort_order', { ascending: true }),
+          supabase
+            .from('reviews')
+            .select('guest_name, rating, review_text, created_at')
+            .eq('is_approved', true)
+            .order('created_at', { ascending: false })
+            .limit(10),
+        ])
 
         if (!active) return
 
-        if (error || !data) {
-          console.warn('[TripDetailPage] DB load error:', error)
+        if (reviewsRes.data) {
+          setApprovedReviews(reviewsRes.data)
+        }
+
+        if (destRes.error || !destRes.data) {
+          console.warn('[TripDetailPage] DB load error:', destRes.error)
           setDbError(true)
           setLoading(false)
           return
         }
 
-        const filtered = filterActiveDestinations(data as Destination[])
+        const filtered = filterActiveDestinations(destRes.data as Destination[])
         setAllDbTrips(filtered)
 
         const match = filtered.find((d) => d.slug === slug)
@@ -109,19 +121,6 @@ export default function TripDetailPage() {
     }
 
     load()
-
-    // Fetch approved customer reviews for Schema.org AggregateRating & Review
-    supabase
-      .from('reviews')
-      .select('guest_name, rating, review_text, created_at')
-      .eq('is_approved', true)
-      .order('created_at', { ascending: false })
-      .limit(10)
-      .then(({ data }) => {
-        if (active && data) {
-          setApprovedReviews(data)
-        }
-      })
 
     return () => {
       active = false
@@ -191,13 +190,18 @@ export default function TripDetailPage() {
       datePublished: r.created_at ? r.created_at.split('T')[0] : '2026-01-01',
     })) : undefined
 
+    const rawImage = trip.imageUrl || 'https://www.submarinatrips.com/og-image.jpg'
+    const absoluteImage = rawImage.startsWith('http')
+      ? rawImage.replace('https://submarinatrips.com', 'https://www.submarinatrips.com')
+      : `https://www.submarinatrips.com${rawImage.startsWith('/') ? rawImage : `/${rawImage}`}`
+
     return [
       {
         '@context': 'https://schema.org',
         '@type': 'Product',
         name: seoData.metaTitle,
         description: seoData.metaDesc,
-        image: trip.imageUrl,
+        image: absoluteImage,
         brand: {
           '@type': 'Brand',
           name: 'Submarina Trips',
@@ -320,8 +324,17 @@ export default function TripDetailPage() {
   }
 
   if (loading) {
+    const initialSeo = slug ? getTripSeoContent(slug, lang) : null
     return (
       <div className="min-h-screen bg-paper text-ink flex items-center justify-center p-8">
+        {initialSeo && slug && (
+          <SeoHead
+            title={initialSeo.metaTitle}
+            description={initialSeo.metaDesc}
+            lang={lang}
+            path={`trips/${slug}`}
+          />
+        )}
         <div className="text-center">
           <div className="h-8 w-44 bg-sand rounded mx-auto mb-4 animate-pulse" />
           <div className="h-6 w-64 bg-sand rounded mx-auto animate-pulse" />

@@ -137,5 +137,10 @@ describe('SEO & Dedicated Trip Landing Pages', () => {
     expect(creditLink).toHaveAttribute('href', 'https://essam-hisham.vercel.app/')
     expect(creditLink).toHaveAttribute('target', '_blank')
     expect(creditLink).toHaveAttribute('rel', 'noopener noreferrer')
+
+    const privacyLink = screen.getByRole('link', { name: /privacy/i })
+    expect(privacyLink).toHaveAttribute('href', '/en/privacy')
+    const termsLink = screen.getByRole('link', { name: /terms/i })
+    expect(termsLink).toHaveAttribute('href', '/en/terms')
   })
 })

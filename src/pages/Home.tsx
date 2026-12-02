@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, useMemo } from 'react'
+import { Suspense, useEffect, useRef, useState, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { HelpCircle, ChevronDown } from 'lucide-react'
 import type { DriverProfile } from '../lib/types'
@@ -8,13 +8,14 @@ import HeroSection from '../components/HeroSection'
 import { useI18n } from '../context/I18nContext'
 import { APP_CONFIG } from '../lib/config'
 import SeoHead from '../components/SeoHead'
+import { lazyWithRetry } from '../lib/lazyRetry'
 
-// Lazy-loaded sections
-const FleetSection = lazy(() => import('../components/FleetSection'))
-const TouristsSection = lazy(() => import('../components/TouristsSection'))
-const ReviewsSection = lazy(() => import('../components/ReviewsSection'))
-const TripsSection = lazy(() => import('../components/TripsSection'))
-const Footer = lazy(() => import('../components/Footer'))
+// Lazy-loaded sections with network retry & stale-chunk recovery
+const FleetSection = lazyWithRetry(() => import('../components/FleetSection'))
+const TouristsSection = lazyWithRetry(() => import('../components/TouristsSection'))
+const ReviewsSection = lazyWithRetry(() => import('../components/ReviewsSection'))
+const TripsSection = lazyWithRetry(() => import('../components/TripsSection'))
+const Footer = lazyWithRetry(() => import('../components/Footer'))
 
 function SectionSkeleton({ minHeight = 'min-h-[400px]' }: { minHeight?: string }) {
   return (
@@ -25,6 +26,13 @@ function SectionSkeleton({ minHeight = 'min-h-[400px]' }: { minHeight?: string }
         <div className="h-40 bg-sand/60 rounded-3xl" />
       </div>
     </div>
+  )
+}
+
+function isSearchCrawler(): boolean {
+  if (typeof navigator === 'undefined') return false
+  return /googlebot|bingbot|yandex|baiduspider|duckduckbot|slurp|applebot|facebookexternalhit|whatsapp|twitterbot/i.test(
+    navigator.userAgent
   )
 }
 
@@ -42,7 +50,7 @@ function DeferredSection({
   fallback: ReactNode
 }) {
   const markerRef = useRef<HTMLDivElement>(null)
-  const [isNearViewport, setIsNearViewport] = useState(false)
+  const [isNearViewport, setIsNearViewport] = useState(() => isSearchCrawler())
 
   useEffect(() => {
     if (isNearViewport) return

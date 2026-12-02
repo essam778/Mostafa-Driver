@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { FileText, ArrowLeft, DollarSign, Car, CalendarX, ShieldCheck, PhoneCall } from 'lucide-react'
 import { useI18n, Language } from '../context/I18nContext'
 import { APP_CONFIG } from '../lib/config'
+import SeoHead from '../components/SeoHead'
 
 interface TermsContent {
   title: string
@@ -206,6 +207,12 @@ export default function TermsPage() {
 
   return (
     <main className="min-h-screen bg-sand/30 px-4 pt-32 pb-24 sm:px-6">
+      <SeoHead
+        title={`${content.title} · Submarina Trips`}
+        description={content.intro}
+        lang={lang}
+        path="terms"
+      />
       <div className="mx-auto max-w-3xl">
         <Link
           to={`/${lang}`}

@@ -5,7 +5,7 @@
       "destination": "/api/$1"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!api/|assets/|images/|fonts/|sw\\.js|sitemap\\.xml|robots\\.txt|manifest\\.json).*)",
       "destination": "/index.html"
     }
   ],

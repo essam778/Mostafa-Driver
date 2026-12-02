@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Shield, ArrowLeft, Mail, Lock, Database, Clock, Trash2, Eye } from 'lucide-react'
 import { useI18n, Language } from '../context/I18nContext'
 import { APP_CONFIG } from '../lib/config'
+import SeoHead from '../components/SeoHead'
 
 interface PrivacyContent {
   title: string
@@ -206,6 +207,12 @@ export default function PrivacyPage() {
 
   return (
     <main className="min-h-screen bg-sand/30 px-4 pt-32 pb-24 sm:px-6">
+      <SeoHead
+        title={`${content.title} · Submarina Trips`}
+        description={content.intro}
+        lang={lang}
+        path="privacy"
+      />
       <div className="mx-auto max-w-3xl">
         <Link
           to={`/${lang}`}

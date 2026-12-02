@@ -5,6 +5,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import { CurrencyProvider } from './context/CurrencyContext'
 import { I18nProvider, useI18n, Language, LANGUAGES } from './context/I18nContext'
 import { recordSiteVisit, logClientError } from './lib/analytics'
+import { importWithRetry, lazyWithRetry } from './lib/lazyRetry'
 
 const AnalyticsDeferred = lazy(() => {
   return new Promise<{ default: React.ComponentType }>((resolve) => {
@@ -18,7 +19,9 @@ const AnalyticsDeferred = lazy(() => {
     }
 
     const load = () =>
-      import('@vercel/analytics/react').then((m) => ({ default: m.Analytics }))
+      import('@vercel/analytics/react')
+        .then((m) => ({ default: m.Analytics }))
+        .catch(() => ({ default: () => null }))
     if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
       ;(window as any).requestIdleCallback(() => resolve(load()))
     } else {
@@ -28,14 +31,14 @@ const AnalyticsDeferred = lazy(() => {
 })
 
 import Home from './pages/Home'
-const TripDetailPage = lazy(() => import('./pages/TripDetailPage'))
-const TripStatus = lazy(() => import('./pages/TripStatus'))
-const Dashboard = lazy(() => import('./pages/driver/Dashboard'))
-const TouristAuth = lazy(() => import('./pages/auth/TouristAuth'))
-const UserDashboard = lazy(() => import('./pages/UserDashboard'))
-const BookingPage = lazy(() => import('./pages/BookingPage'))
-const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
-const TermsPage = lazy(() => import('./pages/TermsPage'))
+const TripDetailPage = lazyWithRetry(() => import('./pages/TripDetailPage'))
+const TripStatus = lazyWithRetry(() => import('./pages/TripStatus'))
+const Dashboard = lazyWithRetry(() => import('./pages/driver/Dashboard'))
+const TouristAuth = lazyWithRetry(() => import('./pages/auth/TouristAuth'))
+const UserDashboard = lazyWithRetry(() => import('./pages/UserDashboard'))
+const BookingPage = lazyWithRetry(() => import('./pages/BookingPage'))
+const PrivacyPage = lazyWithRetry(() => import('./pages/PrivacyPage'))
+const TermsPage = lazyWithRetry(() => import('./pages/TermsPage'))
 
 // Language Route Wrapper: Validates :lang param, syncs with I18nContext without forcing persistent storage
 function LanguageRouteWrapper() {
@@ -80,7 +83,7 @@ function RootRedirect() {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 2500)
 
-    import('./lib/geo')
+    importWithRetry(() => import('./lib/geo'))
       .then(({ detectGeoLanguage, getBrowserLanguage }) => {
         return detectGeoLanguage(controller.signal)
           .then((detected) => {
@@ -89,6 +92,12 @@ function RootRedirect() {
           .catch(() => {
             if (isMounted) setTargetLang(getBrowserLanguage())
           })
+      })
+      .catch(() => {
+        if (!isMounted) return
+        const nav = (typeof navigator !== 'undefined' ? navigator.language : 'en').toLowerCase()
+        const match = (['fr', 'de', 'it', 'es', 'zh', 'ar'] as const).find((c) => nav.startsWith(c))
+        setTargetLang(match || 'en')
       })
       .finally(() => {
         clearTimeout(timer)

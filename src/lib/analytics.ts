@@ -118,6 +118,27 @@ export async function recordSiteVisit(): Promise<void> {
   }
 }
 
+const IGNORED_ERROR_PATTERNS = [
+  'Script error.',
+  'window.ethereum',
+  'selectedAddress',
+  'ResizeObserver loop',
+  'chrome-extension://',
+  'moz-extension://',
+  'safari-extension://',
+  'safari-web-extension://',
+]
+
+export function isIgnoredClientError(error: unknown, stack?: string | null): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? '')
+  const trimmed = message.trim()
+  if (!trimmed) return true
+  if (trimmed === 'Script error.' && !stack) return true
+
+  const combined = `${trimmed}\n${stack || ''}`
+  return IGNORED_ERROR_PATTERNS.some((pattern) => combined.includes(pattern))
+}
+
 /**
  * Silently logs frontend errors to client_error_logs table in Supabase.
  */
@@ -127,6 +148,9 @@ export async function logClientError(error: unknown, context?: string): Promise<
   try {
     const message = error instanceof Error ? error.message : String(error)
     const stack = error instanceof Error ? error.stack?.slice(0, 1500) : null
+
+    if (isIgnoredClientError(error, stack)) return
+
     const pagePath = window.location.pathname.slice(0, 200)
     const userAgent = navigator.userAgent.slice(0, 300)
 
