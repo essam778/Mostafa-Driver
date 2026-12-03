@@ -333,20 +333,21 @@ export default function ReviewsSection() {
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 p-4 backdrop-blur-sm">
           <div className="flex min-h-full items-center justify-center">
             <div className="relative my-auto w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-ink/10 animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between pb-4 border-b border-ink/10">
-              <div className="flex items-center gap-2">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-nile/10 text-nile">
+            <div className="flex items-center justify-between gap-2 pb-4 border-b border-ink/10">
+              <div className="flex min-w-0 items-center gap-2">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-nile/10 text-nile">
                   <MessageSquareQuote className="h-5 w-5" />
                 </div>
-                <div>
-                  <h3 className="text-xl font-black text-ink">{t('reviews.modalTitle')}</h3>
+                <div className="min-w-0">
+                  <h3 className="break-words text-lg font-black text-ink sm:text-xl">{t('reviews.modalTitle')}</h3>
                   <p className="text-xs text-muted">{t('reviews.modalSub')}</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-full p-1.5 text-muted hover:bg-sand hover:text-ink transition-colors"
+                className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-muted hover:bg-sand hover:text-ink transition-colors"
+                aria-label={t('reviews.cancel')}
               >
                 <X className="h-5 w-5" />
               </button>
@@ -370,7 +371,8 @@ export default function ReviewsSection() {
                       key={star}
                       type="button"
                       onClick={() => setRating(star)}
-                      className="p-1 transition-transform hover:scale-110 focus:outline-none"
+                      className="flex min-h-[44px] min-w-[44px] items-center justify-center p-1 transition-transform hover:scale-110 focus:outline-none"
+                      aria-label={`${star} ${star === 1 ? 'star' : 'stars'}`}
                     >
                       <Star
                         className={`h-7 w-7 ${

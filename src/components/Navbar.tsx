@@ -271,7 +271,7 @@ export default function Navbar() {
           <div className="flex min-h-full flex-col">
             {/* Top bar */}
             <div className="flex items-center justify-between border-b border-ink/10 px-5 py-4">
-              <Link to={`/${lang}`} onClick={closeMenu} className="flex items-center gap-2.5">
+              <Link to={`/${lang}`} onClick={closeMenu} className="flex min-h-[44px] items-center gap-2.5">
                 <img
                   src="/logo.webp"
                   alt=""
@@ -347,7 +347,7 @@ export default function Navbar() {
                         key={item.code}
                         type="button"
                         onClick={() => handleSelectMobileLang(item.code)}
-                        className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition-all ${
+                        className={`flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition-all ${
                           active
                             ? 'bg-nile text-white shadow-sm ring-2 ring-nile/20'
                             : 'bg-white text-ink border border-ink/10 hover:bg-sand/60'
@@ -406,10 +406,10 @@ export default function Navbar() {
                         closeMenu()
                         handleSignOut()
                       }}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-sand p-2.5 text-xs font-bold text-muted hover:text-ink transition-colors"
+                      className="flex w-full min-w-0 items-center justify-center gap-2 rounded-xl bg-sand p-2.5 text-xs font-bold text-muted hover:text-ink transition-colors"
                     >
-                      <LogOut className="h-3.5 w-3.5" />
-                      <span>{t('nav.logout')} ({user.email})</span>
+                      <LogOut className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{t('nav.logout')} ({user.email})</span>
                     </button>
                   </div>
                 ) : (
