@@ -157,7 +157,7 @@ export default function Navbar() {
           <Link
             to={`/${lang}`}
             onClick={handleBrandClick}
-            className="flex shrink-0 items-center gap-2.5 group cursor-pointer"
+            className="group flex min-w-0 items-center gap-2.5 cursor-pointer"
             title="Submarina Trips - Home"
           >
             <img
@@ -166,9 +166,9 @@ export default function Navbar() {
               aria-hidden="true"
               width="36"
               height="36"
-              className="h-8 sm:h-9 w-auto max-w-[140px] sm:max-w-[160px] object-contain transition-transform duration-300 group-hover:scale-105"
+              className="h-8 w-auto max-w-[96px] object-contain transition-transform duration-300 group-hover:scale-105 sm:h-9 sm:max-w-[140px]"
             />
-            <span className="whitespace-nowrap text-base sm:text-lg font-black tracking-tight leading-none block">
+            <span className="block min-w-0 truncate text-sm font-black tracking-tight leading-none sm:text-lg">
               Submarina Trips
             </span>
           </Link>
@@ -271,16 +271,16 @@ export default function Navbar() {
           <div className="flex min-h-full flex-col">
             {/* Top bar */}
             <div className="flex items-center justify-between border-b border-ink/10 px-5 py-4">
-              <Link to={`/${lang}`} onClick={closeMenu} className="flex items-center gap-2.5">
+              <Link to={`/${lang}`} onClick={closeMenu} className="flex min-w-0 items-center gap-2.5">
                 <img
                   src="/logo.webp"
                   alt=""
                   aria-hidden="true"
                   width="32"
                   height="32"
-                  className="h-8 w-auto max-w-[120px] object-contain"
+                  className="h-8 w-auto max-w-[88px] object-contain"
                 />
-                <span className="whitespace-nowrap text-base font-black tracking-tight">
+                <span className="min-w-0 truncate text-sm font-black tracking-tight">
                   Submarina Trips
                 </span>
               </Link>

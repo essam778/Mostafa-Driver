@@ -396,7 +396,7 @@ export default function TripDetailPage() {
   const hasHiace = Boolean(trip.pricing?.vehicles.hiace)
 
   return (
-    <div className="min-h-screen bg-paper text-ink">
+    <div className="min-h-screen bg-paper text-ink overflow-x-hidden">
       {/* 1. Dynamic SEO Head with canonical, hreflang for all 7 languages & JSON-LD */}
       <SeoHead
         title={seoData.metaTitle}
@@ -845,9 +845,9 @@ export default function TripDetailPage() {
                     0{step.step}
                   </div>
                   <div>
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <h4 className="font-bold text-sm text-ink">{step.title}</h4>
-                      <span className="text-[11px] font-mono text-muted">{step.time}</span>
+                    <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                      <h4 className="min-w-0 break-words font-bold text-sm text-ink">{step.title}</h4>
+                      <span className="shrink-0 text-[11px] font-mono text-muted">{step.time}</span>
                     </div>
                     <p className="text-xs text-muted leading-relaxed">{step.desc}</p>
                   </div>

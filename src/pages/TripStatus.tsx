@@ -179,7 +179,7 @@ export default function TripStatus() {
     : null
 
   return (
-    <main className="min-h-screen bg-sand/30 px-4 pt-32 pb-24 sm:px-6">
+    <main className="min-h-screen bg-sand/30 px-4 pt-32 pb-24 sm:px-6 overflow-x-hidden">
       <div className="mx-auto max-w-2xl">
         {/* Status Card */}
         <div className="overflow-hidden rounded-3xl bg-white p-5 sm:p-10 shadow-xl border border-ink/10">
@@ -265,7 +265,7 @@ export default function TripStatus() {
                 <span className="flex items-center gap-1.5 text-sm text-muted">
                   <Car className="h-4 w-4 shrink-0 text-nile" /> {tr('status.vehicleAndTrip')}
                 </span>
-                <span className="whitespace-nowrap text-sm font-bold text-ink sm:text-right uppercase">
+                <span className="break-words text-sm font-bold text-ink sm:text-right uppercase">
                   {t.vehicle_type} · {t.trip_type ? t.trip_type.replace('-', ' ') : 'one-way'}
                 </span>
               </div>
@@ -282,12 +282,12 @@ export default function TripStatus() {
 
             {/* Price Row */}
             <div className="mt-2 -mx-4 rounded-xl border border-ink/10 bg-sand/50 px-4 py-4 sm:-mx-5 sm:px-5">
-              <span className="block whitespace-nowrap text-sm font-bold uppercase tracking-wide text-muted">
+              <span className="block break-words text-sm font-bold uppercase tracking-wide text-muted">
                 {priceLabel}
               </span>
 
               {displayPrice != null ? (
-                <div className="mt-1 whitespace-nowrap text-[2rem] font-black leading-tight text-ink sm:text-4xl">
+                <div className="mt-1 break-words text-[1.75rem] font-black leading-tight text-ink sm:text-4xl">
                   {format(displayPrice)} USD
                 </div>
               ) : (
@@ -298,7 +298,7 @@ export default function TripStatus() {
                 {tr('status.cashNotice')}
               </p>
 
-              <span className="mt-3 inline-flex max-w-full items-center whitespace-nowrap rounded-full bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-800">
+              <span className="mt-3 inline-flex max-w-full items-center break-words rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 sm:text-sm">
                 {tr('status.payCashAtDropoff')}
               </span>
             </div>
@@ -311,7 +311,7 @@ export default function TripStatus() {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-3 text-xs font-bold text-white shadow-md hover:bg-emerald-600 transition-all"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-3 text-xs font-bold text-white shadow-md transition-all hover:bg-emerald-600 sm:flex-1"
               >
                 <MessageCircle className="h-4 w-4 fill-white" />
                 <span>{tr('status.chatWhatsApp')}</span>
@@ -321,7 +321,7 @@ export default function TripStatus() {
             <button
               type="button"
               onClick={copyTripLink}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-ink/20 bg-white px-5 py-3 text-xs font-bold text-ink hover:bg-sand transition-colors"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border border-ink/20 bg-white px-5 py-3 text-xs font-bold text-ink transition-colors hover:bg-sand sm:w-auto"
             >
               {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
               <span>{copied ? tr('status.linkCopied') : tr('status.saveTripLink')}</span>

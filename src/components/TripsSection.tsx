@@ -107,7 +107,7 @@ export default function TripsSection() {
           )}
 
           {/* Badges */}
-          <div aria-hidden="true" className="absolute top-3 inset-x-3 flex items-center justify-between gap-2 pointer-events-none">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap items-center justify-between gap-1.5">
             {isVipOverDay ? (
               <span className="rounded-full bg-gradient-to-r from-amber-600 to-amber-500 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white shadow-md">
                 {lang === 'ar' ? 'جولة VIP فاخرة' : 'VIP EXCURSION'}
@@ -132,7 +132,7 @@ export default function TripsSection() {
           {/* Route Points */}
           <div className={`flex items-center gap-1.5 text-xs font-bold ${isVipOverDay ? 'text-amber-800' : 'text-nile'}`}>
             <MapPin className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">
+            <span className="min-w-0 truncate">
               {trip.pickup} {isRtl ? '←' : '→'} {trip.dropoff}
             </span>
           </div>
@@ -167,7 +167,7 @@ export default function TripsSection() {
                   .map((item, idx) => (
                     <li key={idx} className="flex items-center gap-1.5">
                       <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${isVipOverDay ? 'bg-amber-500' : 'bg-nile'}`} />
-                      <span className="truncate">{item}</span>
+                      <span className="min-w-0 truncate">{item}</span>
                     </li>
                   ))}
               </ul>
@@ -184,15 +184,15 @@ export default function TripsSection() {
                 <span className="font-black text-amber-900">${trip.fromPrice} USD</span>
               </div>
               <div className="space-y-1 text-[11px] text-ink/75 pt-1.5 border-t border-amber-300/40">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                   <span>{lang === 'ar' ? 'انتقال الفندق / الكروز' : 'Hotel / Cruise Transfers'}</span>
                   <span className="font-bold text-emerald-700">{lang === 'ar' ? 'مشمول مجاناً' : 'Included'}</span>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                   <span>{lang === 'ar' ? 'شاي وقهوة وضيافة الفجر' : 'Dawn Tea & Refreshments'}</span>
                   <span className="font-bold text-emerald-700">{lang === 'ar' ? 'مشمول مجاناً' : 'Included'}</span>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                   <span>{lang === 'ar' ? 'شهادة طيران معتمدة' : 'Flight Certificate'}</span>
                   <span className="font-bold text-emerald-700">{lang === 'ar' ? 'مشمولة مجاناً' : 'Included'}</span>
                 </div>
@@ -202,7 +202,7 @@ export default function TripsSection() {
             <div className="mt-4 space-y-1.5 text-xs">
               {/* Sedan */}
               {trip.pricing?.vehicles.sedan && (
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                   <span className="font-semibold text-ink flex items-center gap-1.5">
                     <Car className="h-3.5 w-3.5 text-nile" />
                     <span>{t('trips.sedan')}</span>
@@ -265,7 +265,7 @@ export default function TripsSection() {
           )}
 
           {/* Bottom Action & Pricing bar */}
-          <div className="mt-auto pt-4 border-t border-ink/10 flex items-center justify-between gap-2">
+          <div className="mt-auto flex flex-wrap items-end gap-2 gap-y-3 border-t border-ink/10 pt-4 sm:flex-nowrap sm:justify-between">
             <div className="min-w-0 flex-1">
               <span className="block text-[10px] font-bold uppercase tracking-wider text-muted whitespace-nowrap">
                 {trip.isPerPerson ? (lang === 'ar' ? 'سعر الفرد' : 'Per Person') : t('trips.fromRate')}
@@ -291,10 +291,10 @@ export default function TripsSection() {
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="flex w-full flex-wrap items-center justify-end gap-1.5 sm:w-auto sm:flex-nowrap sm:gap-2">
               <Link
                 to={`/${lang}/trips/${trip.slug}`}
-                className="inline-flex h-10 min-h-[40px] items-center justify-center rounded-xl bg-sand/80 px-2.5 sm:px-3 text-xs font-bold text-ink hover:bg-sand transition-all border border-ink/10 whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-sand/80 px-2.5 sm:px-3 text-xs font-bold text-ink hover:bg-sand transition-all border border-ink/10 whitespace-nowrap shrink-0"
                 aria-label={`${t('trips.details')}: ${trip.title}`}
               >
                 {t('trips.details')}
@@ -302,7 +302,7 @@ export default function TripsSection() {
               {trip.isBookable ? (
                 <Link
                   to={`/${lang}/book?trip=${trip.slug}`}
-                  className={`inline-flex h-10 min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3 sm:px-4 text-xs font-bold text-white transition-all shadow-md whitespace-nowrap shrink-0 ${
+                  className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 sm:px-4 text-xs font-bold text-white transition-all shadow-md whitespace-nowrap shrink-0 ${
                     isVipOverDay
                       ? 'bg-gradient-to-r from-amber-600 via-amber-500 to-amber-700 hover:from-ink hover:to-ink shadow-amber-600/25'
                       : 'bg-nile hover:bg-ink'
@@ -319,7 +319,7 @@ export default function TripsSection() {
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-10 min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3 sm:px-4 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-all shadow-md whitespace-nowrap shrink-0"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 sm:px-4 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-all shadow-md whitespace-nowrap shrink-0"
                 >
                   <MessageCircle className="h-3.5 w-3.5 fill-white shrink-0" />
                   <span className="whitespace-nowrap">{lang === 'ar' ? 'تواصل معنا للسعر' : 'Contact us for a price'}</span>

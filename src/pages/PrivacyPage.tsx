@@ -206,7 +206,7 @@ export default function PrivacyPage() {
   const content = PRIVACY_TEXTS[lang] || PRIVACY_TEXTS.en
 
   return (
-    <main className="min-h-screen bg-sand/30 px-4 pt-32 pb-24 sm:px-6">
+    <main className="min-h-screen bg-sand/30 px-4 pt-32 pb-24 sm:px-6 overflow-x-hidden">
       <SeoHead
         title={`${content.title} · Submarina Trips`}
         description={content.intro}

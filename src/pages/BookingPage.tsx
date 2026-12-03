@@ -77,7 +77,7 @@ export default function BookingPage() {
   }, [tripParam])
 
   return (
-    <main className="min-h-screen bg-sand/20 py-20 sm:py-28 px-4 sm:px-6">
+    <main className="min-h-screen bg-sand/20 py-20 sm:py-28 px-4 sm:px-6 overflow-x-hidden">
       <SeoHead
         title="Book Your Private Egypt Chauffeur Ride · Submarina Trips"
         description="Book your private airport transfer, intercity journey or over-day excursion across Egypt with Submarina Trips. 100% fixed USD cash rates and zero advance deposit."

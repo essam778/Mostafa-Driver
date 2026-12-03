@@ -79,7 +79,7 @@ export default function TouristAuth() {
   }
 
   return (
-    <main className="min-h-screen bg-sand/30 flex items-center justify-center px-6 py-28">
+    <main className="min-h-screen bg-sand/30 flex items-center justify-center px-6 py-28 overflow-x-hidden">
       <div className="w-full max-w-md">
         <Link
           to="/"

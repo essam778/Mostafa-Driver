@@ -265,7 +265,7 @@ export default function ReviewsSection() {
                 {reviews.map((r) => (
                   <article
                     key={r.id}
-                    className={`flex flex-col justify-between rounded-3xl bg-sand/40 p-6 border border-ink/10 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-xl hover:bg-white hover:-translate-y-1 ${
+                    className={`flex flex-col justify-between overflow-hidden rounded-3xl bg-sand/40 p-6 border border-ink/10 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-xl hover:bg-white hover:-translate-y-1 ${
                       reviews.length > 1
                         ? 'w-[85vw] sm:w-auto max-w-[340px] sm:max-w-none shrink-0 sm:shrink snap-start'
                         : ''
@@ -292,7 +292,7 @@ export default function ReviewsSection() {
                       </div>
 
                       {/* Review Text */}
-                      <p className="mt-4 text-sm text-ink/80 leading-relaxed italic">
+                      <p className="mt-4 break-words text-sm text-ink/80 leading-relaxed italic">
                         "{r.review_text}"
                       </p>
                     </div>
@@ -310,7 +310,7 @@ export default function ReviewsSection() {
                       <p className="text-xs text-muted font-medium">
                         {r.guest_country} · {r.created_at ? new Date(r.created_at).toLocaleDateString() : 'Recent'}
                       </p>
-                      <span className="mt-2 inline-block rounded-md bg-nile/10 px-2 py-0.5 text-[11px] font-semibold text-nile">
+                      <span className="mt-2 inline-block max-w-full break-words rounded-md bg-nile/10 px-2 py-0.5 text-[11px] font-semibold text-nile">
                         {r.trip_route}
                       </span>
                     </div>
@@ -346,7 +346,7 @@ export default function ReviewsSection() {
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-full p-1.5 text-muted hover:bg-sand hover:text-ink transition-colors"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full p-1.5 text-muted hover:bg-sand hover:text-ink transition-colors"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -370,7 +370,7 @@ export default function ReviewsSection() {
                       key={star}
                       type="button"
                       onClick={() => setRating(star)}
-                      className="p-1 transition-transform hover:scale-110 focus:outline-none"
+                      className="flex min-h-[44px] min-w-[44px] items-center justify-center p-1 transition-transform hover:scale-110 focus:outline-none"
                     >
                       <Star
                         className={`h-7 w-7 ${

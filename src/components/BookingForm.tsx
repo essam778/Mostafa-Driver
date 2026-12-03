@@ -542,16 +542,16 @@ export default function BookingForm({
       )}
 
       {/* Selected Route Banner */}
-      <div className="mb-6 flex items-center justify-between gap-3 rounded-2xl bg-sand/70 p-4 border border-ink/10">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-nile text-white shadow">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 gap-y-2 rounded-2xl bg-sand/70 p-4 border border-ink/10">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-nile text-white shadow sm:h-11 sm:w-11">
             <Car className="h-5 w-5" />
           </div>
           <div className="min-w-0">
             <p className="text-[10px] uppercase font-bold tracking-wider text-nile">
               {t('booking.selectedRoute')}
             </p>
-            <h4 className="truncate font-black text-sm sm:text-base text-ink">
+            <h4 className="line-clamp-2 font-black text-sm leading-snug text-ink sm:text-base">
               {getLocalizedTrip(activeTrip, lang).title}
             </h4>
           </div>
@@ -566,7 +566,7 @@ export default function BookingForm({
                   : 'sub_' + Math.random().toString(36).substring(2) + Date.now().toString(36)
               onClearSelectedTrip()
             }}
-            className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-bold text-muted hover:text-ink shadow-sm transition-colors"
+            className="min-h-[36px] shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-muted hover:text-ink shadow-sm transition-colors"
           >
             {t('booking.changeRoute')}
           </button>
@@ -574,31 +574,31 @@ export default function BookingForm({
       </div>
 
       {/* Progress Steps Header */}
-      <div className="mb-8 flex items-center justify-between gap-2 border-b border-ink/10 pb-4">
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+      <div className="mb-8 flex items-center justify-between gap-1.5 border-b border-ink/10 pb-4 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           <span
-            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold min-[360px]:h-7 min-[360px]:w-7 sm:text-xs ${
               step === 1 ? 'bg-nile text-white shadow-sm' : 'bg-emerald-600 text-white'
             }`}
           >
-            {step === 1 ? '1' : <Check className="h-4 w-4" />}
+            {step === 1 ? '1' : <Check className="h-3.5 w-3.5 min-[360px]:h-4 min-[360px]:w-4" />}
           </span>
-          <span className={`whitespace-nowrap text-[11px] font-bold sm:text-sm ${step === 1 ? 'text-ink' : 'text-muted'}`}>
+          <span className={`whitespace-nowrap text-[9px] font-bold min-[360px]:text-[10px] sm:text-sm ${step === 1 ? 'text-ink' : 'text-muted'}`}>
             {t('booking.step1')}
           </span>
         </div>
 
-        <div className="mx-2 h-0.5 min-w-[12px] flex-1 bg-ink/10 sm:mx-4" />
+        <div className="mx-0.5 h-0.5 min-w-[6px] flex-1 bg-ink/10 sm:mx-4" />
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           <span
-            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold min-[360px]:h-7 min-[360px]:w-7 sm:text-xs ${
               step === 2 ? 'bg-nile text-white shadow-sm' : 'bg-sand text-muted'
             }`}
           >
             2
           </span>
-          <span className={`whitespace-nowrap text-[11px] font-bold sm:text-sm ${step === 2 ? 'text-ink' : 'text-muted'}`}>
+          <span className={`whitespace-nowrap text-[9px] font-bold min-[360px]:text-[10px] sm:text-sm ${step === 2 ? 'text-ink' : 'text-muted'}`}>
             {t('booking.step2')}
           </span>
         </div>
@@ -708,11 +708,11 @@ export default function BookingForm({
               {routePickerOpen && (
                 <div className="absolute left-0 right-0 top-full mt-2 z-40 rounded-2xl bg-white border border-ink/15 shadow-2xl p-3 space-y-2.5 animate-in fade-in zoom-in-95 duration-150 max-w-full">
                   {/* Category Filter Tabs */}
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
+                  <div className="-mx-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto scroll-smooth px-1 pb-1 pr-3 no-scrollbar text-xs">
                     <button
                       type="button"
                       onClick={() => setRouteCategoryFilter('all')}
-                      className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all ${
+                      className={`min-h-[44px] px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all ${
                         routeCategoryFilter === 'all'
                           ? 'bg-nile text-white shadow-xs'
                           : 'bg-sand/60 text-ink/70 hover:bg-sand'
@@ -723,7 +723,7 @@ export default function BookingForm({
                     <button
                       type="button"
                       onClick={() => setRouteCategoryFilter('intercity')}
-                      className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all flex items-center gap-1 ${
+                      className={`min-h-[44px] px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all flex items-center gap-1 ${
                         routeCategoryFilter === 'intercity'
                           ? 'bg-nile text-white shadow-xs'
                           : 'bg-sand/60 text-ink/70 hover:bg-sand'
@@ -735,7 +735,7 @@ export default function BookingForm({
                     <button
                       type="button"
                       onClick={() => setRouteCategoryFilter('airport')}
-                      className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all flex items-center gap-1 ${
+                      className={`min-h-[44px] px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all flex items-center gap-1 ${
                         routeCategoryFilter === 'airport'
                           ? 'bg-blue-600 text-white shadow-xs'
                           : 'bg-sand/60 text-ink/70 hover:bg-sand'
@@ -747,7 +747,7 @@ export default function BookingForm({
                     <button
                       type="button"
                       onClick={() => setRouteCategoryFilter('excursion')}
-                      className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all flex items-center gap-1 ${
+                      className={`min-h-[44px] px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all flex items-center gap-1 ${
                         routeCategoryFilter === 'excursion'
                           ? 'bg-amber-600 text-white shadow-xs'
                           : 'bg-sand/60 text-ink/70 hover:bg-sand'
@@ -794,30 +794,32 @@ export default function BookingForm({
                             key={st.id}
                             type="button"
                             onClick={() => handleSelectRoute(st.id)}
-                            className={`w-full p-2.5 rounded-xl text-left flex items-center justify-between gap-3 transition-colors ${
+                            className={`w-full rounded-xl p-2.5 text-left transition-colors ${
                               isSelected
                                 ? 'bg-nile/10 border border-nile/30 text-nile font-bold'
                                 : 'hover:bg-sand/50 text-ink'
                             }`}
                           >
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-2">
-                                <span className="font-bold truncate">{getLocalizedTrip(st, lang).title}</span>
-                                {st.badge && (
-                                  <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-sand text-ink/70">
-                                    {st.badge}
-                                  </span>
-                                )}
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="line-clamp-2 min-w-0 flex-1 break-words font-bold leading-snug">
+                                {getLocalizedTrip(st, lang).title}
+                              </span>
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                <span className="whitespace-nowrap text-xs font-black text-nile">
+                                  ${st.fromPrice ?? 0} USD
+                                </span>
+                                {isSelected && <Check className="h-4 w-4 shrink-0 text-nile" />}
                               </div>
-                              <p className="text-[11px] text-muted truncate mt-0.5">
+                            </div>
+                            <div className="mt-1 flex items-center justify-between gap-2">
+                              <p className="min-w-0 truncate text-[11px] text-muted">
                                 {st.pickup} → {st.dropoff}
                               </p>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className="text-xs font-black text-nile">
-                                ${st.fromPrice ?? 0} USD
-                              </span>
-                              {isSelected && <Check className="h-4 w-4 text-nile" />}
+                              {st.badge && (
+                                <span className="shrink-0 whitespace-nowrap rounded-full bg-sand px-2 py-0.5 text-[11px] font-semibold text-ink/70">
+                                  {st.badge}
+                                </span>
+                              )}
                             </div>
                           </button>
                         )
@@ -830,11 +832,11 @@ export default function BookingForm({
             {/* Vehicle Type Selection (ONLY available vehicles) */}
             {activeTrip.isPerPerson ? (
               <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-amber-900 font-extrabold">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="min-w-0 text-xs font-bold uppercase tracking-wider text-amber-900 font-extrabold">
                     Per-Person Excursion Rate
                   </span>
-                  <span className="text-sm font-black text-amber-950">${activeTrip.perPersonRate} USD / traveler</span>
+                  <span className="shrink-0 whitespace-nowrap text-sm font-black text-amber-950">${activeTrip.perPersonRate} USD / traveler</span>
                 </div>
                 <p className="text-xs text-amber-800 mt-1">
                   Rate includes all transfers, tickets &amp; service. Total: ${activeTrip.perPersonRate} × {passengers} traveler{passengers > 1 ? 's' : ''} = ${calculatedPrice} USD

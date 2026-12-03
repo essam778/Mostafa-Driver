@@ -82,6 +82,7 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
               if (isMounted) onExpire?.()
             },
             theme: 'light',
+            size: 'flexible',
             language: lang === 'ar' ? 'ar' : lang,
           })
           widgetIdRef.current = id
@@ -187,8 +188,8 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
     }
 
     return (
-      <div className="my-3 flex flex-col items-center justify-center min-h-[65px]">
-        <div ref={containerRef} className="cf-turnstile-container" />
+      <div className="my-3 flex w-full min-w-0 flex-col items-center justify-center min-h-[65px]">
+        <div ref={containerRef} className="cf-turnstile-container w-full min-w-0 max-w-full overflow-hidden" />
         {!isLoaded && (
           <div className="text-xs text-muted/60 animate-pulse py-2">
             {lang === 'ar' ? 'جارٍ التحقق الأمني...' : 'Verifying security check...'}
