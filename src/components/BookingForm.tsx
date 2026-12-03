@@ -526,7 +526,7 @@ export default function BookingForm({
   }
 
   return (
-    <div className="w-full max-w-full overflow-hidden rounded-3xl bg-white p-5 sm:p-9 shadow-2xl border border-ink/10">
+    <div className="w-full max-w-full overflow-hidden rounded-3xl bg-white p-4 sm:p-9 shadow-2xl border border-ink/10">
       {/* Signed-in Traveler Alert */}
       {user && (
         <div className="mb-6 flex items-center gap-2.5 rounded-2xl bg-emerald-50 px-4 py-3 text-xs sm:text-sm font-medium text-emerald-900 border border-emerald-200">
@@ -574,31 +574,31 @@ export default function BookingForm({
       </div>
 
       {/* Progress Steps Header */}
-      <div className="mb-8 flex items-center justify-between gap-2 border-b border-ink/10 pb-4">
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+      <div className="mb-8 flex items-center justify-between gap-1 border-b border-ink/10 pb-4 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-3">
           <span
-            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold sm:h-7 sm:w-7 sm:text-xs ${
               step === 1 ? 'bg-nile text-white shadow-sm' : 'bg-emerald-600 text-white'
             }`}
           >
-            {step === 1 ? '1' : <Check className="h-4 w-4" />}
+            {step === 1 ? '1' : <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
           </span>
-          <span className={`whitespace-nowrap text-[11px] font-bold sm:text-sm ${step === 1 ? 'text-ink' : 'text-muted'}`}>
+          <span className={`whitespace-nowrap text-[10px] font-bold leading-none sm:text-sm ${step === 1 ? 'text-ink' : 'text-muted'}`}>
             {t('booking.step1')}
           </span>
         </div>
 
-        <div className="mx-2 h-0.5 min-w-[12px] flex-1 bg-ink/10 sm:mx-4" />
+        <div className="mx-1 h-0.5 min-w-[8px] flex-1 bg-ink/10 sm:mx-4" />
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-3">
           <span
-            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold sm:h-7 sm:w-7 sm:text-xs ${
               step === 2 ? 'bg-nile text-white shadow-sm' : 'bg-sand text-muted'
             }`}
           >
             2
           </span>
-          <span className={`whitespace-nowrap text-[11px] font-bold sm:text-sm ${step === 2 ? 'text-ink' : 'text-muted'}`}>
+          <span className={`whitespace-nowrap text-[10px] font-bold leading-none sm:text-sm ${step === 2 ? 'text-ink' : 'text-muted'}`}>
             {t('booking.step2')}
           </span>
         </div>
@@ -708,11 +708,11 @@ export default function BookingForm({
               {routePickerOpen && (
                 <div className="absolute left-0 right-0 top-full mt-2 z-40 rounded-2xl bg-white border border-ink/15 shadow-2xl p-3 space-y-2.5 animate-in fade-in zoom-in-95 duration-150 max-w-full">
                   {/* Category Filter Tabs */}
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
+                  <div className="no-scrollbar -mx-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-1 text-xs snap-x scroll-px-1">
                     <button
                       type="button"
                       onClick={() => setRouteCategoryFilter('all')}
-                      className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all ${
+                      className={`shrink-0 snap-start px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all ${
                         routeCategoryFilter === 'all'
                           ? 'bg-nile text-white shadow-xs'
                           : 'bg-sand/60 text-ink/70 hover:bg-sand'
@@ -723,7 +723,7 @@ export default function BookingForm({
                     <button
                       type="button"
                       onClick={() => setRouteCategoryFilter('intercity')}
-                      className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all flex items-center gap-1 ${
+                      className={`flex shrink-0 snap-start items-center gap-1 whitespace-nowrap rounded-xl px-3 py-1.5 font-bold transition-all ${
                         routeCategoryFilter === 'intercity'
                           ? 'bg-nile text-white shadow-xs'
                           : 'bg-sand/60 text-ink/70 hover:bg-sand'
@@ -735,7 +735,7 @@ export default function BookingForm({
                     <button
                       type="button"
                       onClick={() => setRouteCategoryFilter('airport')}
-                      className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all flex items-center gap-1 ${
+                      className={`flex shrink-0 snap-start items-center gap-1 whitespace-nowrap rounded-xl px-3 py-1.5 font-bold transition-all ${
                         routeCategoryFilter === 'airport'
                           ? 'bg-blue-600 text-white shadow-xs'
                           : 'bg-sand/60 text-ink/70 hover:bg-sand'
@@ -747,7 +747,7 @@ export default function BookingForm({
                     <button
                       type="button"
                       onClick={() => setRouteCategoryFilter('excursion')}
-                      className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all flex items-center gap-1 ${
+                      className={`flex shrink-0 snap-start items-center gap-1 whitespace-nowrap rounded-xl px-3 py-1.5 font-bold transition-all ${
                         routeCategoryFilter === 'excursion'
                           ? 'bg-amber-600 text-white shadow-xs'
                           : 'bg-sand/60 text-ink/70 hover:bg-sand'
@@ -794,30 +794,32 @@ export default function BookingForm({
                             key={st.id}
                             type="button"
                             onClick={() => handleSelectRoute(st.id)}
-                            className={`w-full p-2.5 rounded-xl text-left flex items-center justify-between gap-3 transition-colors ${
+                            className={`w-full rounded-xl p-2.5 text-left transition-colors ${
                               isSelected
                                 ? 'bg-nile/10 border border-nile/30 text-nile font-bold'
                                 : 'hover:bg-sand/50 text-ink'
                             }`}
                           >
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-2">
-                                <span className="font-bold truncate">{getLocalizedTrip(st, lang).title}</span>
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="min-w-0 flex-1 break-words font-bold leading-snug line-clamp-2">
+                                {getLocalizedTrip(st, lang).title}
+                              </span>
+                              <span className="shrink-0 whitespace-nowrap text-xs font-black text-nile">
+                                ${st.fromPrice ?? 0} USD
+                              </span>
+                            </div>
+                            <div className="mt-1 flex items-center justify-between gap-2">
+                              <p className="min-w-0 flex-1 truncate text-[11px] text-muted">
+                                {st.pickup} → {st.dropoff}
+                              </p>
+                              <div className="flex shrink-0 items-center gap-1">
+                                {isSelected && <Check className="h-3.5 w-3.5 text-nile" />}
                                 {st.badge && (
-                                  <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-sand text-ink/70">
+                                  <span className="whitespace-nowrap rounded-full bg-sand px-2 py-0.5 text-[11px] font-semibold text-ink/70">
                                     {st.badge}
                                   </span>
                                 )}
                               </div>
-                              <p className="text-[11px] text-muted truncate mt-0.5">
-                                {st.pickup} → {st.dropoff}
-                              </p>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className="text-xs font-black text-nile">
-                                ${st.fromPrice ?? 0} USD
-                              </span>
-                              {isSelected && <Check className="h-4 w-4 text-nile" />}
                             </div>
                           </button>
                         )
@@ -1080,7 +1082,7 @@ export default function BookingForm({
                     type="button"
                     onClick={() => setPassengers((p) => Math.max(1, p - 1))}
                     aria-label="Decrease passengers"
-                    className="flex h-8 w-8 items-center justify-center rounded-xl bg-white border border-ink/15 text-ink hover:bg-sand transition-colors"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl bg-white border border-ink/15 text-ink hover:bg-sand transition-colors sm:h-8 sm:w-8"
                   >
                     <Minus className="h-3.5 w-3.5" />
                   </button>
@@ -1089,7 +1091,7 @@ export default function BookingForm({
                     type="button"
                     onClick={() => setPassengers((p) => Math.min(15, p + 1))}
                     aria-label="Increase passengers"
-                    className="flex h-8 w-8 items-center justify-center rounded-xl bg-white border border-ink/15 text-ink hover:bg-sand transition-colors"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl bg-white border border-ink/15 text-ink hover:bg-sand transition-colors sm:h-8 sm:w-8"
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </button>
@@ -1109,7 +1111,7 @@ export default function BookingForm({
                     type="button"
                     onClick={() => setBags((b) => Math.max(0, b - 1))}
                     aria-label="Decrease luggage"
-                    className="flex h-8 w-8 items-center justify-center rounded-xl bg-white border border-ink/15 text-ink hover:bg-sand transition-colors"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl bg-white border border-ink/15 text-ink hover:bg-sand transition-colors sm:h-8 sm:w-8"
                   >
                     <Minus className="h-3.5 w-3.5" />
                   </button>
@@ -1118,7 +1120,7 @@ export default function BookingForm({
                     type="button"
                     onClick={() => setBags((b) => Math.min(15, b + 1))}
                     aria-label="Increase luggage"
-                    className="flex h-8 w-8 items-center justify-center rounded-xl bg-white border border-ink/15 text-ink hover:bg-sand transition-colors"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl bg-white border border-ink/15 text-ink hover:bg-sand transition-colors sm:h-8 sm:w-8"
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </button>
@@ -1180,9 +1182,9 @@ export default function BookingForm({
         {step === 2 && (
           <div className="space-y-6 animate-in fade-in duration-200">
             {/* Quick Summary of Step 1 Selection */}
-            <div className="rounded-2xl bg-sand/60 p-4 border border-ink/10 flex items-center justify-between">
-              <div>
-                <p className="text-xs font-bold text-ink">
+            <div className="flex items-start justify-between gap-3 rounded-2xl bg-sand/60 p-4 border border-ink/10">
+              <div className="min-w-0">
+                <p className="break-words text-xs font-bold text-ink">
                   {activeTrip.title} (
                   {activeTrip.isPerPerson
                     ? 'PER-PERSON'
@@ -1196,7 +1198,7 @@ export default function BookingForm({
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="text-xs font-bold text-nile hover:underline"
+                className="shrink-0 whitespace-nowrap text-xs font-bold text-nile hover:underline"
               >
                 Edit
               </button>

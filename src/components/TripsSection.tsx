@@ -101,7 +101,7 @@ export default function TripsSection() {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
           {discountBadgeLabel && (
-            <span className="absolute bottom-3 end-3 rounded-full bg-amber-400 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-amber-950 shadow-md">
+            <span className="absolute bottom-3 end-3 whitespace-nowrap rounded-full bg-amber-400 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-amber-950 shadow-md">
               {discountBadgeLabel}
             </span>
           )}
@@ -109,17 +109,17 @@ export default function TripsSection() {
           {/* Badges */}
           <div aria-hidden="true" className="absolute top-3 inset-x-3 flex items-center justify-between gap-2 pointer-events-none">
             {isVipOverDay ? (
-              <span className="rounded-full bg-gradient-to-r from-amber-600 to-amber-500 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white shadow-md">
+              <span className="shrink-0 whitespace-nowrap rounded-full bg-gradient-to-r from-amber-600 to-amber-500 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white shadow-md">
                 {lang === 'ar' ? 'جولة VIP فاخرة' : 'VIP EXCURSION'}
               </span>
             ) : trip.badge ? (
-              <span className="rounded-full bg-nile px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-md">
+              <span className="shrink-0 whitespace-nowrap rounded-full bg-nile px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-md">
                 {trip.badge}
               </span>
             ) : <span />}
 
             {trip.category === 'airport' && (
-              <span className="rounded-full bg-black/60 backdrop-blur-md px-2.5 py-0.5 text-[10px] font-semibold text-amber-300 flex items-center gap-1 border border-white/10 shadow">
+              <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-black/60 backdrop-blur-md px-2.5 py-0.5 text-[10px] font-semibold text-amber-300 border border-white/10 shadow">
                 <ShieldCheck className="h-3 w-3 text-amber-400" />
                 <span>{t('trips.meetAndGreet')}</span>
               </span>
