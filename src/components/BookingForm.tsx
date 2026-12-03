@@ -574,31 +574,31 @@ export default function BookingForm({
       </div>
 
       {/* Progress Steps Header */}
-      <div className="mb-8 flex items-center justify-between border-b border-ink/10 pb-4">
-        <div className="flex items-center gap-3">
+      <div className="mb-8 flex items-center justify-between gap-2 border-b border-ink/10 pb-4">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <span
-            className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
               step === 1 ? 'bg-nile text-white shadow-sm' : 'bg-emerald-600 text-white'
             }`}
           >
             {step === 1 ? '1' : <Check className="h-4 w-4" />}
           </span>
-          <span className={`text-xs sm:text-sm font-bold ${step === 1 ? 'text-ink' : 'text-muted'}`}>
+          <span className={`whitespace-nowrap text-[11px] font-bold sm:text-sm ${step === 1 ? 'text-ink' : 'text-muted'}`}>
             {t('booking.step1')}
           </span>
         </div>
 
-        <div className="h-0.5 w-12 sm:w-20 bg-ink/10" />
+        <div className="mx-2 h-0.5 min-w-[12px] flex-1 bg-ink/10 sm:mx-4" />
 
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <span
-            className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
               step === 2 ? 'bg-nile text-white shadow-sm' : 'bg-sand text-muted'
             }`}
           >
             2
           </span>
-          <span className={`text-xs sm:text-sm font-bold ${step === 2 ? 'text-ink' : 'text-muted'}`}>
+          <span className={`whitespace-nowrap text-[11px] font-bold sm:text-sm ${step === 2 ? 'text-ink' : 'text-muted'}`}>
             {t('booking.step2')}
           </span>
         </div>
@@ -1147,13 +1147,13 @@ export default function BookingForm({
                     {t('booking.ratesNotice')}
                   </p>
                 </div>
-                <div className="flex min-w-0 max-w-[55%] flex-col items-end text-right" dir="ltr">
+                <div className="flex shrink-0 flex-col items-end text-right" dir="ltr">
                   {discountBadgeLabel && (
-                    <span className="mb-1 inline-block max-w-full break-words whitespace-normal rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-black text-amber-950">
+                    <span className="mb-1 inline-block whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-black text-amber-950">
                       {discountBadgeLabel}
                     </span>
                   )}
-                  <div className="flex flex-wrap items-baseline justify-end gap-x-1.5">
+                  <div className="flex flex-nowrap items-baseline justify-end gap-x-1.5 whitespace-nowrap">
                     {anchorPrice != null && (
                       <del className="text-xs font-semibold text-muted">${anchorPrice}</del>
                     )}
